@@ -87,8 +87,12 @@ final class AdService {
     /// `then` always runs.
     func between(_ then: @escaping () -> Void) {
         // An ad that never answered does not hold the game: the next press goes on without it.
-        if waiting != nil { onCover(false) }
-        waiting = nil
+        if waiting != nil {
+            waiting = nil
+            pace.adShown(at: now())
+            onCover(false)
+            return then()
+        }
         guard isBreakDue, let provider, let presenter = presenter() else { return then() }
         cover { _ in then() }
         provider.showBreak(from: presenter) { [weak self] in self?.uncover(true) }
