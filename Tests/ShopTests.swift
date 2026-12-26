@@ -285,7 +285,7 @@ final class ShopTests: XCTestCase {
         let gems = try XCTUnwrap(ShopProduct.all.first { $0.id == "gems300" })
         for _ in 0..<2 {
             let outcome = await store.buy(gems, in: scene)
-            XCTAssertEqual(outcome, .purchased)
+            XCTAssertEqual(outcome, .purchased, store.trouble)
         }
         XCTAssertEqual(profile.gems, 600, "Gem packs can be bought again")
 

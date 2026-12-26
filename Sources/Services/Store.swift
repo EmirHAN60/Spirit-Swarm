@@ -18,6 +18,8 @@ final class Store {
     var onChange: () -> Void = {}
 
     private(set) var isPretend = false
+    /// Why the last purchase failed, for the log and the tests.
+    private(set) var trouble = ""
 
     private let prefix: String
     private let defaults: UserDefaults
@@ -96,6 +98,7 @@ final class Store {
                 return .failed
             }
         } catch {
+            trouble = "\(error)"
             log.error("Purchase failed: \(error.localizedDescription)")
             return .failed
         }
@@ -130,6 +133,7 @@ final class Store {
     @discardableResult
     private func receive(_ result: VerificationResult<Transaction>) async -> Bool {
         guard case .verified(let transaction) = result, let item = item(transaction.productID) else {
+            trouble = "unknown or not signed"
             log.error("Ignored a transaction that is unknown or not signed by the App Store")
             return false
         }

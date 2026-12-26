@@ -80,7 +80,9 @@ final class RingPool {
 @MainActor
 final class WordPool {
     private struct Word {
+        /// The dark outline. The colored number lies on top of it, so a small one stays readable.
         let label: SKLabelNode
+        let face: SKLabelNode
         var x = 0.0, y = 0.0
         var age = Double.infinity
     }
@@ -93,19 +95,23 @@ final class WordPool {
             let label = SKLabelNode()
             label.isHidden = true
             label.zPosition = level + CGFloat(index) * 0.1
+            let face = SKLabelNode()
+            face.zPosition = 0.05
+            label.addChild(face)
             parent.addChild(label)
-            return Word(label: label)
+            return Word(label: label, face: face)
         }
     }
 
     func say(_ text: String, x: Double, y: Double, color: UIColor, size: CGFloat) {
         guard let index = words.indices.max(by: { words[$0].age < words[$1].age }) else { return }
-        let base = UIFont.systemFont(ofSize: size, weight: .bold)
+        let base = UIFont.systemFont(ofSize: size, weight: .heavy)
         let font = base.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) } ?? base
         // A negative width draws the outline and the inside.
         words[index].label.attributedText = NSAttributedString(string: text, attributes: [
-            .font: font, .foregroundColor: color, .strokeColor: Theme.night, .strokeWidth: -5
+            .font: font, .foregroundColor: Theme.night, .strokeColor: Theme.night, .strokeWidth: -18
         ])
+        words[index].face.attributedText = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
         words[index].x = x
         words[index].y = y
         words[index].age = 0
