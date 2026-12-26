@@ -85,7 +85,7 @@ After a change in `Web/src`, run what applies: `python3 Tools/build-web.py` (bro
 | Browser version | Played through by script: menus, shop, a won and a lost run, drag, keys, pause. English and Turkish. |
 | Balance | Simulated players only. No person has judged the difficulty yet. |
 | Build | The unsigned release build for iPhone passes in Xcode 26 on GitHub's Macs. |
-| Tests | All 34 pass on macOS 26. On macOS 15 `testBuyingRestoringAndRefunding`, which uses Apple's test store, passed once and hung once; the cause is not proven. |
+| Tests | All 41 pass on macOS 26 (commit db1b9a2). `testBuyingRestoringAndRefunding`, which uses Apple's test store, is not reliable: on the run before, the second purchase of a gem pack failed, and on macOS 15 it sometimes hangs. The cause is not proven, so check purchases with a sandbox account before release. |
 | Same rules as the browser | 16 recorded runs from the browser version end the same in Swift (part of the tests). |
 | Simulator | Pictures of the menus and of scripted runs on an iPhone 17 Pro Max and an iPhone SE, in English and Turkish. Nobody has steered it by touch there. |
 | Real iPhone | **Not done.** Open: touch, frame rate with a full swarm, sound, vibration, notifications, real purchases, real ads |
