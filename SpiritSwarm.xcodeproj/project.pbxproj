@@ -1,0 +1,678 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		14FA2A08765214FE644C32B3 /* DebugDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE8704407E9B4454C5BADE62 /* DebugDemo.swift */; };
+		77F17428974A3CD3BCD2A11C /* GameModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCE97F3E73FD6141C7563769 /* GameModel.swift */; };
+		B7E414BD23518F2192EAF174 /* GameScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2061B8B1DCFD71177D628AAA /* GameScene.swift */; };
+		E2398BB54EA0A21CB75A107C /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD006304876866CC0855C156 /* GameView.swift */; };
+		B468061EAAB63BC0A2B916BA /* HUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = D601057C7DB191A8F50B4C6C /* HUD.swift */; };
+		A9538075A42662CD4A85C21B /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19DD4BF68BB9CF28215A81ED /* Haptics.swift */; };
+		3890EB2BBD34D83C92AE3753 /* SpiritSwarmApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F517DA321B681CE4E6CE7E21 /* SpiritSwarmApp.swift */; };
+		49C50C814FBF726C34F9972B /* SoundPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00EC5D5B82CA482C5AD8A6BE /* SoundPlayer.swift */; };
+		81819B262F720B20D57E4EF7 /* SoundRecipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72F25D61037FD9727B0C55C5 /* SoundRecipe.swift */; };
+		90B36B96BABE1DDFC58C5835 /* SoundSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = D04FDA22230FDCE5793A283B /* SoundSynth.swift */; };
+		87A4BACCB2966F2DD057F8C8 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 724C965878A27C371769FAE9 /* Catalog.swift */; };
+		B4DD21E8C909C99936B72270 /* GameConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = B51802574AA64512F3BEF8DB /* GameConfig.swift */; };
+		86B269731526715FA4322795 /* MonetizationConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E58D7F65E359B83D807EEC /* MonetizationConfig.swift */; };
+		B789A49E5E4B23D8B725C3B7 /* Stages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80DA9F6F56486904C473D9AE /* Stages.swift */; };
+		202CE9E82473401BC85F69A0 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F44A126C5E4477105AE32A77 /* Theme.swift */; };
+		6D1EE290D357356837A7EB75 /* Hint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F3925EBDC66840871F0FD48 /* Hint.swift */; };
+		807C03CAA37FD1B46276E68D /* Pilot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5421A7242F89AEA927EDE68D /* Pilot.swift */; };
+		DAF6DB7540F5E82E16F02DE4 /* Profile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88752C3E3CFF7CD2FCFB6577 /* Profile.swift */; };
+		345184B88334DA350EF9DD88 /* SeededRandom.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77B80E94C18C41A1B82FF08 /* SeededRandom.swift */; };
+		DE4A2D8491AB54CF99FC3683 /* Swarm+Combat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84E2B3EA6F99A71DA760F4F4 /* Swarm+Combat.swift */; };
+		ECC9448C64801A145184A4E2 /* Swarm+Movement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4290C99242951FC12FF22083 /* Swarm+Movement.swift */; };
+		C7E251057A11AF91FFF4B25D /* Swarm+Ritual.swift in Sources */ = {isa = PBXBuildFile; fileRef = D26A494C26C692643DE95010 /* Swarm+Ritual.swift */; };
+		F33A72B1BC5EF0CC16CF4F55 /* Swarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2414D675D233521D9DD9F5B8 /* Swarm.swift */; };
+		2CDBA3229BEA742B29192CD5 /* SwarmTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49F7BDF73F970F3854C86305 /* SwarmTypes.swift */; };
+		3FB1173BE4B4AD3D53945FB1 /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = 005B27E0E78153FC003177AC /* L10n.swift */; };
+		FE8593C895EB2B6CB5CEC45E /* Art.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC43B40EFDC3F514E8524C20 /* Art.swift */; };
+		4D3DBE582BF79EFAAEFD6E25 /* Effects.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD6D03DA19480EAA841B451 /* Effects.swift */; };
+		2D1C4276FE6705D61B607007 /* PathCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = C74306F855DC93B8A187E777 /* PathCamera.swift */; };
+		0FBA9A2D8C7C420F29D56078 /* SpritePool.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFE7235228A077A7CBC77047 /* SpritePool.swift */; };
+		0A6647F3F0045FE1131C4ED0 /* WorldNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E61E868D8F3A71BE29DF2D2 /* WorldNode.swift */; };
+		2E4A7EA179DC2765B09E5CC1 /* AdConsent.swift in Sources */ = {isa = PBXBuildFile; fileRef = E85C2FCB669297BFF4736AB3 /* AdConsent.swift */; };
+		678332661CCA22A1316474A2 /* AdService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 228688BEB61CBC98076DA7DC /* AdService.swift */; };
+		8E9F72771AA92E6C74D54EB9 /* AdSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21E73FA6BF64D46EB49734DF /* AdSlot.swift */; };
+		27B85C22ACF704711AEC8C43 /* GoogleAds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C07C27B415454708A225C9E /* GoogleAds.swift */; };
+		EB2A0EB8BF7C6C653372D7FF /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8102DAC4DB4FB3079360A2BD /* NotificationService.swift */; };
+		91E07BEB4ACC617B754549F7 /* PretendAds.swift in Sources */ = {isa = PBXBuildFile; fileRef = D37B87C20E2253DEE326AB02 /* PretendAds.swift */; };
+		8A1D1EF2B1F75F43AC84FCB6 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19F489FE33F500E3736F6EA6 /* Store.swift */; };
+		52580918CD1E4A7D25ACC920 /* HUDView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 520F667E66F8B912A941CF86 /* HUDView.swift */; };
+		CC19C26C64FEC004C371F4F9 /* MenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB3B8624C90B66EB4F50C8BD /* MenuView.swift */; };
+		830C8FBE7E5AF1D2BB73CD0B /* ShopView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02DA5B35901A24076B5E74D6 /* ShopView.swift */; };
+		FA7ADE7A37CB43F7390B6999 /* Style.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF6A1646A8D83DD5C82D4E02 /* Style.swift */; };
+		90559833BB9FCB80F67CBF23 /* NotificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335CA4BDFEC9BE6E99CD7B5E /* NotificationTests.swift */; };
+		1C4670AD9DE67ABBC58F5F09 /* RecordedRunTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FA2F5ECEA14A88F7B3234B /* RecordedRunTests.swift */; };
+		29A034F049FE07AD2ABA8854 /* ShopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEE0E5DB1BBEF3D5B4865F7E /* ShopTests.swift */; };
+		A0AD6A9ACB1FE6AF88D61781 /* SwarmTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF81FC4DB6BABE4A06D9E108 /* SwarmTests.swift */; };
+		393084B1597DA85ECAB442BF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 888BB725BA90A686E86766AE /* Assets.xcassets */; };
+		7108A0513F2D2C4BE68ED3AE /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B7AB3403521DC227968CBB7C /* Localizable.xcstrings */; };
+		5A3234526B92E74B1841364C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = ADD4BDDD6282262B5E75FC65 /* PrivacyInfo.xcprivacy */; };
+		46C7FD51200565560DDFF96D /* SpiritSwarm.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 2CF39481A0E2A26BC3745E3F /* SpiritSwarm.storekit */; };
+		5796DE76F1C967051E0415EC /* recorded-runs.json in Resources */ = {isa = PBXBuildFile; fileRef = 0455C3F186B8971F2E449753 /* recorded-runs.json */; };
+		72A16B97D352D43F992E56B2 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 30FBE1A409B69E0744234804 /* GoogleMobileAds */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		76A5BBC807F58A9F7E5AC461 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 72E1DB10420B2E64B2CEAE31 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D8C9919294775BC39ACA5206;
+			remoteInfo = SpiritSwarm;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		CE8704407E9B4454C5BADE62 /* DebugDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugDemo.swift; sourceTree = "<group>"; };
+		CCE97F3E73FD6141C7563769 /* GameModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameModel.swift; sourceTree = "<group>"; };
+		2061B8B1DCFD71177D628AAA /* GameScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameScene.swift; sourceTree = "<group>"; };
+		FD006304876866CC0855C156 /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameView.swift; sourceTree = "<group>"; };
+		D601057C7DB191A8F50B4C6C /* HUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HUD.swift; sourceTree = "<group>"; };
+		19DD4BF68BB9CF28215A81ED /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
+		F517DA321B681CE4E6CE7E21 /* SpiritSwarmApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpiritSwarmApp.swift; sourceTree = "<group>"; };
+		00EC5D5B82CA482C5AD8A6BE /* SoundPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPlayer.swift; sourceTree = "<group>"; };
+		72F25D61037FD9727B0C55C5 /* SoundRecipe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundRecipe.swift; sourceTree = "<group>"; };
+		D04FDA22230FDCE5793A283B /* SoundSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSynth.swift; sourceTree = "<group>"; };
+		724C965878A27C371769FAE9 /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
+		B51802574AA64512F3BEF8DB /* GameConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameConfig.swift; sourceTree = "<group>"; };
+		96E58D7F65E359B83D807EEC /* MonetizationConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonetizationConfig.swift; sourceTree = "<group>"; };
+		80DA9F6F56486904C473D9AE /* Stages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stages.swift; sourceTree = "<group>"; };
+		F44A126C5E4477105AE32A77 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		8F3925EBDC66840871F0FD48 /* Hint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hint.swift; sourceTree = "<group>"; };
+		5421A7242F89AEA927EDE68D /* Pilot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pilot.swift; sourceTree = "<group>"; };
+		88752C3E3CFF7CD2FCFB6577 /* Profile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profile.swift; sourceTree = "<group>"; };
+		A77B80E94C18C41A1B82FF08 /* SeededRandom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeededRandom.swift; sourceTree = "<group>"; };
+		84E2B3EA6F99A71DA760F4F4 /* Swarm+Combat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Swarm+Combat.swift"; sourceTree = "<group>"; };
+		4290C99242951FC12FF22083 /* Swarm+Movement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Swarm+Movement.swift"; sourceTree = "<group>"; };
+		D26A494C26C692643DE95010 /* Swarm+Ritual.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Swarm+Ritual.swift"; sourceTree = "<group>"; };
+		2414D675D233521D9DD9F5B8 /* Swarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swarm.swift; sourceTree = "<group>"; };
+		49F7BDF73F970F3854C86305 /* SwarmTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwarmTypes.swift; sourceTree = "<group>"; };
+		005B27E0E78153FC003177AC /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10n.swift; sourceTree = "<group>"; };
+		EC43B40EFDC3F514E8524C20 /* Art.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Art.swift; sourceTree = "<group>"; };
+		CAD6D03DA19480EAA841B451 /* Effects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Effects.swift; sourceTree = "<group>"; };
+		C74306F855DC93B8A187E777 /* PathCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathCamera.swift; sourceTree = "<group>"; };
+		AFE7235228A077A7CBC77047 /* SpritePool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpritePool.swift; sourceTree = "<group>"; };
+		6E61E868D8F3A71BE29DF2D2 /* WorldNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldNode.swift; sourceTree = "<group>"; };
+		E85C2FCB669297BFF4736AB3 /* AdConsent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdConsent.swift; sourceTree = "<group>"; };
+		228688BEB61CBC98076DA7DC /* AdService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdService.swift; sourceTree = "<group>"; };
+		21E73FA6BF64D46EB49734DF /* AdSlot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdSlot.swift; sourceTree = "<group>"; };
+		7C07C27B415454708A225C9E /* GoogleAds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleAds.swift; sourceTree = "<group>"; };
+		8102DAC4DB4FB3079360A2BD /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		D37B87C20E2253DEE326AB02 /* PretendAds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PretendAds.swift; sourceTree = "<group>"; };
+		19F489FE33F500E3736F6EA6 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		520F667E66F8B912A941CF86 /* HUDView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HUDView.swift; sourceTree = "<group>"; };
+		FB3B8624C90B66EB4F50C8BD /* MenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuView.swift; sourceTree = "<group>"; };
+		02DA5B35901A24076B5E74D6 /* ShopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopView.swift; sourceTree = "<group>"; };
+		FF6A1646A8D83DD5C82D4E02 /* Style.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Style.swift; sourceTree = "<group>"; };
+		6251B3607EC33F44BAE29DC4 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		888BB725BA90A686E86766AE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B7AB3403521DC227968CBB7C /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		ADD4BDDD6282262B5E75FC65 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		48CD9AC201D62AA9E07D21CB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		2CF39481A0E2A26BC3745E3F /* SpiritSwarm.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = SpiritSwarm.storekit; sourceTree = "<group>"; };
+		335CA4BDFEC9BE6E99CD7B5E /* NotificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationTests.swift; sourceTree = "<group>"; };
+		10FA2F5ECEA14A88F7B3234B /* RecordedRunTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordedRunTests.swift; sourceTree = "<group>"; };
+		DEE0E5DB1BBEF3D5B4865F7E /* ShopTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopTests.swift; sourceTree = "<group>"; };
+		EF81FC4DB6BABE4A06D9E108 /* SwarmTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwarmTests.swift; sourceTree = "<group>"; };
+		0455C3F186B8971F2E449753 /* recorded-runs.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "recorded-runs.json"; sourceTree = "<group>"; };
+		CA279E2FCAC89EC9237082F7 /* SpiritSwarm.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SpiritSwarm.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3815E9F1F94FF218872E597D /* SpiritSwarmTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpiritSwarmTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		840EA34F8FD9068D495AD0A6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				72A16B97D352D43F992E56B2 /* GoogleMobileAds in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7958264D844A97AD3EADFD9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		F400B444DE4F035EDA968B86 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				CE8704407E9B4454C5BADE62 /* DebugDemo.swift */,
+				CCE97F3E73FD6141C7563769 /* GameModel.swift */,
+				2061B8B1DCFD71177D628AAA /* GameScene.swift */,
+				FD006304876866CC0855C156 /* GameView.swift */,
+				D601057C7DB191A8F50B4C6C /* HUD.swift */,
+				19DD4BF68BB9CF28215A81ED /* Haptics.swift */,
+				F517DA321B681CE4E6CE7E21 /* SpiritSwarmApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		428EFA2ADBF62659BFD9A22A /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				00EC5D5B82CA482C5AD8A6BE /* SoundPlayer.swift */,
+				72F25D61037FD9727B0C55C5 /* SoundRecipe.swift */,
+				D04FDA22230FDCE5793A283B /* SoundSynth.swift */,
+			);
+			path = Audio;
+			sourceTree = "<group>";
+		};
+		4CC3CFD81227D71989B96702 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				724C965878A27C371769FAE9 /* Catalog.swift */,
+				B51802574AA64512F3BEF8DB /* GameConfig.swift */,
+				96E58D7F65E359B83D807EEC /* MonetizationConfig.swift */,
+				80DA9F6F56486904C473D9AE /* Stages.swift */,
+				F44A126C5E4477105AE32A77 /* Theme.swift */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		140BD857428D0033DCD26A4A /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				8F3925EBDC66840871F0FD48 /* Hint.swift */,
+				5421A7242F89AEA927EDE68D /* Pilot.swift */,
+				88752C3E3CFF7CD2FCFB6577 /* Profile.swift */,
+				A77B80E94C18C41A1B82FF08 /* SeededRandom.swift */,
+				84E2B3EA6F99A71DA760F4F4 /* Swarm+Combat.swift */,
+				4290C99242951FC12FF22083 /* Swarm+Movement.swift */,
+				D26A494C26C692643DE95010 /* Swarm+Ritual.swift */,
+				2414D675D233521D9DD9F5B8 /* Swarm.swift */,
+				49F7BDF73F970F3854C86305 /* SwarmTypes.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		B4156303DFE62FFE80FACAFB /* Localization */ = {
+			isa = PBXGroup;
+			children = (
+				005B27E0E78153FC003177AC /* L10n.swift */,
+			);
+			path = Localization;
+			sourceTree = "<group>";
+		};
+		198DFA7356A6B719E142F254 /* Rendering */ = {
+			isa = PBXGroup;
+			children = (
+				EC43B40EFDC3F514E8524C20 /* Art.swift */,
+				CAD6D03DA19480EAA841B451 /* Effects.swift */,
+				C74306F855DC93B8A187E777 /* PathCamera.swift */,
+				AFE7235228A077A7CBC77047 /* SpritePool.swift */,
+				6E61E868D8F3A71BE29DF2D2 /* WorldNode.swift */,
+			);
+			path = Rendering;
+			sourceTree = "<group>";
+		};
+		1684F323719C4BD55CBA8870 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				E85C2FCB669297BFF4736AB3 /* AdConsent.swift */,
+				228688BEB61CBC98076DA7DC /* AdService.swift */,
+				21E73FA6BF64D46EB49734DF /* AdSlot.swift */,
+				7C07C27B415454708A225C9E /* GoogleAds.swift */,
+				8102DAC4DB4FB3079360A2BD /* NotificationService.swift */,
+				D37B87C20E2253DEE326AB02 /* PretendAds.swift */,
+				19F489FE33F500E3736F6EA6 /* Store.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		1B808865511A03662F3CBA69 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				520F667E66F8B912A941CF86 /* HUDView.swift */,
+				FB3B8624C90B66EB4F50C8BD /* MenuView.swift */,
+				02DA5B35901A24076B5E74D6 /* ShopView.swift */,
+				FF6A1646A8D83DD5C82D4E02 /* Style.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		BBCCE7074AA315CDA77BE5E9 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				F400B444DE4F035EDA968B86 /* App */,
+				428EFA2ADBF62659BFD9A22A /* Audio */,
+				4CC3CFD81227D71989B96702 /* Config */,
+				140BD857428D0033DCD26A4A /* Core */,
+				B4156303DFE62FFE80FACAFB /* Localization */,
+				198DFA7356A6B719E142F254 /* Rendering */,
+				1684F323719C4BD55CBA8870 /* Services */,
+				1B808865511A03662F3CBA69 /* UI */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		E8121A27A712B35AF434ED85 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				888BB725BA90A686E86766AE /* Assets.xcassets */,
+				B7AB3403521DC227968CBB7C /* Localizable.xcstrings */,
+				ADD4BDDD6282262B5E75FC65 /* PrivacyInfo.xcprivacy */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		C8614A034822B7BFA39106C1 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				48CD9AC201D62AA9E07D21CB /* Info.plist */,
+				2CF39481A0E2A26BC3745E3F /* SpiritSwarm.storekit */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		1FFCB9C46C36ED8D622C9763 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				335CA4BDFEC9BE6E99CD7B5E /* NotificationTests.swift */,
+				10FA2F5ECEA14A88F7B3234B /* RecordedRunTests.swift */,
+				DEE0E5DB1BBEF3D5B4865F7E /* ShopTests.swift */,
+				EF81FC4DB6BABE4A06D9E108 /* SwarmTests.swift */,
+				0455C3F186B8971F2E449753 /* recorded-runs.json */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		52BB1BFA0F49CC58362D8621 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CA279E2FCAC89EC9237082F7 /* SpiritSwarm.app */,
+				3815E9F1F94FF218872E597D /* SpiritSwarmTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		ABFACC7CFF307C2E555A9DB6 /* SpiritSwarm */ = {
+			isa = PBXGroup;
+			children = (
+				6251B3607EC33F44BAE29DC4 /* README.md */,
+				BBCCE7074AA315CDA77BE5E9 /* Sources */,
+				E8121A27A712B35AF434ED85 /* Resources */,
+				C8614A034822B7BFA39106C1 /* Config */,
+				1FFCB9C46C36ED8D622C9763 /* Tests */,
+				52BB1BFA0F49CC58362D8621 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D8C9919294775BC39ACA5206 /* SpiritSwarm */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1521FC20175C51C71C685536 /* Build configuration list for PBXNativeTarget "SpiritSwarm" */;
+			buildPhases = (
+				EC65A00A0E165F4F55A74B14 /* Sources */,
+				840EA34F8FD9068D495AD0A6 /* Frameworks */,
+				869548921AFF310FAB00F348 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SpiritSwarm;
+			packageProductDependencies = (
+				30FBE1A409B69E0744234804 /* GoogleMobileAds */,
+			);
+			productName = SpiritSwarm;
+			productReference = CA279E2FCAC89EC9237082F7;
+			productType = "com.apple.product-type.application";
+		};
+		9F2E3C80A014AC124C8EFD86 /* SpiritSwarmTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F8FECB4DDA26A9C1F767A167 /* Build configuration list for PBXNativeTarget "SpiritSwarmTests" */;
+			buildPhases = (
+				5F754F6D9BE8F09BFD42C443 /* Sources */,
+				B7958264D844A97AD3EADFD9 /* Frameworks */,
+				BB750D3729CB692FCB2EBBD9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				6B9B2A21CAE2F189101CF2F9 /* PBXTargetDependency */,
+			);
+			name = SpiritSwarmTests;
+			productName = SpiritSwarmTests;
+			productReference = 3815E9F1F94FF218872E597D;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		72E1DB10420B2E64B2CEAE31 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					D8C9919294775BC39ACA5206 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					9F2E3C80A014AC124C8EFD86 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = D8C9919294775BC39ACA5206;
+					};
+				};
+			};
+			buildConfigurationList = D34B65108C6F568A4C57F466 /* Build configuration list for PBXProject "SpiritSwarm" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				tr,
+			);
+			mainGroup = ABFACC7CFF307C2E555A9DB6;
+			packageReferences = (
+				2B2F87676CD3741D517E8A2A /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
+			);
+			productRefGroup = 52BB1BFA0F49CC58362D8621 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D8C9919294775BC39ACA5206 /* SpiritSwarm */,
+				9F2E3C80A014AC124C8EFD86 /* SpiritSwarmTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		869548921AFF310FAB00F348 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				393084B1597DA85ECAB442BF /* Assets.xcassets in Resources */,
+				7108A0513F2D2C4BE68ED3AE /* Localizable.xcstrings in Resources */,
+				5A3234526B92E74B1841364C /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB750D3729CB692FCB2EBBD9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				46C7FD51200565560DDFF96D /* SpiritSwarm.storekit in Resources */,
+				5796DE76F1C967051E0415EC /* recorded-runs.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		EC65A00A0E165F4F55A74B14 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				14FA2A08765214FE644C32B3 /* DebugDemo.swift in Sources */,
+				77F17428974A3CD3BCD2A11C /* GameModel.swift in Sources */,
+				B7E414BD23518F2192EAF174 /* GameScene.swift in Sources */,
+				E2398BB54EA0A21CB75A107C /* GameView.swift in Sources */,
+				B468061EAAB63BC0A2B916BA /* HUD.swift in Sources */,
+				A9538075A42662CD4A85C21B /* Haptics.swift in Sources */,
+				3890EB2BBD34D83C92AE3753 /* SpiritSwarmApp.swift in Sources */,
+				49C50C814FBF726C34F9972B /* SoundPlayer.swift in Sources */,
+				81819B262F720B20D57E4EF7 /* SoundRecipe.swift in Sources */,
+				90B36B96BABE1DDFC58C5835 /* SoundSynth.swift in Sources */,
+				87A4BACCB2966F2DD057F8C8 /* Catalog.swift in Sources */,
+				B4DD21E8C909C99936B72270 /* GameConfig.swift in Sources */,
+				86B269731526715FA4322795 /* MonetizationConfig.swift in Sources */,
+				B789A49E5E4B23D8B725C3B7 /* Stages.swift in Sources */,
+				202CE9E82473401BC85F69A0 /* Theme.swift in Sources */,
+				6D1EE290D357356837A7EB75 /* Hint.swift in Sources */,
+				807C03CAA37FD1B46276E68D /* Pilot.swift in Sources */,
+				DAF6DB7540F5E82E16F02DE4 /* Profile.swift in Sources */,
+				345184B88334DA350EF9DD88 /* SeededRandom.swift in Sources */,
+				DE4A2D8491AB54CF99FC3683 /* Swarm+Combat.swift in Sources */,
+				ECC9448C64801A145184A4E2 /* Swarm+Movement.swift in Sources */,
+				C7E251057A11AF91FFF4B25D /* Swarm+Ritual.swift in Sources */,
+				F33A72B1BC5EF0CC16CF4F55 /* Swarm.swift in Sources */,
+				2CDBA3229BEA742B29192CD5 /* SwarmTypes.swift in Sources */,
+				3FB1173BE4B4AD3D53945FB1 /* L10n.swift in Sources */,
+				FE8593C895EB2B6CB5CEC45E /* Art.swift in Sources */,
+				4D3DBE582BF79EFAAEFD6E25 /* Effects.swift in Sources */,
+				2D1C4276FE6705D61B607007 /* PathCamera.swift in Sources */,
+				0FBA9A2D8C7C420F29D56078 /* SpritePool.swift in Sources */,
+				0A6647F3F0045FE1131C4ED0 /* WorldNode.swift in Sources */,
+				2E4A7EA179DC2765B09E5CC1 /* AdConsent.swift in Sources */,
+				678332661CCA22A1316474A2 /* AdService.swift in Sources */,
+				8E9F72771AA92E6C74D54EB9 /* AdSlot.swift in Sources */,
+				27B85C22ACF704711AEC8C43 /* GoogleAds.swift in Sources */,
+				EB2A0EB8BF7C6C653372D7FF /* NotificationService.swift in Sources */,
+				91E07BEB4ACC617B754549F7 /* PretendAds.swift in Sources */,
+				8A1D1EF2B1F75F43AC84FCB6 /* Store.swift in Sources */,
+				52580918CD1E4A7D25ACC920 /* HUDView.swift in Sources */,
+				CC19C26C64FEC004C371F4F9 /* MenuView.swift in Sources */,
+				830C8FBE7E5AF1D2BB73CD0B /* ShopView.swift in Sources */,
+				FA7ADE7A37CB43F7390B6999 /* Style.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5F754F6D9BE8F09BFD42C443 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				90559833BB9FCB80F67CBF23 /* NotificationTests.swift in Sources */,
+				1C4670AD9DE67ABBC58F5F09 /* RecordedRunTests.swift in Sources */,
+				29A034F049FE07AD2ABA8854 /* ShopTests.swift in Sources */,
+				A0AD6A9ACB1FE6AF88D61781 /* SwarmTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		6B9B2A21CAE2F189101CF2F9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D8C9919294775BC39ACA5206 /* SpiritSwarm */;
+			targetProxy = 76A5BBC807F58A9F7E5AC461 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		8F35E3FEC44A63F8E155E035 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		2CB832C5B8EAA29474E6AA55 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		F465DBD4B75E7C9CC0842B59 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Spirit Swarm";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.spiritswarm;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		E76B584C28E8094DEA458D4C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Spirit Swarm";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.spiritswarm;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		9C85B59F48F16D070A719E61 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.spiritswarm.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SpiritSwarm.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SpiritSwarm";
+			};
+			name = Debug;
+		};
+		D04207F815E3056ECE37E0EE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.spiritswarm.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SpiritSwarm.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SpiritSwarm";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		2B2F87676CD3741D517E8A2A /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.13.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		30FBE1A409B69E0744234804 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2B2F87676CD3741D517E8A2A /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
+		};
+/* End XCSwiftPackageProductDependency section */
+
+/* Begin XCConfigurationList section */
+		D34B65108C6F568A4C57F466 /* Build configuration list for PBXProject "SpiritSwarm" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8F35E3FEC44A63F8E155E035 /* Debug */,
+				2CB832C5B8EAA29474E6AA55 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1521FC20175C51C71C685536 /* Build configuration list for PBXNativeTarget "SpiritSwarm" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F465DBD4B75E7C9CC0842B59 /* Debug */,
+				E76B584C28E8094DEA458D4C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F8FECB4DDA26A9C1F767A167 /* Build configuration list for PBXNativeTarget "SpiritSwarmTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9C85B59F48F16D070A719E61 /* Debug */,
+				D04207F815E3056ECE37E0EE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 72E1DB10420B2E64B2CEAE31 /* Project object */;
+}

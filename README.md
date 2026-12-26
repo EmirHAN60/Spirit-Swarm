@@ -1,0 +1,77 @@
+# Spirit Swarm: Elemental Harvest
+
+A portrait swarm game for iPhone, iOS 17 or later, in Swift and SpriteKit. Everything works offline: there is no server, no account and no cloud sync.
+
+**Status:** prototype. See [What was checked](#what-was-checked) before you rely on it. **It has not run on a real iPhone.**
+
+## Open it
+
+1. Open `SpiritSwarm.xcodeproj` in Xcode 26. The first time, Xcode downloads Google's ad package, so the Mac needs a connection once.
+2. Choose the target **SpiritSwarm**, then **Signing & Capabilities**, and pick your team. Change `com.example.spiritswarm` to your own bundle ID.
+3. Choose an iPhone or a simulator and press Command-R. Command-U runs the tests.
+
+`Web/index.html` is the same game for a browser, for quick playtests without a Mac.
+
+## How it plays
+
+One finger does everything. **Dragging** steers. **Holding** gathers the swarm, and **letting go** spreads it.
+
+| Mechanic | What happens |
+| --- | --- |
+| Form shifting | Each pair of gates offers two forms. The same form again raises it, up to level 3. Another form starts at level 1. |
+| Air | More spirits, faster walk and strikes, slips from some blasts |
+| Fire | Strikes hit groups, barricades burn 4.5 times as fast |
+| Earth | Armor for each spirit, pushes foes back, 2.2 times the damage to brutes |
+| Lightning | Strikes jump to other foes, a stronger link |
+| Soul Harvest | Fallen foes leave sparks. The swarm absorbs them in the middle of the fight and grows. A spread swarm reaches further. |
+| Spirit Link | A gathered swarm of 10 or more ties itself together while there is something to cut: it cuts roots and hurts every foe it touches. The link runs out and comes back faster while the swarm is spread. |
+| Ritual Assault | At the end, stand in the circles to light three obelisks. The matching form is twice as fast. Then the shield falls and the swarm can strike the shrine. |
+
+There are five stages. After them the path starts again with more corruption, without an end.
+
+## Where things are
+
+| Folder | Content |
+| --- | --- |
+| `Sources/Core` | The rules, without any drawing: `Swarm`, the pilot of the menu and the tests, the saved `Profile` |
+| `Sources/Config` | All numbers (`GameConfig`), stages, shop items, colors |
+| `Sources/Rendering` | SpriteKit: camera, sprite pools, world, effects |
+| `Sources/App`, `Sources/UI` | Scene, touch, model, SwiftUI menus and numbers inside the safe area |
+| `Sources/Services` | Ads, store, reminders |
+| `Sources/Audio` | Sounds, computed at the start |
+| `Web/src`, `Tools` | The browser version and the scripts that make the files below |
+
+**Pooling:** all sprites come from pools that are filled at the start and used again in every frame, and all pictures share one atlas. The swarm is limited to 120 spirits and the effects to 90.
+
+After a change in `Web/src`, run what applies: `python3 Tools/build-web.py` (browser page), `python3 Tools/make-strings.py` (words), `node Tools/export-art.js` (pictures), `node Tools/record-runs.js` (runs for the tests). Rules and numbers must be changed in Swift and in `Web/src/rules.js` alike.
+
+## Purchases, ads and reminders
+
+**Money in the game.** Essence is earned by playing and buys upgrades and some looks. Gems are only bought, never earned, and buy the other looks. Looks never change the rules.
+
+**Store (StoreKit 2).** Two bundles and Remove Ads are bought once and can be restored with **Restore Purchases** in the shop and in the settings. Three gem packs can be bought again and again. In Xcode, `Config/SpiritSwarm.storekit` sells for pretend. A debug build that finds no products uses its own test store.
+
+**Ads (AdMob).** While the ad unit IDs are empty, debug builds show a test card and release builds show no ads. Launch with `-googleAds YES` to try Google's public test ads.
+
+- Videos that the player chooses: call the spirits back once per run, or double the essence of a run.
+- Short ads: only from a result to the next stage or the menu, after at least 2 runs and 3 minutes. Never during a run and never before **Try again** or **Restart**. Remove Ads turns them off. Chosen videos stay.
+- No connection, no ad or a failed ad never holds up the game.
+
+**Reminders.** Two local notifications, after one and after three days without playing, never at night. Opening or leaving the game plans them anew, so they never pile up. The game asks once, after the first freed shrine, and never at the first launch. The switch is in the settings.
+
+## Go live
+
+1. **App Store Connect:** sign the Paid Apps Agreement, create the app with your bundle ID, and create six products with your prefix: `foxfire`, `moonlit`, `noads` (non-consumable), `gems300`, `gems800`, `gems2000` (consumable).
+2. **AdMob:** create the app, one interstitial unit and one rewarded unit. Set up the consent message under Privacy & messaging.
+3. **`Config/Info.plist`:** set `GADApplicationIdentifier`, `InterstitialAdUnitID`, `RewardedAdUnitID` and `ProductPrefix`. Use the same prefix in `Config/SpiritSwarm.storekit`.
+4. **App privacy** in App Store Connect: AdMob collects data, so follow Google's page on App Store data disclosure. The app does not ask to track.
+
+## What was checked
+
+| | |
+| --- | --- |
+| Browser version | Played through by script: menus, shop, a won and a lost run, drag, keys, pause. English and Turkish. |
+| Balance | Simulated players only. No person has judged the difficulty yet. |
+| Swift syntax | Every file parses without errors |
+| Build in Xcode, tests, simulator | **Not done yet.** The project was written without a Mac. `.github/workflows/ios.yml` does all three once the files are on GitHub. |
+| Real iPhone | **Not done.** Open: touch, frame rate with a full swarm, sound, vibration, notifications, real purchases, real ads |

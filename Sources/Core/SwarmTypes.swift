@@ -1,0 +1,152 @@
+import Foundation
+
+/// What a gate can turn the swarm into.
+enum Form: String, CaseIterable, Codable {
+    case air, fire, earth, lightning
+}
+
+enum EnemyKind: String {
+    case imp, brute, hexer
+}
+
+struct Spirit {
+    let id: Int
+    var x, y: Double
+    /// Until it can strike again.
+    var wait: Double
+    /// Hits that the armor still takes.
+    var armor: Int
+}
+
+struct Enemy {
+    let id: Int
+    let kind: EnemyKind
+    var x, y, hp: Double
+    let maxHP: Double
+    var wait: Double
+    /// A brute with its arms up.
+    var warn = 0.0
+    var isAwake = false
+}
+
+/// A ring on the ground that shows where a strike will land.
+struct Blast {
+    let id: Int
+    let x, y, radius: Double
+    var left: Double
+    let warn: Double
+    /// The foe that casts it, or 0 for the shrine.
+    let caster: Int
+}
+
+/// A spark of a fallen foe.
+struct Soul {
+    let id: Int
+    var x, y: Double
+    var age = 0.0
+    var isCaught = false
+}
+
+struct Gate {
+    let y: Double
+    let left, right: Form
+    /// -1 or 1 after the swarm went through one side.
+    var taken = 0
+}
+
+struct Barricade {
+    let y: Double
+    var hp: Double
+    let maxHP: Double
+}
+
+struct Cord {
+    let y: Double
+    /// Spirits that it still takes before it tears.
+    var bite: Int
+    var isCut = false
+}
+
+struct Obelisk {
+    let x, y: Double
+    let form: Form
+    var charge = 0.0
+    var isLit = false
+}
+
+struct Shrine {
+    let x, y: Double
+    var hp: Double
+    let maxHP: Double
+}
+
+/// What happened during one step, for pictures, sounds and vibrations.
+enum SwarmEvent {
+    case hit(x: Double, y: Double, fromX: Double, fromY: Double)
+    case bolt(x: Double, y: Double, fromX: Double, fromY: Double)
+    case kill(EnemyKind, x: Double, y: Double)
+    case fade(x: Double, y: Double)
+    case block(x: Double, y: Double)
+    case warn
+    case blast(x: Double, y: Double, radius: Double)
+    case shift(Form, x: Double, y: Double, added: Int)
+    case link
+    case cut(x: Double, y: Double)
+    case tear
+    case wall(y: Double)
+    case soul
+    case born(x: Double, y: Double)
+    case ritual
+    case obelisk(Form, x: Double, y: Double)
+    case open(x: Double, y: Double)
+    case won(x: Double, y: Double)
+    case lost
+}
+
+/// The lasting upgrades that a run starts with.
+struct UpgradeLevels: Codable, Equatable {
+    var start = 0
+    var harvest = 0
+    var link = 0
+
+    subscript(kind: Upgrade) -> Int {
+        get {
+            switch kind {
+            case .start: start
+            case .harvest: harvest
+            case .link: link
+            }
+        }
+        set {
+            switch kind {
+            case .start: start = newValue
+            case .harvest: harvest = newValue
+            case .link: link = newValue
+            }
+        }
+    }
+}
+
+/// What essence buys. `UPGRADES` in Web/src/rules.js holds the same numbers.
+enum Upgrade: String, CaseIterable, Identifiable {
+    case start, harvest, link
+
+    var id: String { rawValue }
+
+    var levels: Int { self == .start ? 8 : 6 }
+
+    /// How much one level changes.
+    var step: Double {
+        switch self {
+        case .start: 3
+        case .harvest: 0.07
+        case .link: 0.12
+        }
+    }
+
+    /// For the step after `level`.
+    func cost(level: Int) -> Int {
+        let base = self == .start ? 60.0 : 80.0, grow = self == .start ? 1.5 : 1.55
+        return Int((base * pow(grow, Double(level)) / 5).rounded()) * 5
+    }
+}

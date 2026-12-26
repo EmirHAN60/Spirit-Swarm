@@ -1,0 +1,136 @@
+{
+  "identifier": "5B1C0E47",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "6800000001",
+      "localizations": [
+        {
+          "description": "Fox, Runes, 300 gems and no ads between runs.",
+          "displayName": "Foxfire Bundle",
+          "locale": "en_US"
+        },
+        {
+          "description": "Tilki, Rünler, 300 mücevher ve reklamsız.",
+          "displayName": "Tilki Ateşi Paketi",
+          "locale": "tr"
+        }
+      ],
+      "productID": "com.example.spiritswarm.foxfire",
+      "referenceName": "Foxfire Bundle",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "5.99",
+      "familyShareable": false,
+      "internalID": "6800000002",
+      "localizations": [
+        {
+          "description": "Moon, Stars and 700 gems.",
+          "displayName": "Moonlit Bundle",
+          "locale": "en_US"
+        },
+        {
+          "description": "Ay, Yıldızlar ve 700 mücevher.",
+          "displayName": "Ay Işığı Paketi",
+          "locale": "tr"
+        }
+      ],
+      "productID": "com.example.spiritswarm.moonlit",
+      "referenceName": "Moonlit Bundle",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "6800000003",
+      "localizations": [
+        {
+          "description": "No ads between runs.",
+          "displayName": "Remove Ads",
+          "locale": "en_US"
+        },
+        {
+          "description": "Turlar arasında reklam yok.",
+          "displayName": "Reklamları Kaldır",
+          "locale": "tr"
+        }
+      ],
+      "productID": "com.example.spiritswarm.noads",
+      "referenceName": "Remove Ads",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "6800000004",
+      "localizations": [
+        {
+          "description": "Gems for the shop.",
+          "displayName": "300 Gems",
+          "locale": "en_US"
+        },
+        {
+          "description": "Dükkân için mücevher.",
+          "displayName": "300 Mücevher",
+          "locale": "tr"
+        }
+      ],
+      "productID": "com.example.spiritswarm.gems300",
+      "referenceName": "300 Gems",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "3.99",
+      "familyShareable": false,
+      "internalID": "6800000005",
+      "localizations": [
+        {
+          "description": "Gems for the shop.",
+          "displayName": "800 Gems",
+          "locale": "en_US"
+        },
+        {
+          "description": "Dükkân için mücevher.",
+          "displayName": "800 Mücevher",
+          "locale": "tr"
+        }
+      ],
+      "productID": "com.example.spiritswarm.gems800",
+      "referenceName": "800 Gems",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "7.99",
+      "familyShareable": false,
+      "internalID": "6800000006",
+      "localizations": [
+        {
+          "description": "Gems for the shop.",
+          "displayName": "2000 Gems",
+          "locale": "en_US"
+        },
+        {
+          "description": "Dükkân için mücevher.",
+          "displayName": "2000 Mücevher",
+          "locale": "tr"
+        }
+      ],
+      "productID": "com.example.spiritswarm.gems2000",
+      "referenceName": "2000 Gems",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 2,
+    "minor": 0
+  }
+}

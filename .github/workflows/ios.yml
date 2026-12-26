@@ -1,0 +1,99 @@
+# Optional. Builds and tests the game on GitHub's Macs. Xcode on a Mac does not need this file.
+name: Build and check
+
+on:
+  push:
+    paths-ignore: ["**.md", "Web/**", "Tools/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    # GitHub sometimes has no free Mac of one kind, so ask for two and use whichever starts.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use the newest Xcode 26
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+
+      - name: Build the release version for iPhone, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild build -project SpiritSwarm.xcodeproj -scheme SpiritSwarm -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/release" \
+            CODE_SIGNING_ALLOWED=NO | grep -E 'error:|warning:|BUILD'
+
+      - name: Test
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          device=$(xcrun simctl list devices available | grep -E 'iPhone 1[67]' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -project SpiritSwarm.xcodeproj -scheme SpiritSwarm \
+            -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/derived" -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 240 \
+            | grep --line-buffered -E 'error:|warning:|Test [Cc]ase|TEST|Executed|crash|Restarting|measured'
+
+      - name: Take screenshots in the iPhone simulator
+        if: ${{ !cancelled() }}
+        run: |
+          id=com.example.spiritswarm
+          app="$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/SpiritSwarm.app"
+          mkdir -p "$RUNNER_TEMP/shots"
+          runtime=$(xcrun simctl list runtimes available | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-26[0-9-]*' | tail -1)
+          # A small iPhone without a notch and a large one with the Dynamic Island.
+          for kind in iPhone-17-Pro-Max iPhone-SE-3rd-generation; do
+            device=$(xcrun simctl create "Shots $kind" "com.apple.CoreSimulator.SimDeviceType.$kind" "$runtime")
+            xcrun simctl boot "$device"
+            xcrun simctl bootstatus "$device" -b > /dev/null
+            xcrun simctl install "$device" "$app"
+            shot() {
+              name=$1; wait=$2; shift 2
+              xcrun simctl launch --terminate-running-process "$device" "$id" "$@"
+              sleep "$wait"
+              xcrun simctl io "$device" screenshot "$RUNNER_TEMP/shots/$kind-$name.png"
+              xcrun simctl spawn "$device" launchctl list | grep "$id" || echo "NOT RUNNING after $name"
+            }
+            shot menu 15
+            shot start 8 -demo start
+            shot link 25 -demo link
+            shot ritual 60 -demo ritual
+            shot shop 8 -screen shop
+            shot settings-turkish 8 -screen settings -AppleLanguages "(tr)" -AppleLocale tr_TR
+            if [ "$kind" = iPhone-17-Pro-Max ]; then
+              shot wall 45 -demo wall -stage 3
+              shot fight 30 -demo fight -stage 2
+              shot open 70 -demo open -stage 2
+              shot result 80 -demo won
+              shot upgrades 8 -screen upgrades
+              shot reminders 8 -screen remind
+              shot menu-turkish 10 -AppleLanguages "(tr)" -AppleLocale tr_TR
+            fi
+            xcrun simctl shutdown "$device" || true
+          done
+
+      # Lets tools that can read logs, but not download artifacts, see the pictures.
+      - name: Print small screenshots to the log
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/shots" || exit 0
+          for png in *.png; do
+            sips -s format jpeg -s formatOptions 80 --resampleWidth 600 "$png" --out "$RUNNER_TEMP/small.jpg" > /dev/null
+            echo "IMAGE-BEGIN ${png%.png}"
+            base64 -b 4000 -i "$RUNNER_TEMP/small.jpg"
+            echo "IMAGE-END"
+          done

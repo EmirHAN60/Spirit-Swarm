@@ -1,0 +1,40 @@
+import Foundation
+
+/// Computes the sounds, so the game has no audio files.
+enum SoundSynth {
+    static let rate = 44_100.0
+
+    static func samples(for sound: Sound) -> [Float] {
+        let layers = sound.layers
+        let total = layers.map { $0.delay + $0.seconds }.max() ?? 0
+        var mix = [Double](repeating: 0, count: Int(total * rate))
+        for layer in layers { add(layer, to: &mix) }
+        let loudest = mix.reduce(0) { max($0, abs($1)) }
+        guard loudest > 0 else { return [] }
+        return mix.map { Float($0 / loudest * sound.peak) }
+    }
+
+    private static func add(_ layer: SoundLayer, to mix: inout [Double]) {
+        let first = Int(layer.delay * rate)
+        var turn = 0.0, smooth = 0.0
+        for index in 0..<Int(layer.seconds * rate) where first + index < mix.count {
+            let time = Double(index) / rate
+            let glide = layer.start + (layer.end - layer.start) * time / layer.seconds
+            let value: Double
+            switch layer.wave {
+            case .noise:
+                smooth += (Double.random(in: -1..<1) - smooth) * glide
+                value = smooth
+            case .sine:
+                turn = (turn + glide / rate).truncatingRemainder(dividingBy: 1)
+                value = sin(2 * Double.pi * turn)
+            case .triangle:
+                turn = (turn + glide / rate).truncatingRemainder(dividingBy: 1)
+                value = 4 * abs(turn - 0.5) - 1
+            }
+            // The short ramps at both ends avoid clicks.
+            let fadeIn = min(time / 0.002, 1), fadeOut = min((layer.seconds - time) / 0.006, 1)
+            mix[first + index] += value * layer.level * exp(-time / layer.decay) * fadeIn * fadeOut
+        }
+    }
+}
