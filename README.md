@@ -50,12 +50,12 @@ There are five stages. After them the path starts again with more corruption, wi
 | File in `Sources/Rendering` | Draws |
 | --- | --- |
 | `Backdrop` | Sky, moon, three lines of mountains, mist, petals, embers, dark edges |
-| `WorldNode+Bridge` | Slabs, railing, lanterns, trees |
+| `WorldNode+Bridge` | Floor tiled from `bridge.png`, railing, lanterns, trees |
 | `WorldNode+Swarm` | Spirits, trails and light of each form, Spirit Link, flying sparks |
 | `WorldNode` | Gates, barricades, foes, ritual, short effects |
 | `HitWatch` | What lights up when it is hit, and the numbers |
 
-After a change in `Web/src`, run what applies: `python3 Tools/build-web.py` (browser page), `python3 Tools/make-strings.py` (words), `node Tools/export-art.js` (pictures), `node Tools/record-runs.js` (runs for the tests). Rules and numbers must be changed in Swift and in `Web/src/rules.js` alike.
+After a change in `Web/src`, run what applies: `python3 Tools/build-web.py` (browser page), `python3 Tools/make-strings.py` (words), `node Tools/export-art.js` (pictures, except `bridge.png`: that one is EmirHAN's own and is never overwritten; `Web/src/bridge.jpg` is its smaller copy for the browser), `node Tools/record-runs.js` (runs for the tests). Rules and numbers must be changed in Swift and in `Web/src/rules.js` alike.
 
 ## Purchases, ads and reminders
 

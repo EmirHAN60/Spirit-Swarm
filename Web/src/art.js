@@ -348,9 +348,16 @@ function drawShrine(g, isFree) {
     return
   }
   halo(g, 0, 8, 46, LIME, 'cc')
-  shape(g, NIGHT, LIME, 3, oval(0, 8, 21, 27))
-  shape(g, LIME, null, 0, oval(0, 8, 7, 21))
-  shape(g, '#f8ffe0', null, 0, oval(0, 4, 2.4, 9))
+  // A slanted evil eye with thorns. An upright oval would look like the number 0.
+  const lid = q => { q.moveTo(-34, 2); q.quadraticCurveTo(-8, -14, 0, 4); q.quadraticCurveTo(8, -14, 34, 2); q.quadraticCurveTo(16, 34, 0, 26); q.quadraticCurveTo(-16, 34, -34, 2) }
+  for (const side of [-1, 1]) for (const [x, y, long] of [[10, -10, 13], [21, -9, 15], [31, -4, 13]]) {
+    shape(g, LIME, NIGHT, 1.4, poly([side * (x - 4), y + 4], [side * (x + long * 0.45), y - long], [side * (x + 4), y + 5]))
+  }
+  shape(g, NIGHT, LIME, 3, lid)
+  for (const side of [-1, 1]) {
+    shape(g, LIME, null, 0, poly([side * 28, 4], [side * 6, 9], [side * 11, 19], [side * 20, 17]))
+    shape(g, NIGHT, null, 0, poly([side * 17, 6], [side * 14, 17], [side * 19, 11]))
+  }
 }
 /// The one thing between the swarm and the shrine: a curtain of light on a holy rope. `state` 0 whole, 1 and 2 cracked, 3 gone.
 function drawSeal(g, state) {
@@ -396,42 +403,16 @@ function drawShard(g) {
   shape(g, '#ffffff', NIGHT, 2, glass)
   shape(g, LIME, null, 0, poly([-8, -4], [2, -11], [1, 10]))
 }
-function drawBridge(g) {
-  const random = noise(77), tones = ['#5d5f80', '#666789', '#56597a', '#6d6c8c', '#605a7c']
-  g.fillStyle = '#20203a'
-  g.fillRect(-170, -128, 340, 256)
-  for (let row = 0; row < 8; row++) {
-    const y = -128 + row * 32, isWide = row % 2 === 0
-    let x = -160 - (isWide ? 0 : 24)
-    while (x < 156) {
-      // The middle is one line of long, polished stones that many feet have crossed.
-      const isMiddle = x > -30 && x < 10
-      const width = isMiddle ? 34 - x : Math.min(x < -30 ? -30 - x : 200, 40 + random() * 28)
-      const next = x + Math.max(16, width), left = Math.max(-160, x), wide = Math.min(160, next) - left
-      if (wide > 5) {
-        const tone = isMiddle ? ['#7b7996', '#74738f'][row % 2] : tones[Math.floor(random() * tones.length)]
-        shape(g, '#17172c', null, 0, q => q.roundRect(left + 1, y + 1, wide - 1, 31, 4))
-        shape(g, tone, null, 0, q => q.roundRect(left + 2, y + 1.5, wide - 4, 26.5, 4))
-        shape(g, 'rgba(225,215,255,.16)', null, 0, q => q.roundRect(left + 4, y + 2.5, wide - 8, 3, 2))
-        shape(g, 'rgba(12,10,32,.24)', null, 0, q => q.roundRect(left + 3, y + 21, wide - 6, 7, 3))
-        for (let i = 0; i < 7; i++) shape(g, random() < 0.5 ? 'rgba(20,18,44,.22)' : 'rgba(235,228,255,.13)', null, 0, oval(left + 5 + random() * (wide - 10), y + 5 + random() * 19, 0.8 + random() * 1.8, 0.7 + random()))
-        // Chipped corners, cracks and a little moss.
-        if (random() < 0.4) shape(g, '#1c1c34', null, 0, random() < 0.5 ? poly([left + 1, y + 1], [left + 9, y + 1], [left + 1, y + 7]) : poly([left + wide - 1, y + 29], [left + wide - 9, y + 29], [left + wide - 1, y + 22]))
-        if (random() < 0.28) { const c = left + wide * (0.3 + random() * 0.4); shape(g, null, 'rgba(18,16,38,.7)', 1.2, line([c, y + 2], [c + 4, y + 9], [c - 1, y + 16], [c + 5, y + 27])) }
-        if (!isMiddle && random() < 0.2) for (let i = 0; i < 3; i++) shape(g, '#4f7c6d', null, 0, oval(left + 7 + random() * 12, y + 23 + random() * 4, 3 + random() * 4, 1.8))
-      }
-      x = next
-    }
-  }
-  // Darker towards the railings, so the lane looks slightly arched.
+/// Lies over the stones of bridge.png: a little darker in the middle, so the swarm stands out, and dark with red beams at the sides.
+function drawBridgeEdge(g) {
   const shade = g.createLinearGradient(-170, 0, 170, 0)
-  for (const [stop, dark] of [[0, 'c0'], [0.13, '58'], [0.34, '08'], [0.66, '08'], [0.87, '58'], [1, 'c0']]) shade.addColorStop(stop, '#0f0d28' + dark)
+  for (const [stop, dark] of [[0, 'c8'], [0.12, '70'], [0.32, '30'], [0.68, '30'], [0.88, '70'], [1, 'c8']]) shade.addColorStop(stop, '#0f0d28' + dark)
   g.fillStyle = shade
-  g.fillRect(-170, -128, 340, 256)
+  g.fillRect(-170, -16, 340, 32)
   for (const side of [-1, 1]) {
-    g.fillStyle = '#2a1428'; g.fillRect(side < 0 ? -170 : 158, -128, 12, 256)
-    g.fillStyle = '#7a2f42'; g.fillRect(side < 0 ? -168 : 160, -128, 8, 256)
-    g.fillStyle = '#a8485a'; g.fillRect(side < 0 ? -162 : 160, -128, 2, 256)
+    g.fillStyle = '#2a1428'; g.fillRect(side < 0 ? -170 : 158, -16, 12, 32)
+    g.fillStyle = '#7a2f42'; g.fillRect(side < 0 ? -168 : 160, -16, 8, 32)
+    g.fillStyle = '#a8485a'; g.fillRect(side < 0 ? -162 : 160, -16, 2, 32)
   }
 }
 
@@ -612,7 +593,7 @@ const ART = {
   seal2: [330, 184, 0.94, g => drawSeal(g, 2)],
   sealbroken: [330, 184, 0.94, g => drawSeal(g, 3)],
   shard: [28, 30, 0.5, drawShard],
-  bridge: [340, 256, 0.5, drawBridge],
+  bridgeedge: [340, 32, 0.5, drawBridgeEdge],
   post: [22, 62, 0.95, drawPost],
   lantern: [70, 70, 0.5, drawLantern],
   pine: [130, 190, 0.95, drawPine],

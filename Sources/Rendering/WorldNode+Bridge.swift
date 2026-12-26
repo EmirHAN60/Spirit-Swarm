@@ -5,19 +5,28 @@ extension WorldNode {
     /// The railing stands here, outside the lane.
     private static let rail = 164.0
 
-    /// The bridge in strips: short ones close by, so its edges run smoothly.
+    /// The floor in two layers of pooled sprites: the stones of bridge.png, which scroll with the path, and their dark edge.
+    /// Close by the strips are short, so the sides run smoothly.
     func drawBridge() {
         let first = Int(((camera.y - 140) / 32).rounded(.down)) * 32
         for block in stride(from: first, through: first + 1472, by: 32) {
             let far = Double(block) - camera.y, step = far < 260 ? 8 : far < 620 ? 16 : 32, clear = camera.clear(Double(block))
             for y in stride(from: block, to: block + 32, by: step) {
                 let low = camera.see(0, Double(y)), high = camera.see(0, Double(y + step))
-                let sprite = solids.next(art.bridgeStrip(at: ((y % 256) + 256) % 256, length: step))
-                sprite.anchorPoint = CGPoint(x: 0.5, y: 0)
-                sprite.size = CGSize(width: 170 * (low.scale + high.scale), height: high.point.y - low.point.y + 0.7)
-                sprite.position = low.point
-                sprite.alpha = clear
-                sprite.zPosition = Level.ground
+                let wide = 170 * (low.scale + high.scale), tall = high.point.y - low.point.y
+                let floor = solids.next(art.bridgeStrip(at: y, length: step))
+                floor.anchorPoint = CGPoint(x: 0.5, y: 0)
+                floor.size = CGSize(width: wide, height: tall + 0.7)
+                floor.position = low.point
+                floor.alpha = clear
+                floor.zPosition = Level.ground
+                // The edge is see-through, so its strips must not overlap.
+                let edge = solids.next(art.texture("bridgeedge"))
+                edge.anchorPoint = CGPoint(x: 0.5, y: 0)
+                edge.size = CGSize(width: wide, height: tall)
+                edge.position = low.point
+                edge.alpha = clear
+                edge.zPosition = Level.ground + 0.01
             }
         }
     }

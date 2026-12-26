@@ -50,10 +50,10 @@ function png(lines, size) {
 
 (async () => {
   const browser = await chromium.launch(), page = await browser.newPage()
-  await page.addScriptTag({ content: read('rules.js') + read('art.js') + read('view.js') + icon.toString() })
+  await page.addScriptTag({ content: 'const BRIDGE = "";' + read('rules.js') + read('art.js') + read('view.js') + icon.toString() })
   const names = await page.evaluate(() => Object.keys(ART))
-  // Too large for the atlas, or cut into strips by the game.
-  const LARGE = ['bridge', 'hills0', 'hills1', 'hills2', 'moon']
+  // Too large for the atlas. bridge.png is not drawn here: it is EmirHAN's own picture and stays as it is.
+  const LARGE = ['hills0', 'hills1', 'hills2', 'moon']
   const atlas = path.join(assets, 'Game.spriteatlas')
   fs.rmSync(atlas, { recursive: true, force: true })
   json(path.join(assets, 'Contents.json'), { info })

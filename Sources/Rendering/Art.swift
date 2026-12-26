@@ -6,12 +6,20 @@ import SpriteKit
 final class Art {
     private let atlas = SKTextureAtlas(named: "Game")
     private var textures: [String: SKTexture] = [:]
-    /// The bridge, the mountains and the moon are too large for the atlas.
-    private let bridge = SKTexture(imageNamed: "bridge")
+    /// The stones of the bridge floor, the mountains and the moon are too large for the atlas.
+    private let bridge: SKTexture = {
+        let texture = SKTexture(imageNamed: "bridge")
+        // Smaller copies for the far end, so the stones do not flicker while they scroll. This needs a side of 256, 512, 1024...
+        texture.usesMipmaps = true
+        return texture
+    }()
     private var strips: [Int: SKTexture] = [:]
 
     /// The first frames do not wait for the pictures.
-    init() { atlas.preload {} }
+    init() {
+        atlas.preload {}
+        bridge.preload {}
+    }
 
     func texture(_ name: String) -> SKTexture {
         if let texture = textures[name] { return texture }
@@ -20,11 +28,14 @@ final class Art {
         return texture
     }
 
-    /// A strip of the bridge that starts at `place` units, from 0 up to 256, and is `length` units long.
-    func bridgeStrip(at place: Int, length: Int) -> SKTexture {
-        let key = place * 100 + length
+    /// How much of the path one picture of the stones covers, about as long as it is wide. The longest strip fits in 11 times.
+    static let stones = 352
+
+    /// The part of the stones that lies at `y` on the path and is `length` units long. The picture repeats without a seam.
+    func bridgeStrip(at y: Int, length: Int) -> SKTexture {
+        let place = ((y % Self.stones) + Self.stones) % Self.stones, key = place * 100 + length
         if let strip = strips[key] { return strip }
-        let rect = CGRect(x: 0, y: CGFloat(place) / 256, width: 1, height: CGFloat(length) / 256)
+        let rect = CGRect(x: 0, y: CGFloat(place) / CGFloat(Self.stones), width: 1, height: CGFloat(length) / CGFloat(Self.stones))
         let strip = SKTexture(rect: rect, in: bridge)
         strips[key] = strip
         return strip

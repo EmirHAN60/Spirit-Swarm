@@ -104,11 +104,16 @@ final class ShopTests: XCTestCase {
         }
         for name in [
             "wall0", "wallbroken", "white-brute", "impcrooked", "seal0", "seal1", "seal2", "sealbroken", "shard", "shrinefree",
-            "white-seal2", "tether", "rope", "rail", "post", "lantern", "flame", "arc1", "rim-earth", "emblem-fire", "gate-lightning"
+            "white-seal2", "tether", "rope", "rail", "bridgeedge", "post", "lantern", "flame", "arc1", "rim-earth", "emblem-fire", "gate-lightning"
         ] {
             XCTAssertGreaterThan(art.texture(name).size().height, 5, name)
         }
-        XCTAssertEqual(art.bridgeStrip(at: 0, length: 8).size().width, 340, accuracy: 0.5)
+        // bridge.png is square and the floor repeats it every 352 units, also before the start of the path.
+        let strip = art.bridgeStrip(at: 0, length: 32).size()
+        XCTAssertGreaterThan(strip.width, 300)
+        XCTAssertEqual(strip.width / strip.height, 11, accuracy: 0.1)
+        XCTAssertEqual(art.bridgeStrip(at: -8, length: 8).textureRect().minY, 344.0 / 352, accuracy: 0.001)
+        XCTAssertTrue(art.bridgeStrip(at: 360, length: 8) === art.bridgeStrip(at: 8, length: 8))
         for aura in Aura.all { XCTAssertEqual(art.texture("aura-\(aura.id)").size().width, 200, accuracy: 0.5) }
     }
 

@@ -60,6 +60,23 @@ function placeNumber(index, salt) {
 
 const SKY = [[0, '#15123a'], [0.45, '#3a2d6b'], [0.8, '#93578f'], [1, '#e79a8f'], [1.06, '#8a649c'], [1.3, '#4a4078'], [1.7, '#2a2853'], [2, '#1a1a3a']]
 
+/// How long one picture of the stones is on the path. The largest copy comes first.
+const STONES = 352, stones = []
+const stoneImage = new Image()
+stoneImage.onload = () => {
+  for (const size of [1024, 512, 256]) {
+    const copy = document.createElement('canvas')
+    copy.width = copy.height = size
+    const g = copy.getContext('2d')
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(stoneImage, 0, 0, size, size)
+    const edge = picture('bridgeedge', 3)
+    g.drawImage(edge, 0, 0, edge.width, edge.height, 0, 0, size, size)
+    stones.push(copy)
+  }
+}
+stoneImage.src = BRIDGE
+
 class View {
   constructor(canvas) {
     this.canvas = canvas
@@ -136,7 +153,7 @@ class View {
       if (kind === 'fade') { this.sums.lost++; this.flash('pop', x, y, 0.4, { color: '#ffffff', size: 26 }) }
       if (kind === 'block') this.flash('pop', x, y, 0.25, { color: TINT.earth, size: 22 })
       if (kind === 'blast') { this.flash('pop', x, y, 0.4, { color: LIME, size: event.radius * 2.6 }); this.scatter(x, y, 7, LIME); this.jolt(1) }
-      if (kind === 'shift') { this.flash('ring', x, y, 0.6, { color: TINT[event.form], size: 300 }); this.scatter(x, y, 16, TINT[event.form]); this.say(`+${event.added}`, x, y + 30, TINT[event.form], 34) }
+      if (kind === 'shift') { this.flash('ring', x, y, 0.6, { color: TINT[event.form], size: 300 }); this.scatter(x, y, 16, TINT[event.form]); if (event.added) this.say(`+${event.added}`, x, y + 30, TINT[event.form], 34) }
       if (kind === 'cut') { this.flash('slash', -150, y, 0.3, { toX: 150, toY: y, color: PALE[swarm.form || 'none'], wide: 16 }); this.scatter(x, y, 9, color); this.jolt(0.45) }
       if (kind === 'tear') this.jolt(0.45)
       if (kind === 'wall') {
@@ -311,15 +328,17 @@ class View {
     } else this.g.drawImage(image, at.x - width * scale / 2, at.y - height * scale * foot - lift * scale, width * scale, height * scale)
   }
 
-  /// The bridge in strips: short ones close by, so its edges run smoothly.
+  /// The stones of bridge.png, in strips: short ones close by, so the sides run smoothly.
+  /// Smaller copies are used far away, so the stones do not flicker.
   drawPath() {
-    const camera = this.camera, image = picture('bridge', this.density), first = Math.floor((camera.y - 140) / 32) * 32
+    const camera = this.camera, first = Math.floor((camera.y - 140) / 32) * 32
     for (let block = first + 1472; block >= first; block -= 32) {
       const far = block - camera.y, step = far < 260 ? 8 : far < 620 ? 16 : 32
       this.g.globalAlpha = camera.clear(block)
       for (let y = block + 32 - step; y >= block; y -= step) {
-        const low = camera.see(0, y), high = camera.see(0, y + step), scale = (low.scale + high.scale) / 2, place = ((y % 256) + 256) % 256
-        this.g.drawImage(image, 0, (256 - place - step) * this.density, image.width, step * this.density, low.x - 170 * scale, high.y, 340 * scale, low.y - high.y + 0.7)
+        const low = camera.see(0, y), high = camera.see(0, y + step), scale = (low.scale + high.scale) / 2, place = ((y % STONES) + STONES) % STONES
+        const image = stones.find(one => one.width < 680 * scale * this.density) ?? stones[0]
+        if (image) this.g.drawImage(image, 0, (STONES - place - step) * image.height / STONES, image.width, step * image.height / STONES, low.x - 170 * scale, high.y, 340 * scale, low.y - high.y + 0.7)
       }
     }
   }

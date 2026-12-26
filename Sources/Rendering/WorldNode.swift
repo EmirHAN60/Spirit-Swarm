@@ -38,7 +38,7 @@ final class WorldNode: SKNode {
         self.art = art
         let stage = SKNode()
         self.stage = stage
-        solids = SpritePool(parent: stage, reserve: 480)
+        solids = SpritePool(parent: stage, reserve: 560)
         lights = SpritePool(parent: stage, blend: .add, reserve: 220)
         rings = RingPool(parent: stage)
         words = WordPool(parent: stage, level: Level.word)
