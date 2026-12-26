@@ -102,6 +102,10 @@ final class ShopTests: XCTestCase {
                 XCTAssertEqual(art.texture("spirit-\(skin.id)-\(form)").size().width, 48, accuracy: 0.5)
             }
         }
+        for name in ["wall0", "wall1", "wall2", "white-brute", "tether", "rope", "rail", "post", "lantern", "flame", "arc1", "rim-earth", "emblem-fire", "gate-lightning"] {
+            XCTAssertGreaterThan(art.texture(name).size().height, 5, name)
+        }
+        XCTAssertEqual(art.bridgeStrip(at: 0, length: 8).size().width, 340, accuracy: 0.5)
         for aura in Aura.all { XCTAssertEqual(art.texture("aura-\(aura.id)").size().width, 200, accuracy: 0.5) }
     }
 

@@ -477,23 +477,6 @@
         }
       }
     },
-    "hint.gate": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Each gate gives a new form. The same form again makes it stronger."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Her kapı yeni bir form verir. Aynı form tekrar gelince güçlenir."
-          }
-        }
-      }
-    },
     "hint.hexer": {
       "extractionState": "manual",
       "localizations": {
@@ -575,23 +558,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sürükleyerek yönlendir. Basılı tutunca sürü toplanır, bırakınca yayılır."
-          }
-        }
-      }
-    },
-    "hint.wall": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Barricades stop the swarm. Fire burns them fastest."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Barikatlar sürüyü durdurur. En hızlı ateş yakar."
           }
         }
       }

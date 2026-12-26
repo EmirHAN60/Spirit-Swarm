@@ -76,6 +76,8 @@ jobs:
             shot settings-turkish 8 -screen settings -AppleLanguages "(tr)" -AppleLocale tr_TR
             if [ "$kind" = iPhone-17-Pro-Max ]; then
               shot wall 45 -demo wall -stage 3
+              shot gate 15 -demo gate -stage 4
+              shot earth 25 -demo fight -stage 5
               shot fight 30 -demo fight -stage 2
               shot open 70 -demo open -stage 2
               shot result 80 -demo won

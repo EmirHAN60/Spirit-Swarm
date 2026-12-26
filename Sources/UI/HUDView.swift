@@ -47,17 +47,10 @@ struct HUDView: View {
 
     private var hint: some View {
         ZStack {
-            if let hint = hud.values.hint {
-                Text(L10n.text("hint.\(hint.rawValue)"))
-                    .font(.forest(18)).multilineTextAlignment(.center).foregroundStyle(Color.cream)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 16).padding(.vertical, 10)
-                    .background { RoundedRectangle(cornerRadius: 14).fill(Color.night.opacity(0.78)) }
-                    .frame(maxWidth: 330)
-                    .transition(.opacity)
-            }
+            if let sign = hud.sign { SignView(hint: sign, tint: tint).id(sign).transition(.opacity) }
         }
-        .animation(.easeOut(duration: 0.25), value: hud.values.hint)
+        .frame(height: 92)
+        .animation(.easeOut(duration: 0.3), value: hud.sign)
         .allowsHitTesting(false)
     }
 
@@ -100,8 +93,60 @@ private struct FormLine: View {
             .opacity(isSeen ? 1 : 0)
             .allowsHitTesting(false)
             .task {
-                try? await Task.sleep(for: .seconds(2.6))
+                try? await Task.sleep(for: .seconds(1.5))
                 withAnimation(.easeOut(duration: 0.5)) { isSeen = false }
             }
+    }
+}
+
+/// A gesture without words: a hand, and what it should do.
+private struct SignView: View {
+    let hint: Hint
+    let tint: Color
+    @State private var isMoved = false
+    @Environment(\.accessibilityReduceMotion) private var isCalm
+
+    init(hint: Hint, tint: Color) {
+        self.hint = hint
+        self.tint = tint
+    }
+
+    var body: some View {
+        picture
+            .shadow(color: .night, radius: 3, y: 2)
+            .onAppear {
+                guard !isCalm else { return }
+                withAnimation(.easeInOut(duration: 0.75).repeatForever(autoreverses: true)) { isMoved = true }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L10n.text("hint.\(hint.rawValue)"))
+    }
+
+    @ViewBuilder private var picture: some View {
+        switch hint.gesture {
+        case .drag:
+            VStack(spacing: 4) {
+                symbol("arrow.left.and.right", 30, tint)
+                hand.offset(x: isMoved ? 16 : -16)
+            }
+        case .hold:
+            hand.background(alignment: .top) { ring.scaleEffect(isMoved ? 0.5 : 1.2) }
+        case .release:
+            hand.offset(y: isMoved ? 10 : 0).background(alignment: .top) { ring.scaleEffect(isMoved ? 1.2 : 0.5) }
+        case .stand:
+            VStack(spacing: 2) {
+                symbol("arrow.down", 32, tint).offset(y: isMoved ? 4 : -5)
+                Ellipse().stroke(tint, style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [9, 8])).frame(width: 66, height: 28)
+            }
+        case .up:
+            symbol("arrow.up", 52, tint).offset(y: isMoved ? -6 : 8)
+        }
+    }
+
+    private var hand: some View { symbol("hand.point.up.left.fill", 42, .cream) }
+    private var ring: some View { Circle().stroke(tint, lineWidth: 4).frame(width: 52, height: 52).offset(x: -8, y: -20) }
+
+    private func symbol(_ name: String, _ size: CGFloat, _ color: Color) -> some View {
+        Image(systemName: name).font(.system(size: size, weight: .bold)).foregroundStyle(color)
     }
 }

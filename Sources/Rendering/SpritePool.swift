@@ -75,3 +75,59 @@ final class RingPool {
         used = 0
     }
 }
+
+/// Numbers that pop up, rise and fade. The labels are used again, and the oldest one makes room when all are busy.
+@MainActor
+final class WordPool {
+    private struct Word {
+        let label: SKLabelNode
+        var x = 0.0, y = 0.0
+        var age = Double.infinity
+    }
+
+    private static let life = 0.87
+    private var words: [Word]
+
+    init(parent: SKNode, level: CGFloat) {
+        words = (0..<12).map { index in
+            let label = SKLabelNode()
+            label.isHidden = true
+            label.zPosition = level + CGFloat(index) * 0.1
+            parent.addChild(label)
+            return Word(label: label)
+        }
+    }
+
+    func say(_ text: String, x: Double, y: Double, color: UIColor, size: CGFloat) {
+        guard let index = words.indices.max(by: { words[$0].age < words[$1].age }) else { return }
+        let base = UIFont.systemFont(ofSize: size, weight: .bold)
+        let font = base.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) } ?? base
+        // A negative width draws the outline and the inside.
+        words[index].label.attributedText = NSAttributedString(string: text, attributes: [
+            .font: font, .foregroundColor: color, .strokeColor: Theme.night, .strokeWidth: -5
+        ])
+        words[index].x = x
+        words[index].y = y
+        words[index].age = 0
+    }
+
+    func move(_ dt: Double, camera: PathCamera) {
+        for index in words.indices {
+            let word = words[index]
+            word.label.isHidden = word.age >= Self.life
+            guard word.age < Self.life else { continue }
+            let seen = camera.see(word.x, word.y), pop = 1 + 0.5 * max(0, 1 - word.age * 8)
+            word.label.position = CGPoint(x: seen.point.x, y: seen.point.y + CGFloat(30 + word.age * 50) * seen.scale)
+            word.label.setScale(seen.scale * CGFloat(pop))
+            word.label.alpha = CGFloat(min(1, max(0, 2.6 - word.age * 3)))
+            words[index].age += dt
+        }
+    }
+
+    func clear() {
+        for index in words.indices {
+            words[index].age = .infinity
+            words[index].label.isHidden = true
+        }
+    }
+}

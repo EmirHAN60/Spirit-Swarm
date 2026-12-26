@@ -1,5 +1,9 @@
 // Draws a swarm and its path. Sources/Rendering does the same with SpriteKit.
-const EYE = 820, TILT = 1.32, ROW = 64
+const EYE = 820, TILT = 1.32
+/// Over the last units below the horizon the bridge bends away, so it ends in the mist and not at the edge of the screen.
+const BEND = 130, HORIZON = 0.205
+/// The railing stands here, outside the lane.
+const RAIL = 164
 
 class Camera {
   constructor() { this.y = -150; this.shake = 0 }
@@ -8,16 +12,26 @@ class Camera {
     this.height = height
     this.unit = Math.min(width / 326, height / 610)
     this.base = height - bottom - 34 * this.unit
+    this.horizon = height * HORIZON
+    this.straight = (this.base - this.horizon) / this.unit - BEND
   }
   aim(swarm, dt, isNew) {
     const goal = swarm.phase === 'path' || swarm.y < swarm.arena ? swarm.y - 128 : swarm.arena - 84
     this.y += (goal - this.y) * (isNew ? 1 : Math.min(1, dt * 5))
-    this.shake = Math.max(0, this.shake - dt * 3)
+    this.shake = Math.max(0, this.shake - dt * 5)
   }
   see(x, y) {
-    const far = Math.max(-240, y - this.y), scale = EYE / (EYE + far) * this.unit
-    return { x: this.width / 2 + x * scale, y: this.base - far * scale * TILT, scale }
+    const far = Math.max(-240, y - this.y)
+    let scale = EYE / (EYE + far), up = far * scale * TILT
+    const bend = (up - this.straight) / BEND
+    if (bend > 0) {
+      up = this.straight + BEND * (1 - Math.exp(-bend))
+      scale *= Math.exp(-0.5 * bend * bend / (1 + bend))
+    }
+    return { x: this.width / 2 + x * scale * this.unit, y: this.base - up * this.unit, scale: scale * this.unit }
   }
+  /// Far things fade into the mist.
+  clear(y) { return clamp(1.7 - (y - this.y) / 900, 0, 1) }
 }
 
 const pictures = {}
@@ -42,6 +56,8 @@ function placeNumber(index, salt) {
   return ((value ^ (value >>> 15)) >>> 0) % 1000 / 1000
 }
 
+const SKY = [[0, '#15123a'], [0.45, '#3a2d6b'], [0.8, '#93578f'], [1, '#e79a8f'], [1.06, '#8a649c'], [1.3, '#4a4078'], [1.7, '#2a2853'], [2, '#1a1a3a']]
+
 class View {
   constructor(canvas) {
     this.canvas = canvas
@@ -54,6 +70,9 @@ class View {
     this.time = 0
     this.hits = new Map()
     this.linkGlow = 0
+    this.seen = new Map()
+    this.sums = { won: 0, lost: 0, wait: 0 }
+    this.isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches
   }
 
   fit(width, height, density, top, bottom) {
@@ -61,37 +80,115 @@ class View {
     this.canvas.width = Math.round(width * density)
     this.canvas.height = Math.round(height * density)
     this.camera.fit(width, height, top, bottom)
-    const g = this.g
-    const ground = g.createLinearGradient(0, 0, 0, height)
-    ground.addColorStop(0, '#1d2c4a'); ground.addColorStop(0.3, '#173a42'); ground.addColorStop(1, '#123530')
-    this.ground = ground
-    const mist = g.createLinearGradient(0, 0, 0, height * 0.42)
-    mist.addColorStop(0, '#24345cff'); mist.addColorStop(0.35, '#27406ab0'); mist.addColorStop(1, '#27406a00')
+    const g = this.g, horizon = this.camera.horizon, unit = this.camera.unit
+    // The sky never changes, so it is painted once.
+    const back = this.back = document.createElement('canvas')
+    back.width = this.canvas.width
+    back.height = this.canvas.height
+    const b = back.getContext('2d')
+    b.scale(density, density)
+    const sky = b.createLinearGradient(0, 0, 0, height), at = horizon / height
+    for (const [stop, color] of SKY) sky.addColorStop(stop < 1 ? stop * at : at + (stop - 1) * (1 - at), color)
+    b.fillStyle = sky
+    b.fillRect(0, 0, width, height)
+    for (let i = 0; i < 46; i++) {
+      b.globalAlpha = 0.25 + placeNumber(i, 3) * 0.6
+      b.fillStyle = '#fff3e4'
+      b.beginPath(); b.arc(placeNumber(i, 1) * width, placeNumber(i, 2) * horizon * 0.8, 0.5 + placeNumber(i, 4), 0, 7); b.fill()
+    }
+    b.globalAlpha = 1
+    b.drawImage(paint('moon', 2), width * 0.79 - 80 * unit, horizon * 0.62 - 80 * unit, 160 * unit, 160 * unit)
+    const mist = g.createLinearGradient(0, horizon - 60 * unit, 0, horizon + 110 * unit)
+    for (const [stop, color] of [[0, '#c98aa800'], [0.36, '#c98aa8b8'], [0.55, '#9a78a880'], [1, '#6a5a9000']]) mist.addColorStop(stop, color)
     this.mist = mist
+    const shade = g.createLinearGradient(0, 0, 0, horizon)
+    shade.addColorStop(0, '#120f2ec8'); shade.addColorStop(1, '#120f2e00')
+    this.shade = shade
+    const edge = g.createRadialGradient(width / 2, height * 0.52, height * 0.3, width / 2, height * 0.52, height * 0.66)
+    edge.addColorStop(0, '#0b082000'); edge.addColorStop(1, '#0b0820b8')
+    this.edge = edge
   }
 
-  reset() { this.flashes = []; this.words = []; this.isNew = true }
+  reset() { this.flashes = []; this.words = []; this.seen.clear(); this.sums = { won: 0, lost: 0, wait: 0 }; this.stop = 0; this.isNew = true }
 
-  /// Turns what happened in the rules into short effects.
+  /// Turns what happened in the rules into short effects. They never change the rules.
   note(events, swarm) {
+    const color = TINT[swarm.form || 'none']
     for (const event of events) {
       const { kind, x, y } = event
-      if (kind === 'hit' && this.flashes.length < 70) this.flash('slash', event.from[0], event.from[1], 0.14, { toX: x, toY: y, color: TINT[swarm.form || 'none'] })
-      if (kind === 'bolt') this.flash('bolt', event.from[0], event.from[1], 0.18, { toX: x, toY: y, color: '#e2d2ff' })
-      if (kind === 'kill') this.flash('pop', x, y, 0.35, { color: LIME, size: event.enemy === 'brute' ? 90 : 38 })
-      if (kind === 'fade') this.flash('pop', x, y, 0.4, { color: '#ffffff', size: 26 })
+      if (kind === 'hit' && this.flashes.length < 60) {
+        this.flash('slash', event.from[0], event.from[1], 0.14, { toX: x, toY: y, color })
+        if (swarm.form === 'fire') this.flash('flame', x + (event.from[0] - x) * 0.3, y, 0.34, { size: 0.9 })
+        else if (swarm.form === 'earth') this.flash('pop', x, y, 0.26, { color: '#c79f61', size: 46 })
+        else this.flash('pop', x, y, 0.12, { color, size: 24 })
+      }
+      if (kind === 'bolt') this.flash('bolt', event.from[0], event.from[1], 0.2, { toX: x, toY: y, color: '#e2d2ff' })
+      if (kind === 'kill') {
+        this.flash('pop', x, y, 0.35, { color: LIME, size: event.enemy === 'brute' ? 130 : 44 })
+        this.scatter(x, y, event.enemy === 'brute' ? 12 : 3, '#fff3b8')
+        if (event.enemy === 'brute') { this.hold(0.07); this.jolt(1); this.flash('ring', x, y, 0.4, { color: LIME, size: 230 }) }
+      }
+      if (kind === 'fade') { this.sums.lost++; this.flash('pop', x, y, 0.4, { color: '#ffffff', size: 26 }) }
       if (kind === 'block') this.flash('pop', x, y, 0.25, { color: TINT.earth, size: 22 })
-      if (kind === 'blast') { this.flash('pop', x, y, 0.4, { color: LIME, size: event.radius * 2.6 }); this.camera.shake = 1 }
-      if (kind === 'shift') { this.flash('ring', x, y, 0.6, { color: TINT[event.form], size: 260 }); this.say(`+${event.added}`, x, y + 30, TINT[event.form], 30) }
-      if (kind === 'obelisk') this.flash('ring', x, y, 0.8, { color: TINT[event.form], size: 320 })
-      if (kind === 'cut') this.flash('ring', x, y, 0.4, { color: '#ffffff', size: 200 })
-      if (kind === 'wall') { this.camera.shake = 1; for (let i = -2; i <= 2; i++) this.flash('pop', i * 60, y, 0.5, { color: TINT.fire, size: 80 }) }
-      if (kind === 'born') this.flash('pop', x, y, 0.3, { color: TINT[swarm.form || 'none'], size: 34 })
-      if (kind === 'open' || kind === 'won') { this.camera.shake = 1.6; this.flash('ring', x, y, 1, { color: '#ffffff', size: 460 }) }
+      if (kind === 'blast') { this.flash('pop', x, y, 0.4, { color: LIME, size: event.radius * 2.6 }); this.scatter(x, y, 7, LIME); this.jolt(1) }
+      if (kind === 'shift') { this.flash('ring', x, y, 0.6, { color: TINT[event.form], size: 300 }); this.scatter(x, y, 16, TINT[event.form]); this.say(`+${event.added}`, x, y + 30, TINT[event.form], 34) }
+      if (kind === 'obelisk') { this.flash('ring', x, y, 0.8, { color: TINT[event.form], size: 320 }); this.scatter(x, y, 12, TINT[event.form]); this.hold(0.06); this.jolt(0.7) }
+      if (kind === 'cut') { this.flash('slash', -150, y, 0.3, { toX: 150, toY: y, color: PALE[swarm.form || 'none'], wide: 16 }); this.scatter(x, y, 9, color); this.jolt(0.45) }
+      if (kind === 'tear') this.jolt(0.45)
+      if (kind === 'wall') {
+        this.hold(0.08)
+        this.jolt(1.2)
+        for (let i = -2; i <= 2; i++) { this.flash('pop', i * 60, y, 0.5, { color: TINT.fire, size: 90 }); this.scatter(i * 60, y, 4, '#ffb27a') }
+      }
+      if (kind === 'born') { this.sums.won++; this.flash('pop', x, y, 0.3, { color, size: 34 }) }
+      if (kind === 'soul') this.flash('pop', x, y, 0.22, { color: '#fff3b8', size: 40 })
+      if (kind === 'open' || kind === 'won') { this.hold(0.1); this.jolt(1.6); this.scatter(x, y, 20, '#ffffff'); this.flash('ring', x, y, 1, { color: '#ffffff', size: 460 }) }
     }
   }
-  flash(kind, x, y, seconds, extra) { this.flashes.push({ kind, x, y, age: 0, seconds, ...extra }) }
-  say(text, x, y, color, size) { this.words.push({ text, x, y, color, size, age: 0 }) }
+  /// A blink in which the game stands still. The loop waits for it.
+  hold(seconds) { if (this.time - (this.lastHold ?? -1) > 0.3) { this.stop = seconds; this.lastHold = this.time } }
+  jolt(strength) { if (!this.isCalm) this.camera.shake = Math.max(this.camera.shake, strength) }
+  scatter(x, y, count, color) {
+    for (let i = 0; i < count; i++) {
+      const turn = i * 2.4 + x, far = 26 + (i * 17 + y) % 30
+      this.flash('mote', x, y, 0.35 + (i % 4) * 0.07, { toX: x + Math.cos(turn) * far, toY: y + Math.sin(turn) * far * 0.7, color, size: 11 })
+    }
+  }
+  flash(kind, x, y, seconds, extra) { if (this.flashes.length < 130) this.flashes.push({ kind, x, y, age: 0, seconds, ...extra }) }
+  say(text, x, y, color, size) {
+    if (this.words.length > 11) this.words.shift()
+    this.words.push({ text, x, y, color, size, age: 0 })
+  }
+
+  /// Compares strength with the last frame: what was hit lights up, and its losses are added up to one number.
+  watch(swarm, dt) {
+    const now = new Map(), look = (key, thing, x, y, isBig) => {
+      const mark = this.seen.get(key) ?? { hp: thing.hp, sum: 0, wait: 0, glow: 0, rest: 0 }
+      if (thing.hp < mark.hp) { mark.sum += mark.hp - thing.hp; if (mark.rest <= 0) { mark.glow = 1; mark.rest = 0.2 } }
+      mark.hp = thing.hp
+      mark.wait -= dt
+      mark.rest -= dt
+      mark.glow = Math.max(0, mark.glow - dt * 9)
+      if (isBig && mark.wait <= 0 && mark.sum >= 1) {
+        this.say(String(Math.round(mark.sum)), x + (now.size % 3 - 1) * 14 + Math.sin(this.time * 9) * 16, y, '#fff3d6', 21)
+        mark.sum = 0
+        mark.wait = 0.32
+      }
+      now.set(key, mark)
+    }
+    for (const enemy of swarm.enemies) look(enemy.id, enemy, enemy.x, enemy.y + 40, enemy.kind !== 'imp')
+    for (const wall of swarm.walls) if (wall.hp > 0) look('wall' + wall.y, wall, swarm.x, wall.y + 30, true)
+    if (swarm.phase === 'ritual') look('shrine', swarm.shrine, 0, swarm.shrine.y + 20, true)
+    this.seen = now
+    const sums = this.sums
+    sums.wait -= dt
+    if (sums.wait <= 0 && sums.won + sums.lost > 0) {
+      if (sums.won) this.say('+' + sums.won, swarm.x + 34, swarm.y + swarm.radius * 0.6, PALE[swarm.form || 'none'], 22)
+      if (sums.lost) this.say('−' + sums.lost, swarm.x - 34, swarm.y + swarm.radius * 0.6, '#ff8f8f', 22)
+      this.sums = { won: 0, lost: 0, wait: 0.4 }
+    }
+  }
+  glowOf(key) { return this.seen.get(key)?.glow ?? 0 }
 
   draw(swarm, dt) {
     const g = this.g, camera = this.camera
@@ -100,17 +197,67 @@ class View {
     this.isNew = false
     g.setTransform(this.density, 0, 0, this.density, 0, 0)
     g.globalAlpha = 1
-    g.fillStyle = this.ground
-    g.fillRect(0, 0, camera.width, camera.height)
-    if (camera.shake > 0) g.translate(Math.sin(this.time * 71) * camera.shake * 4, Math.cos(this.time * 83) * camera.shake * 3)
-    this.drawPath(swarm)
+    this.watch(swarm, dt)
+    this.drawBackdrop(swarm)
+    if (camera.shake > 0) g.translate(Math.sin(this.time * 71) * camera.shake * 3, Math.cos(this.time * 83) * camera.shake * 2.2)
+    this.drawPath()
+    g.globalAlpha = 1
+    g.fillStyle = this.mist
+    g.fillRect(-9, 0, camera.width + 18, camera.height)
     this.drawFlat(swarm)
     this.drawStanding(swarm)
     this.drawEffects(swarm, dt)
     g.setTransform(this.density, 0, 0, this.density, 0, 0)
+    this.drawAir()
     g.globalAlpha = 1
-    g.fillStyle = this.mist
-    g.fillRect(0, 0, camera.width, camera.height * 0.42)
+    g.fillStyle = this.edge
+    g.fillRect(0, 0, camera.width, camera.height)
+    g.fillStyle = this.shade
+    g.fillRect(0, 0, camera.width, camera.horizon)
+    this.drawWords(dt)
+  }
+
+  /// Sky, three lines of mountains and drifting mist. The nearer a layer is, the more it moves.
+  drawBackdrop(swarm) {
+    const g = this.g, camera = this.camera, unit = camera.unit, horizon = camera.horizon, wide = Math.max(600 * unit, camera.width * 1.3), high = wide * 0.3
+    g.drawImage(this.back, 0, 0, camera.width, camera.height)
+    this.slide = (this.slide ?? 0) + (swarm.x - (this.slide ?? 0)) * 0.08
+    const layers = [[0.05, 4, 0.72], [0.1, 10, 0.68], [0.2, 26, 0.62]]
+    for (let i = 0; i < 3; i++) {
+      const [move, drop, size] = layers[i], sway = Math.sin(camera.y * 0.0006 * (i + 1)) * 16 * (i + 1)
+      g.drawImage(picture('hills' + i, 2), camera.width / 2 - wide * size / 2 - (this.slide * move + sway) * unit, horizon + drop * unit - high * size, wide * size, high * size)
+    }
+    for (let i = 0; i < 9; i++) {
+      const depth = 0.4 + placeNumber(i, 5) * 0.6, loop = (camera.y * 0.0011 * depth + placeNumber(i, 6)) % 1, side = i % 2 ? 1 : -1
+      const size = (150 + 190 * loop) * unit * depth
+      g.globalAlpha = 0.42 * Math.sin(loop * Math.PI)
+      g.drawImage(tint('cloud', '#a99ad2', 1), camera.width * (0.5 + side * (0.2 + loop * 0.42)) + Math.sin(this.time * 0.13 + i) * 9 - size / 2, horizon + (camera.height - horizon) * loop * 0.8, size, size * 0.27)
+    }
+    g.globalAlpha = 1
+  }
+
+  /// Petals fall in front of everything, and embers rise between them.
+  drawAir() {
+    const g = this.g, { width, height, unit } = this.camera, time = this.time, petal = picture('petal', 3)
+    for (let i = 0; i < 20; i++) {
+      const pace = 0.05 + placeNumber(i, 11) * 0.05, fall = (time * pace + placeNumber(i, 12)) % 1, size = (6 + placeNumber(i, 13) * 7) * unit
+      const x = ((placeNumber(i, 14) + time * 0.018 + Math.sin(time * 0.8 + i) * 0.03 - this.camera.y * 0.0002) % 1 + 1) % 1 * (width + 40) - 20
+      g.globalAlpha = 0.85 * Math.min(1, (1 - fall) * 4)
+      g.save()
+      g.translate(x, fall * (height + 30) - 15)
+      g.rotate(time * (0.6 + pace * 8) + i)
+      g.scale(1, 0.55 + 0.45 * Math.sin(time * 2.1 + i))
+      g.drawImage(petal, -size / 2, -size * 0.38, size, size * 0.75)
+      g.restore()
+    }
+    g.globalCompositeOperation = 'lighter'
+    const ember = tint('spark', '#ffb060', 3)
+    for (let i = 0; i < 14; i++) {
+      const rise = (time * (0.05 + placeNumber(i, 21) * 0.06) + placeNumber(i, 22)) % 1, edge = placeNumber(i, 23) * 0.3, size = (6 + placeNumber(i, 24) * 6) * unit
+      g.globalAlpha = Math.sin(rise * Math.PI) * (0.6 + 0.4 * Math.sin(time * 7 + i))
+      g.drawImage(ember, width * (i % 2 ? edge : 1 - edge) + Math.sin(time + i) * 12, height * (0.95 - rise * 0.75), size, size)
+    }
+    g.globalCompositeOperation = 'source-over'
   }
 
   /// A picture that lies flat on the ground: its height shrinks with the view.
@@ -128,7 +275,7 @@ class View {
   stand(name, x, y, size = 1, alpha = 1, lift = 0, flip = 1, density = this.density * 1.3) {
     const at = this.camera.see(x, y), [width, height, foot] = ART[name], scale = at.scale * size
     if (at.y - height * scale > this.camera.height || at.y < -60) return
-    this.g.globalAlpha = alpha
+    this.g.globalAlpha = alpha * this.camera.clear(y)
     const image = picture(name, density)
     if (flip < 0) {
       this.g.save()
@@ -139,21 +286,55 @@ class View {
     } else this.g.drawImage(image, at.x - width * scale / 2, at.y - height * scale * foot - lift * scale, width * scale, height * scale)
   }
 
+  /// The bridge in strips: short ones close by, so its edges run smoothly.
   drawPath() {
-    const camera = this.camera, first = Math.floor((camera.y - 140) / ROW)
-    for (let row = first + 24; row >= first; row--) {
-      const low = camera.see(0, row * ROW), high = camera.see(0, (row + 1) * ROW), scale = (low.scale + high.scale) / 2
-      this.g.globalAlpha = 1
-      this.g.drawImage(picture('path' + (row & 1), this.density), low.x - 170 * scale, high.y, 340 * scale, low.y - high.y + 0.7)
+    const camera = this.camera, image = picture('bridge', this.density), first = Math.floor((camera.y - 140) / 32) * 32
+    for (let block = first + 1472; block >= first; block -= 32) {
+      const far = block - camera.y, step = far < 260 ? 8 : far < 620 ? 16 : 32
+      this.g.globalAlpha = camera.clear(block)
+      for (let y = block + 32 - step; y >= block; y -= step) {
+        const low = camera.see(0, y), high = camera.see(0, y + step), scale = (low.scale + high.scale) / 2, place = ((y % 256) + 256) % 256
+        this.g.drawImage(image, 0, (256 - place - step) * this.density, image.width, step * this.density, low.x - 170 * scale, high.y, 340 * scale, low.y - high.y + 0.7)
+      }
     }
+  }
+
+  /// Posts, rails and paper lanterns along both sides.
+  addRailing(add) {
+    const camera = this.camera, gap = 72, first = Math.floor((camera.y - 140) / gap)
+    for (let i = first; i < first + 17; i++) for (const side of [-1, 1]) add(i * gap, () => {
+      const y = i * gap, from = camera.see(side * RAIL, y), to = camera.see(side * RAIL, y + gap), alpha = camera.clear(y)
+      for (const [up, wide] of [[17, 5], [34, 7]]) {
+        this.between(picture('rail', 2), { x: from.x, y: from.y - up * from.scale }, { x: to.x, y: to.y - up * to.scale }, wide * (from.scale + to.scale) / 2, alpha)
+      }
+      this.stand('post', side * RAIL, y)
+      if (i % 3 !== 0) return
+      const sway = Math.sin(this.time * 1.4 + i) * 2
+      this.stand('lantern', side * (RAIL - 1) + sway * 0.4, y, 0.92, 1, 58)
+      this.g.globalCompositeOperation = 'lighter'
+      this.flat(tint('glow', '#ff9d4d', 1), side * 128, y - 8, 150, 150, (0.3 + 0.05 * Math.sin(this.time * 5 + i * 2)) * alpha)
+      this.g.globalCompositeOperation = 'source-over'
+    })
   }
 
   drawFlat(swarm) {
     const time = this.time
-    for (const cord of swarm.cords) if (this.isNear(cord.y)) this.stand(cord.isCut ? 'cordcut' : 'cord', 0, cord.y)
+    for (const cord of swarm.cords) if (this.isNear(cord.y)) {
+      this.stand(cord.isCut ? 'cordcut' : 'cord', 0, cord.y)
+      if (cord.isCut || cord.y - swarm.y > 260) continue
+      // Roots that still hold glow, more so when the swarm would lose spirits to them.
+      const from = this.camera.see(-150, cord.y), to = this.camera.see(150, cord.y)
+      this.g.globalCompositeOperation = 'lighter'
+      this.between(tint('tether', LIME, 2), from, to, 22 * from.scale, (swarm.isLinked ? 0.25 : 0.55) + 0.2 * Math.sin(time * 9))
+      this.g.globalCompositeOperation = 'source-over'
+    }
     if (swarm.count > 0) {
+      if (swarm.form) {
+        const wide = (swarm.radius + 15) * 2.55, turn = { air: 2.4, fire: 0.5, earth: 0.22, lightning: Math.floor(time * 11) * 1.7 / Math.max(time, 0.1) }[swarm.form]
+        this.flat(picture('rim-' + swarm.form, 2), swarm.x, swarm.y, wide, wide, 0.72 + swarm.level * 0.09, time * turn)
+      }
       const size = (swarm.radius + 12) * 2.1, color = TINT[swarm.form || 'none']
-      this.flat(tint('aura-' + this.aura, color, 2), swarm.x, swarm.y, size, size, swarm.isLinked ? 1 : 0.55, time * (swarm.isLinked ? 1.6 : 0.3))
+      this.flat(tint('aura-' + this.aura, color, 2), swarm.x, swarm.y, size, size, swarm.isLinked ? 1 : 0.4, time * (swarm.isLinked ? 1.6 : 0.3))
     }
     if (swarm.y > swarm.arena - 1300) {
       for (const obelisk of swarm.obelisks) {
@@ -168,7 +349,7 @@ class View {
     for (const blast of swarm.blasts) {
       const size = blast.radius * 2.15, share = 1 - blast.left / blast.warn
       this.flat(picture('target', 2), blast.x, blast.y, size, size, 0.95, time)
-      this.flat(picture('fill', 2), blast.x, blast.y, size * share, size * share, 0.42)
+      this.flat(tint('fill', LIME, 2), blast.x, blast.y, size * share, size * share, 0.42)
     }
   }
 
@@ -177,21 +358,33 @@ class View {
   drawStanding(swarm) {
     const camera = this.camera, items = []
     const add = (y, draw) => { if (this.isNear(y)) items.push([y, draw]) }
-    const first = Math.floor((camera.y - 140) / 58)
-    for (let i = first; i < first + 27; i++) {
+    // Trees rise out of the mist beside the bridge.
+    const first = Math.floor((camera.y - 140) / 74)
+    for (let i = first; i < first + 21; i++) {
       for (const side of [-1, 1]) {
-        const pick = placeNumber(i, side + 2), out = placeNumber(i, side + 9), y = i * 58 + out * 30
-        const name = pick < 0.34 ? 'tree0' : pick < 0.62 ? 'tree1' : pick < 0.74 ? 'stone' : pick < 0.86 ? 'mushrooms' : 'fern'
-        const x = side * (name.startsWith('tree') ? 218 + out * 50 : 184 + out * 16)
-        add(y, () => this.stand(name, x, y, name.startsWith('tree') ? 1.15 + pick : 1, 1, 0, side))
+        const pick = placeNumber(i, side + 2), out = placeNumber(i, side + 9), y = i * 74 + out * 36
+        add(y, () => this.stand(pick < 0.45 ? 'cherry' : 'pine', side * (262 + out * 74), y, 1.05 + pick * 0.8, 1, -34, side))
       }
     }
+    this.addRailing(add)
     for (const gate of swarm.gates) {
-      for (const side of [-1, 1]) add(gate.y, () => this.stand('gate-' + (side < 0 ? gate.left : gate.right), side * 76, gate.y, 1, gate.taken === 0 ? 1 : gate.taken === side ? 0.25 : 0.5))
+      for (const side of [-1, 1]) add(gate.y, () => {
+        const form = side < 0 ? gate.left : gate.right, share = gate.taken === 0 ? 1 : 0.45 * clamp(1 - (swarm.y - gate.y) / 60, 0, 1)
+        if (share === 0) return
+        this.stand('gate-' + form, side * 78, gate.y, 0.88, share)
+        if (gate.taken === 0) this.gateLight(form, side * 78, gate.y, swarm.form === form && swarm.level < CONFIG.form.maxLevel)
+      })
     }
     for (const wall of swarm.walls) add(wall.y, () => {
-      this.stand(wall.hp > 0 ? 'wall' : 'wallbroken', 0, wall.y, 1, wall.hp > 0 ? 1 : 0.3)
-      if (wall.hp > 0 && wall.hp < wall.maxHp) this.bar(0, wall.y, 84, 120, wall.hp / wall.maxHp, LIME)
+      if (wall.hp <= 0) return this.stand('wallbroken', 0, wall.y, 1, 0.75)
+      const share = wall.hp / wall.maxHp, state = share > 0.66 ? 0 : share > 0.3 ? 1 : 2, glow = this.glowOf('wall' + wall.y)
+      const x = Math.sin(this.time * 90) * glow * 2.2
+      this.stand('wall' + state, x, wall.y)
+      this.strikeLight('wall' + state, x, wall.y, glow * 0.38)
+      // Fire eats its way along the planks. Other forms only leave a few embers in the cracks.
+      const flames = Math.round((1 - share) * (swarm.form === 'fire' ? 11 : 3)), beat = Math.floor(this.time * 10)
+      for (let i = 0; i < flames; i++) this.stand('flame', (placeNumber(i, 31) - 0.5) * 280, wall.y, 0.8 + placeNumber(i + beat, 32) * 0.5, 0.95, 6 + placeNumber(i, 33) * 30, (i + beat) % 2 ? 1 : -1)
+      if (wall.y - swarm.y < 210 && wall.y > swarm.y - 40) this.bar(0, wall.y, 100, 130, share, share > 0.3 ? '#ffd27a' : '#ff8a5c', 'fire')
     })
     for (const enemy of swarm.enemies) {
       const art = ART[enemy.kind]
@@ -199,8 +392,11 @@ class View {
         const phase = this.time * (enemy.kind === 'imp' ? 9 : 2.5) + enemy.id * 1.7
         const lift = enemy.kind === 'imp' ? Math.abs(Math.sin(phase)) * 7 : enemy.kind === 'hexer' ? 8 + Math.sin(phase) * 4 : enemy.warn > 0 ? 10 : 0
         this.flat(picture('shadow', 2), enemy.x, enemy.y, art[0], art[0], 0.8)
-        this.stand(enemy.kind, enemy.x, enemy.y, 1, 1, lift, enemy.x > swarm.x ? 1 : -1)
-        if (enemy.kind !== 'imp' && enemy.hp < enemy.maxHp) this.bar(enemy.x, enemy.y, art[1] * 0.95, art[0] * 0.6, enemy.hp / enemy.maxHp, LIME)
+        const flip = enemy.x > swarm.x ? 1 : -1, glow = this.glowOf(enemy.id), size = 1 + glow * 0.08
+        this.stand(enemy.kind, enemy.x, enemy.y, size, 1, lift, flip)
+        this.strikeLight(enemy.kind, enemy.x, enemy.y, glow * 0.42, size, lift, flip)
+        const isBlocking = enemy.kind === 'brute' && enemy.isAwake && enemy.y - swarm.y < 200
+        if (enemy.kind !== 'imp' && (isBlocking || enemy.hp < enemy.maxHp)) this.bar(enemy.x, enemy.y, art[1] * 0.95, art[0] * 0.7, enemy.hp / enemy.maxHp, LIME, enemy.kind === 'brute' ? 'earth' : '')
       })
     }
     if (swarm.y > swarm.arena - 1400) {
@@ -209,11 +405,12 @@ class View {
       })
       add(swarm.shrine.y, () => {
         const isWon = swarm.phase === 'won', left = swarm.obelisks.length - swarm.litObelisks
-        this.stand(isWon ? 'shrinebroken' : 'shrine', 0, swarm.shrine.y, 1.1)
+        this.stand(isWon ? 'shrinebroken' : 'shrine', Math.sin(this.time * 90) * this.glowOf('shrine') * 2, swarm.shrine.y, 1.1)
         if (!isWon && left > 0) this.stand('shield', 0, swarm.shrine.y, 1.1 + Math.sin(this.time * 2) * 0.012, 0.35 + left * 0.21)
         if (!isWon && left === 0) this.bar(0, swarm.shrine.y, 210, 150, swarm.shrine.hp / swarm.shrine.maxHp, LIME)
       })
     }
+    if (swarm.form === 'air' || swarm.form === 'fire') this.drawTrails(swarm, add)
     const name = `spirit-${this.skin}-${swarm.form || 'none'}`
     for (const spirit of swarm.spirits) add(spirit.y, () => {
       const lift = 4 + Math.sin(this.time * 5 + spirit.id * 2.1) * 3
@@ -224,13 +421,61 @@ class View {
     for (const item of items) item[1]()
   }
 
-  bar(x, y, up, width, share, color) {
+  /// White light over something that was just hit.
+  strikeLight(name, x, y, alpha, size = 1, lift = 0, flip = 1) {
+    if (alpha < 0.03) return
+    this.g.globalCompositeOperation = 'lighter'
+    this.stand('white-' + name, x, y, size, alpha, lift, flip)
+    this.g.globalCompositeOperation = 'source-over'
+  }
+
+  /// A pulsing ring and rising sparks. Two arrows mean that this gate makes the present form stronger.
+  gateLight(form, x, y, isStronger) {
+    const g = this.g, at = this.camera.see(x, y), beat = 0.5 + 0.5 * Math.sin(this.time * 3 + x), clear = this.camera.clear(y)
+    g.globalCompositeOperation = 'lighter'
+    const size = (70 + beat * 14) * at.scale
+    g.globalAlpha = (0.35 + beat * 0.3) * clear
+    g.drawImage(tint('circle', TINT[form], 2), at.x - size / 2, at.y - 41 * at.scale - size / 2, size, size)
+    for (let i = 0; i < 6; i++) {
+      const rise = (this.time * 0.7 + i / 6) % 1, wide = 13 * at.scale
+      g.globalAlpha = Math.sin(rise * Math.PI) * clear
+      g.drawImage(tint('spark', PALE[form], 3), at.x + (placeNumber(i, 41) - 0.5) * 84 * at.scale - wide / 2, at.y - rise * 100 * at.scale, wide, wide)
+    }
+    g.globalCompositeOperation = 'source-over'
+    if (!isStronger) return
+    g.globalAlpha = clear
+    g.strokeStyle = PALE[form]
+    g.lineCap = g.lineJoin = 'round'
+    g.lineWidth = 4 * at.scale
+    for (const up of [140, 151]) { const top = at.y - (up + beat * 5) * at.scale; g.beginPath(); g.moveTo(at.x - 12 * at.scale, top + 9 * at.scale); g.lineTo(at.x, top); g.lineTo(at.x + 12 * at.scale, top + 9 * at.scale); g.stroke() }
+  }
+
+  /// Air leaves streaks behind each spirit. Fire leaves tongues of flame that rise.
+  drawTrails(swarm, add) {
+    const isAir = swarm.form === 'air', image = tint('streak', TINT.air, 2)
+    swarm.spirits.forEach((spirit, i) => {
+      if (isAir) add(spirit.y + 0.1, () => {
+        const from = this.camera.see(spirit.x, spirit.y), long = 56 + 16 * Math.sin(this.time * 13 + i * 2)
+        const to = this.camera.see(spirit.x + (spirit.x - swarm.targetX) * 0.12, spirit.y - long)
+        from.y -= 11 * from.scale; to.y -= 6 * to.scale
+        this.between(image, from, to, 13 * from.scale, 0.75)
+      })
+      else if (i % 2 === 0) add(spirit.y + 0.1, () => this.stand('flame', spirit.x, spirit.y, 0.75 + 0.2 * Math.sin(this.time * 17 + i), 0.55, 20, (Math.floor(this.time * 9) + i) % 2 ? 1 : -1))
+    })
+  }
+
+  /// `weak` is the form that hurts it most. Its sign stands beside the bar.
+  bar(x, y, up, width, share, color, weak = '') {
     const at = this.camera.see(x, y), g = this.g, wide = width * at.scale, top = at.y - up * at.scale
-    g.globalAlpha = 1
-    g.fillStyle = '#0b1220d0'
-    g.fillRect(at.x - wide / 2 - 2, top - 2, wide + 4, 9)
+    g.globalAlpha = this.camera.clear(y)
+    g.fillStyle = '#0b0820e0'
+    g.beginPath(); g.roundRect(at.x - wide / 2 - 2, top - 2, wide + 4, 10, 5); g.fill()
     g.fillStyle = color
-    g.fillRect(at.x - wide / 2, top, wide * clamp(share, 0, 1), 5)
+    g.beginPath(); g.roundRect(at.x - wide / 2, top, Math.max(6, wide * clamp(share, 0, 1)), 6, 3); g.fill()
+    if (!weak) return
+    g.fillStyle = '#0b0820e0'
+    g.beginPath(); g.arc(at.x - wide / 2 - 9, top + 3, 11, 0, 7); g.fill()
+    g.drawImage(picture('emblem-' + weak, 2), at.x - wide / 2 - 18, top - 6, 18, 18)
   }
 
   between(image, from, to, wide, alpha) {
@@ -247,19 +492,65 @@ class View {
     const g = this.g, camera = this.camera
     g.globalCompositeOperation = 'lighter'
     this.linkGlow = clamp(this.linkGlow + (swarm.isLinked ? 8 : -6) * dt, 0, 1)
-    if (this.linkGlow > 0) {
-      const image = tint('thread', TINT[swarm.form || 'none'], 2), spirits = swarm.spirits
-      // Neighbours in the golden spiral are 5, 8 and 13 places apart.
-      for (let i = 0; i < spirits.length; i++) for (const step of [5, 8]) {
-        const other = spirits[i + step]
-        if (!other) continue
-        const from = camera.see(spirits[i].x, spirits[i].y), to = camera.see(other.x, other.y)
-        from.y -= 13 * from.scale; to.y -= 13 * to.scale
-        this.between(image, from, to, 7 * from.scale, this.linkGlow * (0.45 + 0.4 * Math.sin(this.time * 20 + i)))
+    const isReady = swarm.isHeld && swarm.spread < 0.4 && swarm.count >= CONFIG.link.least && swarm.energy > CONFIG.link.ignite
+    this.readyGlow = clamp((this.readyGlow ?? 0) + (isReady ? 5 : -6) * dt, 0, 1)
+    const glow = Math.max(this.linkGlow, this.readyGlow * 0.3)
+    if (glow > 0) {
+      // The outermost spirits hold a net of light: thin while the link is charged, bright while it cuts.
+      const form = swarm.form || 'none', core = tint('tether', '#ffffff', 2), rim = tint('rope', DEEP[form], 2), halo = tint('thread', TINT[form], 2)
+      const far = spirit => { const dx = spirit.x - swarm.x, dy = spirit.y - swarm.y; return { spirit, dx, dy, turn: Math.atan2(dy, dx) } }
+      const knots = swarm.spirits.slice(-14).map(far).sort((a, b) => a.turn - b.turn)
+      const places = knots.map(knot => { const at = camera.see(swarm.x + knot.dx * 1.16, swarm.y + knot.dy * 1.16); at.y -= 22 * at.scale; return at })
+      const join = (from, to, wide, alpha) => {
+        g.globalCompositeOperation = 'source-over'
+        this.between(rim, from, to, wide * from.scale, alpha)
+        g.globalCompositeOperation = 'lighter'
+        this.between(halo, from, to, wide * 2.2 * from.scale, alpha * 0.55)
+        this.between(core, from, to, wide * 1.1 * from.scale, alpha)
+      }
+      for (const step of [5, 1]) for (let i = 0; i < places.length; i++) {
+        join(places[i], places[(i + step) % places.length], step === 1 ? 6.5 : 4, glow * (0.8 + 0.2 * Math.sin(this.time * 16 + i * 1.3)))
+      }
+      for (const at of places) {
+        const size = 17 * at.scale
+        g.globalAlpha = glow
+        g.drawImage(tint('spark', PALE[form], 3), at.x - size / 2, at.y - size / 2, size, size)
+      }
+      // It reaches for whatever it burns.
+      let left = 9
+      if (this.linkGlow > 0) for (const enemy of swarm.enemies) {
+        if (left === 0 || !enemy.isAwake || !swarm.isWithin(enemy, swarm.radius + CONFIG.link.reach + CONFIG[enemy.kind].radius)) continue
+        const at = camera.see(enemy.x, enemy.y)
+        at.y -= 14 * at.scale
+        const near = places.reduce((best, one) => (one.x - at.x) ** 2 + (one.y - at.y) ** 2 < (best.x - at.x) ** 2 + (best.y - at.y) ** 2 ? one : best, places[0])
+        if (near) join(near, at, 7, this.linkGlow * (0.75 + 0.25 * Math.sin(this.time * 22 + left--)))
       }
     }
+    if (swarm.form === 'lightning' && swarm.count > 1) {
+      // Arcs jump between spirits, a few new ones several times a second.
+      const beat = Math.floor(this.time * 13)
+      for (let i = 0; i < 3 + swarm.level * 2; i++) {
+        const from = swarm.spirits[Math.floor(placeNumber(beat + i * 7, 51) * swarm.count)], to = swarm.spirits[Math.floor(placeNumber(beat + i * 7, 52) * swarm.count)]
+        if (from === to) continue
+        const a = camera.see(from.x, from.y), b = camera.see(to.x, to.y)
+        a.y -= 15 * a.scale; b.y -= 15 * b.scale
+        this.between(tint('arc' + (i + beat) % 2, '#d9c6ff', 2), a, b, 17 * a.scale, 0.9)
+      }
+    }
+    if (swarm.form === 'fire') for (let i = 0; i < 8 + swarm.level * 4; i++) {
+      const rise = (this.time * (0.8 + placeNumber(i, 61) * 0.6) + placeNumber(i, 62)) % 1, turn = i * 2.4, far = swarm.radius * Math.sqrt(placeNumber(i, 63))
+      const at = camera.see(swarm.x + Math.cos(turn) * far, swarm.y + Math.sin(turn) * far * 0.8), size = 14 * at.scale
+      g.globalAlpha = 1 - rise
+      g.drawImage(tint('spark', '#ffb060', 3), at.x + Math.sin(this.time * 4 + i) * 6 - size / 2, at.y - (14 + rise * 62) * at.scale, size, size)
+    }
     for (const soul of swarm.souls) if (this.isNear(soul.y)) {
-      const at = camera.see(soul.x, soul.y), size = 26 * at.scale
+      const at = camera.see(soul.x, soul.y), size = 30 * at.scale
+      if (soul.isCaught) {
+        // A bright tail while it flies back into the swarm.
+        const dx = soul.x - swarm.x, dy = soul.y - swarm.y, far = Math.max(1, Math.sqrt(dx * dx + dy * dy)), tail = camera.see(soul.x + dx / far * 46, soul.y + dy / far * 46)
+        tail.y -= 13 * tail.scale
+        this.between(tint('streak', '#fff3b8', 2), { x: at.x, y: at.y - 13 * at.scale }, tail, 15 * at.scale, 0.9)
+      }
       g.globalAlpha = Math.min(1, CONFIG.soul.life - soul.age)
       g.drawImage(tint('soul', '#fff3b8', 2), at.x - size / 2, at.y - size * (0.9 + 0.15 * Math.sin(this.time * 6 + soul.id)), size, size)
     }
@@ -269,7 +560,13 @@ class View {
       if (flash.kind === 'slash' || flash.kind === 'bolt') {
         const to = camera.see(flash.toX, flash.toY)
         at.y -= 12 * at.scale; to.y -= 14 * to.scale
-        this.between(tint(flash.kind === 'bolt' ? 'thread' : 'slash', flash.color, 2), at, to, (flash.kind === 'bolt' ? 9 : 5) * at.scale, 1 - share)
+        this.between(tint(flash.kind === 'bolt' ? 'arc' + (flash.toX > flash.x ? 0 : 1) : 'slash', flash.color, 2), at, to, (flash.wide ?? (flash.kind === 'bolt' ? 18 : 6)) * at.scale, 1 - share)
+      } else if (flash.kind === 'mote') {
+        const out = 1 - (1 - share) ** 2, to = camera.see(flash.x + (flash.toX - flash.x) * out, flash.y + (flash.toY - flash.y) * out), size = flash.size * (1.2 - share * 0.6) * to.scale
+        g.globalAlpha = 1 - share
+        g.drawImage(tint('spark', flash.color, 3), to.x - size / 2, to.y - (12 + Math.sin(share * Math.PI) * 20) * to.scale - size / 2, size, size)
+      } else if (flash.kind === 'flame') {
+        this.stand('flame', flash.x, flash.y, flash.size * (0.7 + share * 0.5), 1 - share, 8 + share * 16, flash.x > flash.toX ? 1 : -1)
       } else if (flash.kind === 'pop') {
         const size = flash.size * (0.5 + share) * at.scale
         g.globalAlpha = (1 - share) * 0.9
@@ -281,19 +578,24 @@ class View {
     }
     g.globalCompositeOperation = 'source-over'
     this.flashes = this.flashes.filter(flash => flash.age < flash.seconds)
+  }
+
+  /// Numbers pop up, rise and fade.
+  drawWords(dt) {
+    const g = this.g, camera = this.camera
     for (const word of this.words) {
       word.age += dt
-      const at = camera.see(word.x, word.y)
-      g.globalAlpha = clamp(2.4 - word.age * 2, 0, 1)
-      g.font = `700 ${word.size * at.scale}px ui-serif, "New York", Georgia, serif`
+      const at = camera.see(word.x, word.y), pop = 1 + 0.5 * Math.max(0, 1 - word.age * 8)
+      g.globalAlpha = clamp(2.6 - word.age * 3, 0, 1)
+      g.font = `700 ${word.size * at.scale * pop}px ui-serif, "New York", Georgia, serif`
       g.textAlign = 'center'
-      g.lineWidth = 5 * at.scale
+      g.lineWidth = word.size * 0.17 * at.scale
       g.strokeStyle = '#0b1220'
       g.lineJoin = 'round'
       g.strokeText(word.text, at.x, at.y - (30 + word.age * 50) * at.scale)
       g.fillStyle = word.color
       g.fillText(word.text, at.x, at.y - (30 + word.age * 50) * at.scale)
     }
-    this.words = this.words.filter(word => word.age < 1.2)
+    this.words = this.words.filter(word => word.age < 0.87)
   }
 }

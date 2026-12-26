@@ -6,6 +6,9 @@ import SpriteKit
 final class Art {
     private let atlas = SKTextureAtlas(named: "Game")
     private var textures: [String: SKTexture] = [:]
+    /// The bridge, the mountains and the moon are too large for the atlas.
+    private let bridge = SKTexture(imageNamed: "bridge")
+    private var strips: [Int: SKTexture] = [:]
 
     /// The first frames do not wait for the pictures.
     init() { atlas.preload {} }
@@ -17,17 +20,31 @@ final class Art {
         return texture
     }
 
+    /// A strip of the bridge that starts at `place` units, from 0 up to 256, and is `length` units long.
+    func bridgeStrip(at place: Int, length: Int) -> SKTexture {
+        let key = place * 100 + length
+        if let strip = strips[key] { return strip }
+        let rect = CGRect(x: 0, y: CGFloat(place) / 256, width: 1, height: CGFloat(length) / 256)
+        let strip = SKTexture(rect: rect, in: bridge)
+        strips[key] = strip
+        return strip
+    }
+
     /// How high above the lower edge the feet are, as part of the height.
     static func foot(_ name: String) -> CGFloat {
+        // White shapes stand exactly where the pictures do that they light up.
+        let name = name.hasPrefix("white-") ? String(name.dropFirst(6)) : name
         switch name {
-        case "imp", "shrine", "shrinebroken", "mushrooms", "fern": 0.14
-        case "wall", "wallbroken": 0.16
-        case "shield": 0.38
-        case "tree0", "tree1": 0.05
-        case "hexer", "stone": 0.08
-        case "brute": 0.1
+        case "imp", "shrine", "shrinebroken": return 0.14
+        case "wall0", "wall1", "wall2", "wallbroken": return 0.25
+        case "shield": return 0.38
+        case "pine", "cherry", "post": return 0.05
+        case "hexer": return 0.08
+        case "brute", "flame": return 0.1
         default:
-            if name.hasPrefix("gate-") { 0.12 } else if name.hasPrefix("obelisk-") { 0.1 } else if name.hasPrefix("spirit-") { 0.24 } else { 0.5 }
+            if name.hasPrefix("gate-") { return 0.08 }
+            if name.hasPrefix("obelisk-") { return 0.1 }
+            return name.hasPrefix("spirit-") ? 0.24 : 0.5
         }
     }
 

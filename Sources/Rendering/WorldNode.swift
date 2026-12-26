@@ -1,49 +1,54 @@
 import SpriteKit
 
 /// Draws a swarm and its path with pooled sprites. `View` in Web/src/view.js draws the same.
+/// The bridge is in WorldNode+Bridge.swift, the swarm and its light in WorldNode+Swarm.swift.
 @MainActor
 final class WorldNode: SKNode {
-    private enum Level {
+    enum Level {
         static let ground: CGFloat = -10
+        static let mist: CGFloat = -5
         static let flat: CGFloat = 20
+        static let bar: CGFloat = 390
         static let light: CGFloat = 400
         static let word: CGFloat = 500
-        static let mist: CGFloat = 600
+        static let front: CGFloat = 600
     }
 
     private(set) var camera = PathCamera()
     var skin = Skin.all[0].id
     var aura = Aura.all[0].id
 
-    private let art: Art
+    let art: Art
     /// Everything that shakes.
     private let stage: SKNode
-    private let solids: SpritePool
-    private let lights: SpritePool
+    let solids: SpritePool
+    let lights: SpritePool
     private let rings: RingPool
-    private let ground = SKSpriteNode(texture: Art.gradient(Theme.groundColors, stops: [0, 0.3, 1]))
-    private let mist = SKSpriteNode(texture: Art.gradient(Theme.mistColors, stops: [0, 0.35, 1]))
-    private var words: [(label: SKLabelNode, x: Double, y: Double, age: Double)] = []
-    private var effects = Effects()
-    private var time = 0.0
-    private var linkGlow = 0.0
+    private let backdrop: Backdrop
+    private let words: WordPool
+    private(set) var effects = Effects()
+    private(set) var watch = HitWatch()
+    private(set) var time = 0.0
+    var linkGlow = 0.0, readyGlow = 0.0
     private var isNew = true
 
     init(art: Art) {
         self.art = art
         let stage = SKNode()
         self.stage = stage
-        solids = SpritePool(parent: stage, reserve: 300)
-        lights = SpritePool(parent: stage, blend: .add, reserve: 120)
+        solids = SpritePool(parent: stage, reserve: 480)
+        lights = SpritePool(parent: stage, blend: .add, reserve: 220)
         rings = RingPool(parent: stage)
+        words = WordPool(parent: stage, level: Level.word)
+        backdrop = Backdrop(art: art)
         super.init()
-        ground.zPosition = Level.ground - 5
-        mist.zPosition = Level.mist
-        ground.anchorPoint = .zero
-        mist.anchorPoint = CGPoint(x: 0, y: 1)
-        addChild(ground)
+        backdrop.behind.zPosition = -100
+        backdrop.front.zPosition = Level.front
+        backdrop.mist.zPosition = Level.mist
+        addChild(backdrop.behind)
         addChild(stage)
-        addChild(mist)
+        addChild(backdrop.mist)
+        addChild(backdrop.front)
     }
 
     @available(*, unavailable)
@@ -51,26 +56,31 @@ final class WorldNode: SKNode {
 
     func fit(_ size: CGSize, bottom: CGFloat) {
         camera.fit(size, bottom: bottom)
-        ground.size = size
-        mist.size = CGSize(width: size.width, height: size.height * 0.42)
-        mist.position = CGPoint(x: 0, y: size.height)
+        backdrop.fit(camera)
     }
 
     /// For a new run.
     func reset() {
         effects = Effects()
-        for word in words { word.label.removeFromParent() }
-        words = []
+        effects.isCalm = UIAccessibility.isReduceMotionEnabled
+        watch = HitWatch()
+        words.clear()
         linkGlow = 0
+        readyGlow = 0
         isNew = true
     }
 
     func note(_ swarm: Swarm) {
         effects.note(swarm.events, form: swarm.form)
+        watch.note(swarm.events)
         for case .shift(let form, let x, let y, let added) in swarm.events where added > 0 {
-            say("+\(added)", x: x, y: y + 30, color: Theme.tint(form))
+            words.say("+\(added)", x: x, y: y + 30, color: Theme.tint(form), size: 34)
         }
     }
+
+    /// True while a heavy hit holds the game for a blink.
+    var isPaused: Bool { effects.pause > 0 }
+    func wait(_ dt: Double) { effects.wait(dt) }
 
     // MARK: One frame
 
@@ -78,45 +88,63 @@ final class WorldNode: SKNode {
         time += dt
         camera.aim(at: swarm, dt: dt, isNew: isNew)
         isNew = false
-        stage.position = CGPoint(x: sin(time * 71) * effects.shake * 4, y: cos(time * 83) * effects.shake * 3)
-        drawPath()
-        drawForest()
+        for number in watch.look(at: swarm, dt: dt) { show(number, form: swarm.form) }
+        stage.position = CGPoint(x: sin(time * 71) * effects.shake * 3, y: cos(time * 83) * effects.shake * 2.2)
+        backdrop.draw(camera, swarmX: swarm.x, time: time)
+        drawBridge()
+        drawTrees()
+        drawRailing()
         drawRings(swarm)
-        drawObstacles(swarm)
+        drawCords(swarm)
+        drawGates(swarm)
+        drawWalls(swarm)
         drawEnemies(swarm)
         drawRitual(swarm)
         drawSpirits(swarm)
+        drawFormLight(swarm)
         drawLink(swarm, dt: dt)
         drawSouls(swarm)
         drawFlashes()
         effects.age(dt)
-        moveWords(dt)
+        words.move(dt, camera: camera)
         solids.finish()
         lights.finish()
         rings.finish()
     }
 
+    private func show(_ number: HitWatch.Number, form: Form?) {
+        switch number.kind {
+        case .damage: words.say("\(number.amount)", x: number.x, y: number.y, color: Theme.damage, size: 21)
+        case .won: words.say("+\(number.amount)", x: number.x, y: number.y, color: Theme.pale(form), size: 22)
+        case .lost: words.say("−\(number.amount)", x: number.x, y: number.y, color: Theme.loss, size: 22)
+        }
+    }
+
+    // MARK: Tools
+
     /// A picture that stands on the path, with its feet at the given place.
     @discardableResult
-    private func stand(
-        _ name: String, _ x: Double, _ y: Double, size: CGFloat = 1, alpha: CGFloat = 1, lift: CGFloat = 0, flip: Bool = false, over: CGFloat = 0
+    func stand(
+        _ name: String, _ x: Double, _ y: Double, size: Double = 1, alpha: Double = 1, lift: Double = 0,
+        flip: Bool = false, over: CGFloat = 0, isLight: Bool = false
     ) -> SKSpriteNode? {
         guard camera.shows(y) else { return nil }
-        let seen = camera.see(x, y), scale = seen.scale * size, texture = art.texture(name)
+        let seen = camera.see(x, y), scale = seen.scale * CGFloat(size), texture = art.texture(name)
         let full = texture.size()
-        let sprite = solids.next(texture)
+        let sprite = (isLight ? lights : solids).next(texture)
         sprite.anchorPoint = CGPoint(x: 0.5, y: Art.foot(name))
         sprite.size = CGSize(width: full.width * scale, height: full.height * scale)
-        sprite.position = CGPoint(x: seen.point.x, y: seen.point.y + lift * scale)
+        sprite.position = CGPoint(x: seen.point.x, y: seen.point.y + CGFloat(lift) * scale)
         sprite.xScale = flip ? -abs(sprite.xScale) : abs(sprite.xScale)
-        sprite.alpha = alpha
+        sprite.alpha = CGFloat(alpha) * camera.clear(y)
         sprite.zPosition = camera.depth(y) + over
         return sprite
     }
 
-    /// A white picture that lies on the path in the given color.
-    private func lay(
-        _ name: String, _ x: Double, _ y: Double, size: CGFloat, color: UIColor? = nil, alpha: CGFloat = 1, turn: CGFloat = 0, z: CGFloat = 0
+    /// A picture that lies flat on the path. A color fills white pictures.
+    func lay(
+        _ name: String, _ x: Double, _ y: Double, size: Double, color: UIColor? = nil, alpha: Double = 1, turn: Double = 0,
+        z: CGFloat = 0, isLight: Bool = false
     ) {
         guard camera.shows(y) else { return }
         let seen = camera.see(x, y), ring = rings.next(art.texture(name))
@@ -125,69 +153,105 @@ final class WorldNode: SKNode {
         ring.frame.yScale = seen.scale * 0.62
         ring.frame.zPosition = Level.flat + z
         ring.sprite.size = CGSize(width: size, height: size)
-        ring.sprite.zRotation = -turn
+        ring.sprite.zRotation = CGFloat(-turn)
         ring.sprite.color = color ?? .white
         ring.sprite.colorBlendFactor = color == nil ? 0 : 1
-        ring.sprite.alpha = alpha
+        ring.sprite.blendMode = isLight ? .add : .alpha
+        ring.sprite.alpha = CGFloat(alpha) * camera.clear(y)
     }
 
-    private func bar(_ x: Double, _ y: Double, up: CGFloat, width: CGFloat, share: CGFloat) {
+    /// A place on the screen, `up` units above the path.
+    func spot(_ x: Double, _ y: Double, up: CGFloat) -> CGPoint {
+        let seen = camera.see(x, y)
+        return CGPoint(x: seen.point.x, y: seen.point.y + up * seen.scale)
+    }
+
+    /// A picture stretched from one place on the screen to another.
+    func line(
+        _ name: String, from: CGPoint, to: CGPoint, wide: CGFloat, color: UIColor? = nil, alpha: Double, z: CGFloat, isLight: Bool = true
+    ) {
+        let dx = to.x - from.x, dy = to.y - from.y
+        let sprite = (isLight ? lights : solids).next(art.texture(name))
+        sprite.anchorPoint = CGPoint(x: 0, y: 0.5)
+        sprite.size = CGSize(width: (dx * dx + dy * dy).squareRoot(), height: wide)
+        sprite.position = from
+        sprite.zRotation = atan2(dy, dx)
+        paint(sprite, color)
+        sprite.alpha = CGFloat(alpha)
+        sprite.zPosition = z
+    }
+
+    /// A round light at a place on the screen.
+    func glow(_ name: String, at place: CGPoint, wide: CGFloat, color: UIColor, alpha: Double, z: CGFloat = Level.light + 1) {
+        let sprite = lights.next(art.texture(name))
+        sprite.size = CGSize(width: wide, height: wide)
+        sprite.position = place
+        paint(sprite, color)
+        sprite.alpha = CGFloat(alpha)
+        sprite.zPosition = z
+    }
+
+    private func paint(_ sprite: SKSpriteNode, _ color: UIColor?) {
+        guard let color else { return }
+        sprite.color = color
+        sprite.colorBlendFactor = 1
+    }
+
+    /// White light over something that was just hit.
+    private func strikeLight(_ name: String, _ x: Double, _ y: Double, alpha: Double, size: Double = 1, lift: Double = 0, flip: Bool = false) {
+        guard alpha > 0.03 else { return }
+        stand("white-" + name, x, y, size: size, alpha: alpha, lift: lift, flip: flip, over: 0.02, isLight: true)
+    }
+
+    /// `weak` is the form that hurts it most. Its sign stands beside the bar.
+    private func bar(_ x: Double, _ y: Double, up: Double, width: Double, share: Double, color: UIColor = Theme.lime, weak: Form? = nil) {
         guard camera.shows(y) else { return }
-        let seen = camera.see(x, y), wide = width * seen.scale, top = seen.point.y + up * seen.scale
+        let seen = camera.see(x, y), wide = CGFloat(width) * seen.scale, top = seen.point.y + CGFloat(up) * seen.scale
+        let left = seen.point.x - wide / 2, clear = camera.clear(y)
         let back = solids.next(nil), front = solids.next(nil)
         back.color = Theme.night
-        back.size = CGSize(width: wide + 4, height: 9)
-        front.color = Theme.lime
-        front.size = CGSize(width: wide * min(1, max(0, share)), height: 5)
-        for (sprite, z) in [(back, 390.0), (front, 391.0)] {
+        back.size = CGSize(width: wide + 4, height: 10)
+        front.color = color
+        front.size = CGSize(width: max(4, wide * CGFloat(min(1, max(0, share)))), height: 6)
+        for (sprite, z) in [(back, Level.bar), (front, Level.bar + 1)] {
             sprite.anchorPoint = CGPoint(x: 0, y: 0.5)
-            sprite.alpha = 1
+            sprite.alpha = clear
             sprite.zPosition = z
         }
-        back.position = CGPoint(x: seen.point.x - wide / 2 - 2, y: top)
-        front.position = CGPoint(x: seen.point.x - wide / 2, y: top)
-    }
-
-    // MARK: Ground
-
-    private func drawPath() {
-        let row = 64.0, first = Int(((camera.y - 140) / row).rounded(.down))
-        for index in first...(first + 24) {
-            let low = camera.see(0, Double(index) * row), high = camera.see(0, Double(index + 1) * row)
-            let sprite = solids.next(art.texture(index & 1 == 0 ? "path0" : "path1"))
-            sprite.anchorPoint = CGPoint(x: 0.5, y: 0)
-            sprite.size = CGSize(width: 340 * (low.scale + high.scale) / 2, height: high.point.y - low.point.y + 0.7)
-            sprite.position = low.point
-            sprite.alpha = 1
-            sprite.zPosition = Level.ground
+        back.position = CGPoint(x: left - 2, y: top)
+        front.position = CGPoint(x: left, y: top)
+        guard let weak else { return }
+        let sign: [(name: String, size: CGFloat, tint: UIColor?, z: CGFloat)] = [
+            ("fill", 22, Theme.night, Level.bar + 2), ("emblem-" + weak.rawValue, 18, nil, Level.bar + 3)
+        ]
+        for (name, size, tint, z) in sign {
+            let sprite = solids.next(art.texture(name))
+            sprite.size = CGSize(width: size, height: size)
+            sprite.position = CGPoint(x: left - 9, y: top)
+            sprite.alpha = clear
+            sprite.zPosition = z
+            paint(sprite, tint)
         }
     }
 
-    private func drawForest() {
-        let first = Int(((camera.y - 140) / 58).rounded(.down))
-        for index in first..<(first + 27) {
-            for side in [-1, 1] {
-                let pick = Self.placeNumber(index, side + 2), out = Self.placeNumber(index, side + 9)
-                let name = pick < 0.34 ? "tree0" : pick < 0.62 ? "tree1" : pick < 0.74 ? "stone" : pick < 0.86 ? "mushrooms" : "fern"
-                let isTree = pick < 0.62
-                let x = Double(side) * (isTree ? 218 + out * 50 : 184 + out * 16)
-                stand(name, x, Double(index) * 58 + out * 30, size: isTree ? 1.15 + pick : 1, flip: side < 0)
-            }
-        }
-    }
-
-    /// A number from 0 to 1 that always belongs to the same place in the forest.
-    private static func placeNumber(_ index: Int, _ salt: Int) -> Double {
-        let value = UInt32(truncatingIfNeeded: index * 73 + salt * 151 + 7) &* 2_654_435_761
-        return Double((value ^ (value >> 15)) % 1000) / 1000
-    }
+    // MARK: On the ground
 
     private func drawRings(_ swarm: Swarm) {
         if swarm.count > 0 {
-            let speed = swarm.isLinked ? 1.6 : 0.3
+            if let form = swarm.form {
+                let turn: Double
+                switch form {
+                case .air: turn = time * 2.4
+                case .fire: turn = time * 0.5
+                case .earth: turn = time * 0.22
+                case .lightning: turn = (time * 11).rounded(.down) * 1.7
+                }
+                let alpha = 0.72 + Double(swarm.level) * 0.09
+                lay("rim-" + form.rawValue, swarm.x, swarm.y, size: (swarm.radius + 15) * 2.55, alpha: alpha, turn: turn, z: 2.5)
+            }
             lay(
                 "aura-" + aura, swarm.x, swarm.y, size: (swarm.radius + 12) * 2.1, color: Theme.tint(swarm.form),
-                alpha: swarm.isLinked ? 1 : 0.55, turn: time * speed, z: 3
+                alpha: swarm.isLinked ? 1 : 0.4, turn: time * (swarm.isLinked ? 1.6 : 0.3), z: 3
             )
         }
         if swarm.y > swarm.arena - 1300 {
@@ -207,39 +271,99 @@ final class WorldNode: SKNode {
         }
     }
 
+    /// Roots that still hold glow, more so when the swarm would lose spirits to them.
+    private func drawCords(_ swarm: Swarm) {
+        for cord in swarm.cords where camera.shows(cord.y) {
+            stand(cord.isCut ? "cordcut" : "cord", 0, cord.y)?.zPosition = Level.flat + 2
+            guard !cord.isCut, cord.y - swarm.y < 260 else { continue }
+            let alpha = (swarm.isLinked ? 0.25 : 0.55) + 0.2 * sin(time * 9), scale = camera.see(0, cord.y).scale
+            line(
+                "tether", from: spot(-150, cord.y, up: 0), to: spot(150, cord.y, up: 0), wide: 22 * scale,
+                color: Theme.lime, alpha: alpha, z: Level.flat + 2.2
+            )
+        }
+    }
+
     // MARK: What stands on the path
 
-    private func drawObstacles(_ swarm: Swarm) {
-        for cord in swarm.cords { stand(cord.isCut ? "cordcut" : "cord", 0, cord.y)?.zPosition = Level.flat + 2 }
-        for gate in swarm.gates {
+    private func drawGates(_ swarm: Swarm) {
+        for gate in swarm.gates where camera.shows(gate.y) {
             for (side, form) in [(-1, gate.left), (1, gate.right)] {
-                let alpha = gate.taken == 0 ? 1 : gate.taken == side ? 0.25 : 0.5
-                stand("gate-" + form.rawValue, Double(side) * 76, gate.y, alpha: alpha)
+                let x = Double(side) * 78
+                guard gate.taken == 0 else {
+                    let left = 0.45 * min(1, max(0, 1 - (swarm.y - gate.y) / 60))
+                    if left > 0 { stand("gate-" + form.rawValue, x, gate.y, size: 0.88, alpha: left) }
+                    continue
+                }
+                stand("gate-" + form.rawValue, x, gate.y, size: 0.88)
+                gateLight(form, x, gate.y, isStronger: swarm.form == form && swarm.level < GameConfig.Form.maxLevel)
             }
         }
-        for wall in swarm.walls {
-            let isUp = wall.hp > 0
-            stand(isUp ? "wall" : "wallbroken", 0, wall.y, alpha: isUp ? 1 : 0.3)
-            if isUp, wall.hp < wall.maxHP { bar(0, wall.y, up: 84, width: 120, share: wall.hp / wall.maxHP) }
+    }
+
+    /// A pulsing ring and rising sparks. Two arrows mean that this gate makes the present form stronger.
+    private func gateLight(_ form: Form, _ x: Double, _ y: Double, isStronger: Bool) {
+        let scale = camera.see(x, y).scale, beat = 0.5 + 0.5 * sin(time * 3 + x), clear = Double(camera.clear(y)), z = camera.depth(y) + 0.03
+        glow("circle", at: spot(x, y, up: 41), wide: CGFloat(70 + beat * 14) * scale, color: Theme.tint(form), alpha: (0.35 + beat * 0.3) * clear, z: z)
+        for index in 0..<6 {
+            let turn = time * 0.7 + Double(index) / 6, rise = turn - turn.rounded(.down)
+            let place = spot(x + (Backdrop.number(index, 41) - 0.5) * 84, y, up: CGFloat(rise * 100))
+            glow("spark", at: place, wide: 13 * scale, color: Theme.pale(form), alpha: sin(rise * .pi) * clear, z: z)
+        }
+        guard isStronger else { return }
+        for up in [140.0, 151] {
+            let top = spot(x, y, up: CGFloat(up + beat * 5))
+            for side in [-1.0, 1] {
+                let low = CGPoint(x: top.x + CGFloat(side * 12) * scale, y: top.y - 9 * scale)
+                line("rope", from: top, to: low, wide: 6 * scale, color: Theme.pale(form), alpha: clear, z: z, isLight: false)
+            }
+        }
+    }
+
+    private func drawWalls(_ swarm: Swarm) {
+        for (index, wall) in swarm.walls.enumerated() where camera.shows(wall.y) {
+            guard wall.hp > 0 else {
+                stand("wallbroken", 0, wall.y, alpha: 0.75)
+                continue
+            }
+            let share = wall.hp / wall.maxHP, glow = watch.glow(HitWatch.wall(index)), x = sin(time * 90) * glow * 2.2
+            let name = share > 0.66 ? "wall0" : share > 0.3 ? "wall1" : "wall2"
+            stand(name, x, wall.y)
+            strikeLight(name, x, wall.y, alpha: glow * 0.38)
+            // Fire eats its way along the planks. Other forms only leave a few embers in the cracks.
+            let flames = Int(((1 - share) * (swarm.form == .fire ? 11 : 3)).rounded()), beat = Int(time * 10)
+            for flame in 0..<flames {
+                stand(
+                    "flame", (Backdrop.number(flame, 31) - 0.5) * 280, wall.y, size: 0.8 + Backdrop.number(flame + beat, 32) * 0.5,
+                    alpha: 0.95, lift: 6 + Backdrop.number(flame, 33) * 30, flip: (flame + beat) % 2 == 0, over: 0.04
+                )
+            }
+            if wall.y - swarm.y < 210, wall.y > swarm.y - 40 {
+                bar(0, wall.y, up: 100, width: 130, share: share, color: share > 0.3 ? Theme.warm : Theme.nearlyBroken, weak: .fire)
+            }
         }
     }
 
     private func drawEnemies(_ swarm: Swarm) {
         for enemy in swarm.enemies where camera.shows(enemy.y) {
-            let isImp = enemy.kind == .imp
-            let phase = time * (isImp ? 9 : 2.5) + Double(enemy.id) * 1.7
+            let phase = time * (enemy.kind == .imp ? 9 : 2.5) + Double(enemy.id) * 1.7
             let lift: Double
             switch enemy.kind {
             case .imp: lift = abs(sin(phase)) * 7
             case .hexer: lift = 8 + sin(phase) * 4
             case .brute: lift = enemy.warn > 0 ? 10 : 0
             }
-            let size = art.texture(enemy.kind.rawValue).size()
-            lay("shadow", enemy.x, enemy.y, size: size.width, alpha: 0.8, z: 2)
-            stand(enemy.kind.rawValue, enemy.x, enemy.y, lift: lift, flip: enemy.x <= swarm.x)
-            if !isImp, enemy.hp < enemy.maxHP {
-                bar(enemy.x, enemy.y, up: size.height * 0.95, width: size.width * 0.6, share: enemy.hp / enemy.maxHP)
-            }
+            let name = enemy.kind.rawValue, full = art.texture(name).size(), glow = watch.glow(enemy.id)
+            let size = 1 + glow * 0.08, isFlipped = enemy.x <= swarm.x
+            lay("shadow", enemy.x, enemy.y, size: Double(full.width), alpha: 0.8, z: 2)
+            stand(name, enemy.x, enemy.y, size: size, lift: lift, flip: isFlipped)
+            strikeLight(name, enemy.x, enemy.y, alpha: glow * 0.42, size: size, lift: lift, flip: isFlipped)
+            let isBlocking = enemy.kind == .brute && enemy.isAwake && enemy.y - swarm.y < 200
+            guard enemy.kind != .imp, isBlocking || enemy.hp < enemy.maxHP else { continue }
+            bar(
+                enemy.x, enemy.y, up: Double(full.height) * 0.95, width: Double(full.width) * 0.7, share: enemy.hp / enemy.maxHP,
+                weak: enemy.kind == .brute ? .earth : nil
+            )
         }
     }
 
@@ -249,120 +373,42 @@ final class WorldNode: SKNode {
             stand("obelisk-" + obelisk.form.rawValue + (obelisk.isLit ? "-lit" : ""), obelisk.x, obelisk.y + 8, size: 0.95)
         }
         let shrine = swarm.shrine, isWon = swarm.phase == .won, left = swarm.obelisks.count - swarm.litObelisks
-        stand(isWon ? "shrinebroken" : "shrine", 0, shrine.y, size: 1.1)
+        stand(isWon ? "shrinebroken" : "shrine", sin(time * 90) * watch.glow(HitWatch.shrine) * 2, shrine.y, size: 1.1)
         guard !isWon else { return }
         if left > 0 {
-            stand("shield", 0, shrine.y, size: 1.1 + sin(time * 2) * 0.012, alpha: 0.35 + CGFloat(left) * 0.21, over: 0.1)
+            stand("shield", 0, shrine.y, size: 1.1 + sin(time * 2) * 0.012, alpha: 0.35 + Double(left) * 0.21, over: 0.1)
         } else {
             bar(0, shrine.y, up: 210, width: 150, share: shrine.hp / shrine.maxHP)
         }
     }
 
-    private func drawSpirits(_ swarm: Swarm) {
-        let name = "spirit-\(skin)-\(swarm.form?.rawValue ?? "none")"
-        let alpha: CGFloat = swarm.calm > 0 && sin(time * 24) > 0.3 ? 0.4 : 1
-        for spirit in swarm.spirits {
-            let lift = 4 + sin(time * 5 + Double(spirit.id) * 2.1) * 3
-            stand(name, spirit.x, spirit.y, alpha: alpha, lift: lift)
-            if spirit.armor > 0 {
-                stand(spirit.armor > 1 ? "armor2" : "armor1", spirit.x, spirit.y, alpha: 0.9, lift: 13 + lift, over: 0.05)
-            }
-        }
-    }
-
-    // MARK: Light
-
-    /// A glowing line between two places, a little above the ground.
-    private func connect(_ name: String, _ from: (Double, Double), _ to: (Double, Double), width: CGFloat, color: UIColor, alpha: CGFloat) {
-        let start = camera.see(from.0, from.1), end = camera.see(to.0, to.1)
-        let startY = start.point.y + 13 * start.scale, endY = end.point.y + 13 * end.scale
-        let dx = end.point.x - start.point.x, dy = endY - startY
-        let sprite = lights.next(art.texture(name))
-        sprite.anchorPoint = CGPoint(x: 0, y: 0.5)
-        sprite.size = CGSize(width: (dx * dx + dy * dy).squareRoot(), height: width * start.scale)
-        sprite.position = CGPoint(x: start.point.x, y: startY)
-        sprite.zRotation = atan2(dy, dx)
-        sprite.color = color
-        sprite.colorBlendFactor = 1
-        sprite.alpha = alpha
-        sprite.zPosition = Level.light
-    }
-
-    private func glow(_ name: String, _ x: Double, _ y: Double, size: CGFloat, color: UIColor, alpha: CGFloat) {
-        guard camera.shows(y) else { return }
-        let seen = camera.see(x, y), sprite = lights.next(art.texture(name))
-        sprite.size = CGSize(width: size * seen.scale, height: size * seen.scale)
-        sprite.position = CGPoint(x: seen.point.x, y: seen.point.y + 12 * seen.scale)
-        sprite.color = color
-        sprite.colorBlendFactor = 1
-        sprite.alpha = alpha
-        sprite.zPosition = Level.light + 1
-    }
-
-    /// Neighbours in the golden spiral are 5 and 8 places apart.
-    private func drawLink(_ swarm: Swarm, dt: Double) {
-        linkGlow = min(1, max(0, linkGlow + (swarm.isLinked ? 8 : -6) * dt))
-        guard linkGlow > 0 else { return }
-        let color = Theme.tint(swarm.form), spirits = swarm.spirits
-        for index in spirits.indices {
-            let alpha = linkGlow * (0.45 + 0.4 * sin(time * 20 + Double(index)))
-            for step in [5, 8] where index + step < spirits.count {
-                let other = spirits[index + step]
-                connect("thread", (spirits[index].x, spirits[index].y), (other.x, other.y), width: 7, color: color, alpha: alpha)
-            }
-        }
-    }
-
-    private func drawSouls(_ swarm: Swarm) {
-        for soul in swarm.souls {
-            let alpha = min(1, GameConfig.Soul.life - soul.age)
-            glow("soul", soul.x, soul.y + 3 * sin(time * 6 + Double(soul.id)), size: 26, color: Theme.soul, alpha: alpha)
-        }
-    }
+    // MARK: Short effects
 
     private func drawFlashes() {
         for flash in effects.flashes {
-            let share = flash.share, left = 1 - share
+            let share = flash.share, left = 1 - share, seen = camera.see(flash.x, flash.y)
             switch flash.kind {
-            case .slash:
-                connect("slash", (flash.x, flash.y), (flash.toX, flash.toY), width: 5, color: flash.color, alpha: left)
-            case .bolt:
-                connect("thread", (flash.x, flash.y), (flash.toX, flash.toY), width: 9, color: flash.color, alpha: left)
+            case .slash, .bolt:
+                let name = flash.kind == .slash ? "slash" : flash.toX > flash.x ? "arc0" : "arc1"
+                line(
+                    name, from: spot(flash.x, flash.y, up: 12), to: spot(flash.toX, flash.toY, up: 14), wide: CGFloat(flash.size) * seen.scale,
+                    color: flash.color, alpha: left, z: Level.light
+                )
             case .pop:
-                glow("glow", flash.x, flash.y, size: flash.size * (0.5 + share), color: flash.color, alpha: left * 0.9)
+                let wide = CGFloat(flash.size * (0.5 + share)) * seen.scale
+                glow("glow", at: spot(flash.x, flash.y, up: 12), wide: wide, color: flash.color, alpha: left * 0.9)
             case .ring:
-                lay("circle", flash.x, flash.y, size: flash.size * (0.2 + 0.8 * share), color: flash.color, alpha: left, z: 8)
+                lay("circle", flash.x, flash.y, size: flash.size * (0.2 + 0.8 * share), color: flash.color, alpha: left, z: 8, isLight: true)
+            case .mote:
+                let out = 1 - left * left, x = flash.x + (flash.toX - flash.x) * out, y = flash.y + (flash.toY - flash.y) * out
+                let place = spot(x, y, up: CGFloat(12 + sin(share * .pi) * 20))
+                glow("spark", at: place, wide: CGFloat(flash.size * (1.2 - share * 0.6)) * seen.scale, color: flash.color, alpha: left)
+            case .flame:
+                stand(
+                    "flame", flash.x, flash.y, size: flash.size * (0.7 + share * 0.5), alpha: left, lift: 8 + share * 16,
+                    flip: flash.x < flash.toX, over: 0.05
+                )
             }
-        }
-    }
-
-    // MARK: Words
-
-    private func say(_ text: String, x: Double, y: Double, color: UIColor) {
-        let base = UIFont.systemFont(ofSize: 30, weight: .bold)
-        let font = base.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: 30) } ?? base
-        let label = SKLabelNode()
-        // A negative width draws the outline and the inside.
-        label.attributedText = NSAttributedString(string: text, attributes: [
-            .font: font, .foregroundColor: color, .strokeColor: Theme.night, .strokeWidth: -4
-        ])
-        label.zPosition = Level.word
-        stage.addChild(label)
-        words.append((label, x, y, 0))
-    }
-
-    private func moveWords(_ dt: Double) {
-        for index in words.indices {
-            words[index].age += dt
-            let word = words[index], seen = camera.see(word.x, word.y)
-            word.label.position = CGPoint(x: seen.point.x, y: seen.point.y + CGFloat(30 + word.age * 50) * seen.scale)
-            word.label.setScale(seen.scale)
-            word.label.alpha = min(1, max(0, 2.4 - word.age * 2))
-        }
-        words.removeAll { word in
-            guard word.age >= 1.2 else { return false }
-            word.label.removeFromParent()
-            return true
         }
     }
 }

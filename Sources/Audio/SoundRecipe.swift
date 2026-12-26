@@ -4,6 +4,11 @@ import Foundation
 enum Sound: String, CaseIterable, Hashable, Sendable {
     case hit, kill, soul, born, fade, shift, link, cut, tear, warn, blast, wall, obelisk, open, won, lost, press, buy
 
+    /// The sounds of a run, the most important ones first.
+    static let byWeight: [Sound] = [
+        .won, .open, .lost, .wall, .obelisk, .shift, .blast, .cut, .link, .warn, .tear, .kill, .born, .soul, .fade, .hit
+    ]
+
     /// The loudest point, from 0 to 1.
     var peak: Double {
         switch self {

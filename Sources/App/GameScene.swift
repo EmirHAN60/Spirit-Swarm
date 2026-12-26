@@ -16,6 +16,8 @@ final class GameScene: SKScene {
     var mode = Mode.parade
     private(set) var swarm = Swarm(number: 1)
     var onStep: (Swarm) -> Void = { _ in }
+    /// Once before each picture, for everything that must not pile up within a frame.
+    var onFrame: () -> Void = {}
     /// The run ended, and its last moment was shown.
     var onEnd: (Swarm) -> Void = { _ in }
 
@@ -98,10 +100,17 @@ final class GameScene: SKScene {
     /// Moves the game on by the time of one frame. The tests call it too.
     func advance(_ dt: Double) {
         guard mode != .held else { return }
+        onFrame()
+        if world.isPaused {
+            // A heavy hit holds the rules for a blink. The picture almost stands still.
+            world.wait(dt)
+            world.draw(swarm, dt: dt * 0.2)
+            return
+        }
         if mode != .rest {
             spare += dt
             var steps = 0
-            while spare >= GameConfig.step, mode != .held, mode != .rest {
+            while spare >= GameConfig.step, mode != .held, mode != .rest, !world.isPaused {
                 spare -= GameConfig.step
                 steps += 1
                 if steps <= 6 { step() }

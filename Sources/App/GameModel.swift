@@ -69,9 +69,12 @@ final class GameModel: ObservableObject {
         scene.onStep = { [weak self] swarm in
             guard let self else { return }
             hud.show(swarm)
-            for event in swarm.events { if let sound = Self.sound(of: event) { sounds.play(sound) } }
+            for event in swarm.events { if let sound = Self.sound(of: event) { sounds.hear(sound) } }
             haptics.feel(swarm.events)
         }
+        scene.onFrame = { [weak self] in self?.sounds.playHeard() }
+        hud.seen = store.seenHints
+        hud.onSign = { [weak self] in self?.store.seenHints = $0 }
         scene.onEnd = { [weak self] in self?.runEnded($0) }
         ads.hasNoAds = { [weak self] in self?.profile.hasNoAds ?? false }
         ads.onCover = { [weak self] in self?.sounds.setAwake(!$0) }

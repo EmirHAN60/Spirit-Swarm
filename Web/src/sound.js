@@ -22,7 +22,7 @@ const SOUNDS = {
 }
 
 class Sounds {
-  constructor() { this.isOn = true; this.buffers = {}; this.last = {} }
+  constructor() { this.isOn = true; this.buffers = {}; this.last = {}; this.voices = 0 }
   /// Browsers allow sound only after a touch.
   wake() {
     if (this.context) { if (this.context.state === 'suspended') this.context.resume(); return }
@@ -52,14 +52,23 @@ class Sounds {
     for (let i = 0; i < mix.length; i++) channel[i] = mix[i] / loudest * peak
     return buffer
   }
+  /// At most three new sounds in a frame, the most important ones first.
+  playSome(names) {
+    let left = 3
+    for (const name of names) if (left > 0 && this.play(name)) left--
+  }
+  /// Tells whether it was played. The same sound needs a short pause, and twelve voices are the most.
   play(name) {
-    if (!this.isOn || !this.context || this.context.state !== 'running') return
+    if (!this.isOn || !this.context || this.context.state !== 'running' || !this.buffers[name]) return false
     const now = this.context.currentTime
-    if (now - (this.last[name] ?? -1) < 0.055) return
+    if (now - (this.last[name] ?? -1) < (name === 'hit' ? 0.09 : 0.055) || this.voices >= 12) return false
     this.last[name] = now
     const source = this.context.createBufferSource()
     source.buffer = this.buffers[name]
     source.connect(this.context.destination)
+    this.voices++
+    source.onended = () => this.voices--
     source.start()
+    return true
   }
 }

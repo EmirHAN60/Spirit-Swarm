@@ -13,11 +13,11 @@ function icon() {
   canvas.width = canvas.height = 1024
   const g = canvas.getContext('2d')
   const sky = g.createLinearGradient(0, 0, 0, 1024)
-  sky.addColorStop(0, '#24345c'); sky.addColorStop(1, '#123f3a')
+  sky.addColorStop(0, '#3a2d6b'); sky.addColorStop(1, '#b0647f')
   g.fillStyle = sky
   g.fillRect(0, 0, 1024, 1024)
   g.drawImage(paint('glow', 12), -70, -40, 1164, 1164)
-  g.fillStyle = '#143c40cc'
+  g.fillStyle = '#2a2060b0'
   g.fillRect(0, 0, 1024, 1024)
   g.drawImage(tint('aura-star', TINT.air, 6), 62, 470, 900, 500)
   for (const [form, x, y, size] of [['lightning', 512, 330, 560], ['fire', 270, 480, 600], ['earth', 754, 480, 600], ['air', 512, 640, 820]]) {
@@ -51,14 +51,16 @@ function png(lines, size) {
 (async () => {
   const browser = await chromium.launch(), page = await browser.newPage()
   await page.addScriptTag({ content: read('rules.js') + read('art.js') + read('view.js') + icon.toString() })
-  const names = await page.evaluate(() => Object.keys(ART).filter(name => !name.startsWith('emblem-')))
+  const names = await page.evaluate(() => Object.keys(ART))
+  // Too large for the atlas, or cut into strips by the game.
+  const LARGE = ['bridge', 'hills0', 'hills1', 'hills2', 'moon']
   const atlas = path.join(assets, 'Game.spriteatlas')
   fs.rmSync(atlas, { recursive: true, force: true })
   json(path.join(assets, 'Contents.json'), { info })
   json(path.join(atlas, 'Contents.json'), { info })
   const save = (file, url) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')) }
   for (const name of names) {
-    const folder = path.join(atlas, name + '.imageset')
+    const folder = path.join(LARGE.includes(name) ? assets : atlas, name + '.imageset')
     save(path.join(folder, name + '.png'), await page.evaluate(one => paint(one, 3).toDataURL('image/png'), name))
     json(path.join(folder, 'Contents.json'), { images: [{ filename: name + '.png', idiom: 'universal', scale: '3x' }], info })
   }
@@ -66,7 +68,7 @@ function png(lines, size) {
   fs.mkdirSync(place, { recursive: true })
   fs.writeFileSync(path.join(place, 'AppIcon.png'), png(Buffer.from(await page.evaluate(() => icon()), 'base64'), 1024))
   json(path.join(place, 'Contents.json'), { images: [{ filename: 'AppIcon.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }], info })
-  const components = { alpha: '1.000', red: '0x17', green: '0x3A', blue: '0x42' }
+  const components = { alpha: '1.000', red: '0x2A', green: '0x28', blue: '0x53' }
   json(path.join(assets, 'LaunchBackground.colorset/Contents.json'), { colors: [{ color: { 'color-space': 'srgb', components }, idiom: 'universal' }], info })
   console.log(names.length + ' pictures')
   await browser.close()

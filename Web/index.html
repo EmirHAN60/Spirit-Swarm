@@ -6,7 +6,7 @@
 <title>Spirit Swarm: Elemental Harvest</title>
 <meta name="claude:search" content="A portrait browser game: steer a swarm of glowing forest spirits up a stone path with one finger or the arrow keys. Gates change the swarm into air, fire, earth or lightning, fallen foes release sparks that grow it, a gathered swarm links up and cuts roots, and three obelisks break the shield of a corrupted shrine. A crowd runner with tactics.">
 <style>
-:root { --night: #0b1220; --panel: #16243b; --edge: #38557a; --cream: #f4efd9; --soft: #b7c7d2; --essence: #8df0dc; --gems: #ff9ec7; --main: #ffbb3d; color-scheme: dark }
+:root { --night: #0b0820; --panel: #1d1a40; --edge: #5a4a86; --cream: #f4efd9; --soft: #b7c7d2; --essence: #8df0dc; --gems: #ff9ec7; --main: #ffbb3d; color-scheme: dark }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
 html, body { margin: 0; height: 100%; background: var(--night); overflow: hidden; overscroll-behavior: none }
 body { display: grid; place-items: center; color: var(--cream); font: 600 17px/1.35 ui-serif, "New York", Georgia, serif }
@@ -22,19 +22,26 @@ body { display: grid; place-items: center; color: var(--cream); font: 600 17px/1
 #count { display: block; font-size: 44px; line-height: 1; color: var(--tint); font-variant-numeric: tabular-nums }
 #form { font-size: 17px; min-height: 23px; display: block }
 #space { width: 48px }
-.track { height: 6px; border-radius: 3px; background: #0b1220c0; overflow: hidden; margin-top: 8px }
+.track { height: 6px; border-radius: 3px; background: #0b0820c0; overflow: hidden; margin-top: 8px }
 .track i { display: block; height: 100%; background: var(--cream) }
 #gift, #hint { align-self: center; text-align: center; max-width: 320px; text-wrap: balance; opacity: 0; text-shadow: 0 1px 0 var(--night), 0 0 10px var(--night), 0 0 4px var(--night) }
 #gift { margin-top: 12px; color: var(--tint) }
-#gift.seen { animation: gift 3.2s both }
-@keyframes gift { 0% { opacity: 0; transform: translateY(8px) } 8%, 80% { opacity: 1; transform: none } 100% { opacity: 0 } }
-#hint { margin-top: auto; font-size: 18px; padding: 10px 16px; border-radius: 14px; background: #0b1220c8; transition: opacity .25s }
-#hint.seen { opacity: 1 }
+#gift.seen { animation: gift 2s both }
+@keyframes gift { 0% { opacity: 0; transform: translateY(8px) } 8%, 72% { opacity: 1; transform: none } 100% { opacity: 0 } }
+#hint { margin-top: auto; height: 84px }
+#hint svg { height: 84px; filter: drop-shadow(0 2px 5px #0b0820) }
+#hint.seen { animation: hint 2.2s both }
+@keyframes hint { 0%, 100% { opacity: 0 } 10%, 72% { opacity: .95 } }
+.ink { fill: none; stroke: var(--tint, #f4efd9); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round }
+.dash { stroke-dasharray: 9 8 }
+.sway { animation: sway 1.1s ease-in-out infinite alternate } @keyframes sway { from { transform: translateX(-9px) } to { transform: translateX(9px) } }
+.rise { animation: rise .9s ease-out infinite } @keyframes rise { from { transform: translateY(6px) } to { transform: translateY(-5px) } }
+.ring { transform-origin: 31px 30px; animation: ring .9s ease-in-out infinite } .out { animation-direction: reverse } @keyframes ring { from { transform: scale(1.15) } to { transform: scale(.45); opacity: .4 } }
 #link { margin-top: 12px; align-self: center; width: 210px; text-align: center; font-size: 15px; text-shadow: 0 1px 3px var(--night) }
 #link .track { height: 9px; margin-top: 3px; border-radius: 5px }
 #link i { background: var(--tint) }
 #link.lit .track { box-shadow: 0 0 14px var(--tint) }
-button { font: inherit; color: var(--cream); background: #22385a; border: 0; border-radius: 12px; min-height: 48px; padding: 8px 16px; box-shadow: 0 3px 0 var(--night); cursor: pointer; touch-action: manipulation }
+button { font: inherit; color: var(--cream); background: #342c66; border: 0; border-radius: 12px; min-height: 48px; padding: 8px 16px; box-shadow: 0 3px 0 var(--night); cursor: pointer; touch-action: manipulation }
 button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--night) }
 button:disabled { opacity: .45; cursor: default }
 button:focus-visible { outline: 3px solid var(--essence); outline-offset: 2px }
@@ -45,8 +52,8 @@ button small { display: block; font-size: 12px; line-height: 1 }
 .chosen { background: var(--cream); color: var(--night) }
 .quiet { min-height: 44px }
 .round { width: 48px; padding: 0; font-size: 28px; line-height: 1 }
-#screen { position: absolute; inset: 0; padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: center; background: #0b122099 }
-#screen.menu { background: linear-gradient(#0b1220b0, #0b122000 45%, #0b122090); justify-content: space-between }
+#screen { position: absolute; inset: 0; padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: center; background: #0b082099 }
+#screen.menu { background: linear-gradient(#0b0820b0, #0b082000 45%, #0b082090); justify-content: space-between }
 .sheet { display: flex; flex-direction: column; gap: 10px; background: var(--panel); border: 2px solid var(--edge); border-radius: 20px; padding: 18px; width: 100%; max-width: 400px; margin: 0 auto; max-height: 100% }
 .tall { height: 100% }
 h1, h2, p, dl, ul { margin: 0; padding: 0 }
@@ -63,7 +70,7 @@ h2 { font-size: 27px; line-height: 1.15; text-align: center; text-wrap: balance 
 .pick b, .pick span { display: block } .pick b { font-size: 21px } .pick span { color: var(--soft) }
 .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px } .row button { padding: 8px 4px; font-size: 16px }
 .stars { display: flex; justify-content: center; gap: 6px; margin-top: 6px }
-.stars i { width: 22px; height: 22px; background: #38557a; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 61%, 81% 98%, 50% 76%, 19% 98%, 30% 61%, 0 38%, 38% 36%) }
+.stars i { width: 22px; height: 22px; background: #5a4a86; clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 61%, 81% 98%, 50% 76%, 19% 98%, 30% 61%, 0 38%, 38% 36%) }
 .stars .lit { background: var(--main) }
 dl { display: grid; grid-template-columns: 1fr auto; row-gap: 4px } dt { color: var(--soft) } dd { margin: 0; font-variant-numeric: tabular-nums }
 header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center } header button { justify-self: start }
@@ -85,7 +92,7 @@ nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px } nav butto
     <div id="top"><button id="pause"></button><div id="number"><b id="count"></b><span id="form"></span></div><div id="space"></div></div>
     <div class="track"><i id="way"></i></div>
     <p id="gift" role="status"></p>
-    <p id="hint" role="status"></p>
+    <div id="hint" role="status"></div>
     <div id="link"><span data-text="link"></span><div class="track"><i id="energy"></i></div></div>
   </div>
   <div id="screen"></div>
@@ -932,23 +939,44 @@ function drawHexer(g) {
   shape(g, '#f4ffd0', null, 0, oval(-1.4, 8.6, 2.2, 2.2))
 }
 
-function drawWall(g, isBroken) {
-  const random = noise(isBroken ? 5 : 9)
+/// `state` 0 is whole, 1 is cracked, 2 is about to fall, 3 has fallen.
+function drawWall(g, state) {
+  const random = noise(9)
+  if (state < 3) shape(g, '#0a0612aa', null, 0, oval(0, 33, 158, 9))
   for (let i = 0; i < 13; i++) {
-    const x = -150 + i * 25, top = -34 - random() * 18, lean = (random() - 0.5) * 12
-    if (isBroken && i % 3 === 1) continue
-    const height = isBroken ? top * 0.55 : top
-    shape(g, NIGHT, null, 0, poly([x - 15, 32], [x - 13 + lean, height + 12], [x + lean, height - 6], [x + 13 + lean, height + 12], [x + 15, 32]))
-    shape(g, i % 2 ? BARK : '#40304c', null, 0, poly([x - 11, 30], [x - 9 + lean, height + 14], [x + lean, height + 1], [x + 5 + lean, height + 14], [x + 4, 30]))
-    shape(g, null, BARKLIGHT, 1.5, line([x - 6 + lean, height + 16], [x - 7, 24]))
+    const x = -150 + i * 25, top = -36 - random() * 20, lean = (random() - 0.5) * 12 * (1 + state)
+    const isShort = state === 3 || state === 2 && i % 3 === 1 || state === 1 && i % 6 === 4
+    if (state === 3 && i % 3 === 1) continue
+    const height = isShort ? top * 0.3 + 6 : top
+    shape(g, NIGHT, null, 0, poly([x - 15, 32], [x - 13 + lean, height + 12], [x + lean, height - 7], [x + 13 + lean, height + 12], [x + 15, 32]))
+    shape(g, i % 2 ? '#4a3258' : '#59406a', null, 0, isShort
+      ? poly([x - 11, 30], [x - 9 + lean, height + 10], [x - 4 + lean, height + 3], [x + lean, height + 12], [x + 5 + lean, height + 4], [x + 6, 30])
+      : poly([x - 11, 30], [x - 9 + lean, height + 14], [x + lean, height + 1], [x + 5 + lean, height + 14], [x + 4, 30]))
+    shape(g, null, '#8a6a9c', 1.6, line([x - 6 + lean, height + 16], [x - 7, 24]))
+    for (const y of [2, 22]) shape(g, null, NIGHT, 1, line([x - 3, y], [x + 1, y + 7]))
   }
   for (const y of [-12, 14]) {
-    shape(g, null, NIGHT, 11, q => { q.moveTo(-156, y); q.bezierCurveTo(-60, y - 14, 50, y + 12, 156, y - 4) })
-    shape(g, null, '#6b4f5c', 5.5, q => { q.moveTo(-156, y - 1); q.bezierCurveTo(-60, y - 15, 50, y + 11, 156, y - 5) })
+    if (state === 3 && y < 0) continue
+    // A strained beam sags, and the last one has a gap.
+    const parts = state === 2 && y < 0 ? [[-156, -30], [24, 156]] : [[-156, 156]]
+    for (const [from, to] of parts) for (const [color, wide, up] of [[NIGHT, 12, 0], ['#7d5a62', 6.5, 1], ['#b08a86', 1.6, 3]]) {
+      shape(g, null, color, wide, q => { q.moveTo(from, y - up); q.bezierCurveTo(from + (to - from) * 0.3, y - 14 - up + state * 7, from + (to - from) * 0.7, y + 12 - up + state * 4, to, y - 4 - up + (parts.length > 1 ? 9 : 0)) })
+    }
   }
+  if (state === 3) return
   for (let i = 0; i < 9; i++) {
     const x = -132 + i * 33 + random() * 10, y = -4 + random() * 14
+    if (state === 2 && i % 2) continue
+    halo(g, x, y, 11, LIME, '66')
     shape(g, LIME, null, 0, poly([x, y - 8], [x + 4, y], [x, y + 7], [x - 4, y]))
+  }
+  const cracks = [[], [[-96, -22], [30, -18], [104, -8]], [[-118, -16], [-66, -20], [-8, -4], [44, -20], [92, -22], [128, -6]]][state]
+  for (const [x, y] of cracks) {
+    const path = line([x, y - 10], [x + 7, y], [x - 3, y + 9], [x + 6, y + 19], [x + 1, y + 32])
+    shape(g, null, '#100818', 6, path)
+    shape(g, null, state === 2 ? '#ffb27a' : '#ffe6c4', 2.2, path)
+    shape(g, null, state === 2 ? '#ffb27a' : '#ffe6c4', 1.5, line([x - 3, y + 9], [x - 13, y + 14], [x - 16, y + 22]))
+    shape(g, null, state === 2 ? '#ffb27a' : '#ffe6c4', 1.5, line([x + 7, y], [x + 16, y - 5]))
   }
 }
 
@@ -984,22 +1012,92 @@ function drawEmblem(g, form, size, color) {
   g.restore()
 }
 
+/// A curtain of light that fades out before its edges.
+function drawVeil(g, main, pale) {
+  const veil = g.createRadialGradient(0, 22, 4, 0, 12, 66)
+  veil.addColorStop(0, pale + '90'); veil.addColorStop(0.35, main + '78'); veil.addColorStop(0.8, main + '30'); veil.addColorStop(1, main + '00')
+  g.fillStyle = veil
+  g.beginPath(); g.moveTo(-50, 62); g.lineTo(-50, -14); g.quadraticCurveTo(0, -42, 50, -14); g.lineTo(50, 62); g.fill()
+  shape(g, null, main + 'cc', 5, line([-50, 62], [50, 62]))
+  shape(g, null, pale, 1.6, line([-50, 62], [50, 62]))
+}
+/// A pillar with a dark rim, a light side and a glowing line inside.
+function drawPillar(g, x, top, wide, dark, light, glow) {
+  shape(g, NIGHT, null, 0, poly([x - wide - 4, 66], [x - wide, top - 2], [x + wide, top - 2], [x + wide + 4, 66]))
+  shape(g, dark, null, 0, poly([x - wide - 1, 63], [x - wide + 3, top], [x + wide - 3, top], [x + wide + 1, 63]))
+  shape(g, light, null, 0, poly([x - wide - 1, 63], [x - wide + 3, top], [x - wide * 0.1, top], [x - wide * 0.1, 63]))
+  shape(g, null, glow, 1.8, line([x + wide * 0.35, top + 12], [x + wide * 0.4, 52]))
+  shape(g, NIGHT, null, 0, q => q.roundRect(x - wide - 7, 56, wide * 2 + 14, 13, 3))
+  shape(g, '#6d6b8a', null, 0, q => q.roundRect(x - wide - 4, 58, wide * 2 + 8, 5, 2))
+}
+
+/// Each element has a torii of its own shape, so its outline alone tells which one it is.
 function drawGate(g, form) {
-  const main = TINT[form]
-  const curtain = g.createLinearGradient(0, -48, 0, 50)
-  curtain.addColorStop(0, main + '18'); curtain.addColorStop(0.5, main + '60'); curtain.addColorStop(1, main + 'd0')
-  g.fillStyle = curtain
-  g.fillRect(-58, -44, 116, 92)
-  for (let i = 0; i < 9; i++) shape(g, null, main + '70', 1.5, line([-52 + i * 13, 48], [-52 + i * 13, 10 - (i * 37 % 40)]))
-  for (const side of [-1, 1]) {
-    shape(g, '#141c2b', null, 0, poly([side * 73, 52], [side * 70, -48], [side * 56, -50], [side * 53, 52]))
-    shape(g, side < 0 ? '#6d8494' : '#4f6474', null, 0, poly([side * 70, 49], [side * 67, -44], [side * 58, -46], [side * 57, 49]))
-    for (const y of [-22, 4, 30]) shape(g, null, '#26384a', 1.6, line([side * 69, y], [side * 57, y + 2]))
-    halo(g, side * 63, -52, 16, main, 'cc')
-    shape(g, main, null, 0, poly([side * 63, -63], [side * 69, -53], [side * 63, -43], [side * 57, -53]))
+  const main = TINT[form], pale = PALE[form]
+  halo(g, 0, 10, 78, main, '4c')
+  drawVeil(g, main, pale)
+  if (form === 'air') {
+    // Slender, with a wide roof like open wings and ribbons in the wind.
+    for (const side of [-1, 1]) drawPillar(g, side * 57, -44, 5.5, '#7fa9bd', '#dff4fa', main)
+    for (const [color, grow] of [[NIGHT, 4], ['#e9fbff', 0]]) shape(g, color, null, 0, q => {
+      q.moveTo(-84 - grow, -76 - grow); q.quadraticCurveTo(-46, -46 - grow, 0, -50 - grow); q.quadraticCurveTo(46, -46 - grow, 84 + grow, -76 - grow)
+      q.quadraticCurveTo(58, -38 + grow, 0, -38 + grow); q.quadraticCurveTo(-58, -38 + grow, -84 - grow, -76 - grow)
+    })
+    shape(g, null, main, 3, q => { q.moveTo(-70, -60); q.quadraticCurveTo(-36, -44, 0, -44); q.quadraticCurveTo(36, -44, 70, -60) })
+    for (const side of [-1, 1]) for (const [low, wide] of [[-30, 17], [-16, 12]]) {
+      shape(g, null, pale + 'e0', 3, q => { q.moveTo(side * 60, low); q.bezierCurveTo(side * 74, low - 8, side * 68, low + 14, side * (62 + wide), low + 6) })
+    }
+    for (const [y, wide] of [[4, 34], [24, 40], [44, 30]]) shape(g, null, pale + 'a0', 2, q => { q.moveTo(-wide, y); q.quadraticCurveTo(0, y - 13, wide, y); q.quadraticCurveTo(wide + 6, y - 8, wide - 3, y - 9) })
+  } else if (form === 'fire') {
+    // A classic red torii, but its beam burns.
+    for (const side of [-1, 1]) drawPillar(g, side * 57, -40, 8, '#7e1c2b', '#d8383f', '#ffcf7a')
+    for (let i = 0; i < 9; i++) {
+      const x = -64 + i * 16, high = [15, 24, 18, 30, 36, 28, 20, 26, 14][i]
+      for (const [color, part] of [['#d8322f', 1], ['#ff8a3d', 0.7], ['#ffe39a', 0.38]]) {
+        shape(g, color, null, 0, q => { q.moveTo(x - 9 * part, -50); q.quadraticCurveTo(x - 8 * part, -50 - high * part * 0.6, x + 3, -52 - high * part); q.quadraticCurveTo(x + 10 * part, -50 - high * part * 0.4, x + 8 * part, -50) })
+      }
+    }
+    shape(g, NIGHT, null, 0, poly([-80, -62], [-72, -40], [72, -40], [80, -62], [0, -55]))
+    shape(g, '#c42f39', null, 0, poly([-75, -58], [-69, -44], [69, -44], [75, -58], [0, -52]))
+    shape(g, null, '#ff9d6b', 1.8, line([-72, -57], [0, -51], [72, -57]))
+    shape(g, NIGHT, null, 0, q => q.roundRect(-66, -32, 132, 11, 2))
+    shape(g, '#a32534', null, 0, q => q.roundRect(-63, -30, 126, 6, 2))
+  } else if (form === 'earth') {
+    // Heavy blocks with a rope, broader than any other gate.
+    for (const side of [-1, 1]) {
+      for (const [y, wide, tone] of [[42, 21, '#8a6a45'], [15, 18, '#a27c4d'], [-12, 19, '#8f6d47'], [-36, 17, '#a9834f']]) {
+        const x = side * 57
+        shape(g, NIGHT, null, 0, poly([x - wide, y + 24], [x - wide + 2, y - 3], [x - wide + 8, y - 6], [x + wide - 5, y - 5], [x + wide, y + 24]))
+        shape(g, tone, null, 0, poly([x - wide + 4, y + 20], [x - wide + 5, y], [x - wide + 10, y - 2], [x + wide - 8, y - 1], [x + wide - 4, y + 20]))
+        shape(g, null, '#e7c583', 2, line([x - wide + 7, y + 1], [x + wide - 9, y + 1]))
+        shape(g, null, '#4d3825', 1.5, line([x + 3, y + 3], [x + 6, y + 10], [x + 1, y + 17]))
+      }
+    }
+    shape(g, NIGHT, null, 0, poly([-86, -38], [-82, -68], [-60, -76], [60, -74], [84, -66], [86, -38]))
+    shape(g, '#a07b4c', null, 0, poly([-81, -43], [-78, -65], [-58, -71], [58, -69], [79, -63], [81, -43]))
+    shape(g, '#c79f61', null, 0, poly([-78, -65], [-58, -71], [58, -69], [79, -63], [56, -60], [-56, -61]))
+    shape(g, '#5f9a5d', null, 0, q => { q.moveTo(-76, -66); q.quadraticCurveTo(-50, -78, -28, -70); q.quadraticCurveTo(-36, -60, -50, -63); q.quadraticCurveTo(-62, -56, -76, -66) })
+    for (const [wide, color] of [[8, NIGHT], [5, '#f1dfae']]) shape(g, null, color, wide, q => { q.moveTo(-42, -34); q.quadraticCurveTo(0, -20, 42, -34) })
+    for (const x of [-26, 26]) shape(g, '#fff8e2', null, 0, poly([x - 4, -28], [x + 4, -28], [x + 1, -20], [x + 7, -20], [x + 1, -9], [x + 1, -17], [x - 4, -17]))
+  } else {
+    // Dark split pillars, a beam in two halves and a bolt that jumps the gap.
+    for (const side of [-1, 1]) {
+      const x = side * 57
+      shape(g, NIGHT, null, 0, poly([x - 14, 66], [x - 8, 14], [x - 13, 10], [x - 5, -84], [x + 5, -84], [x + 11, 4], [x + 6, 8], [x + 14, 66]))
+      shape(g, '#4b3786', null, 0, poly([x - 10, 63], [x - 4, 12], [x - 8, 8], [x - 1, -76], [x + 3, -76], [x + 7, 2], [x + 2, 6], [x + 10, 63]))
+      shape(g, '#7d62cf', null, 0, poly([x - 10, 63], [x - 4, 12], [x - 8, 8], [x - 1, -76], [x, 4], [x - 2, 63]))
+      shape(g, null, pale, 2, line([x + 1, -66], [x - 3, -40], [x + 4, -28], [x - 2, 0], [x + 3, 22], [x - 2, 52]))
+      halo(g, x, -84, 20, main, 'ee')
+      shape(g, pale, null, 0, poly([x, -94], [x + 5, -84], [x, -74], [x - 5, -84]))
+      shape(g, NIGHT, null, 0, poly([side * 82, -66], [side * 76, -40], [side * 26, -34], [side * 32, -46], [side * 22, -52]))
+      shape(g, '#6a50b8', null, 0, poly([side * 77, -61], [side * 72, -44], [side * 34, -39], [side * 38, -47], [side * 31, -52]))
+    }
+    for (const [wide, color] of [[8, main + '88'], [3, '#ffffff']]) shape(g, null, color, wide, line([-28, -45], [-14, -54], [-6, -38], [6, -52], [14, -40], [28, -45]))
   }
-  shape(g, 'rgba(10,14,26,.72)', main, 3, oval(0, 0, 29, 29))
-  drawEmblem(g, form, 20, main)
+  halo(g, 0, 14, 40, main, '99')
+  shape(g, 'rgba(12,9,28,.82)', main, 3.5, oval(0, 14, 25, 25))
+  shape(g, null, pale + '99', 1.2, oval(0, 14, 20.5, 20.5))
+  g.save(); g.translate(0, 14); drawEmblem(g, form, 16, pale); g.restore()
 }
 
 function drawObelisk(g, form, isLit) {
@@ -1055,60 +1153,140 @@ function drawShield(g) {
   }
 }
 
-// MARK: The forest
+// MARK: The bridge
 
-function drawPath(g, variant) {
-  const random = noise(31 + variant * 17)
-  g.fillStyle = '#1a3436'
-  g.fillRect(-170, -32, 340, 64)
-  let x = -164
-  let row = 0
-  for (const y of [-31, 1]) {
-    x = -166 + (row + variant) % 2 * -16
-    while (x < 160) {
-      const width = 34 + random() * 26, tone = ['#375860', '#3d626a', '#325058', '#42696c'][Math.floor(random() * 4)]
-      shape(g, '#16282d', null, 0, q => q.roundRect(x + 1, y + 1, width - 1, 30, 5))
-      shape(g, tone, null, 0, q => q.roundRect(x + 2, y + 1, width - 4, 26, 5))
-      shape(g, 'rgba(200,240,225,.12)', null, 0, q => q.roundRect(x + 4, y + 2, width - 10, 5, 3))
-      if (random() < 0.3) shape(g, '#3c7458', null, 0, oval(x + 8 + random() * 20, y + 5 + random() * 16, 5 + random() * 5, 3))
-      x += width
+/// Four rows of worn slabs, one above the other. The view cuts the picture into strips that follow the path.
+function drawBridge(g) {
+  const random = noise(77), tones = ['#5d5f80', '#666789', '#56597a', '#6d6c8c', '#605a7c']
+  g.fillStyle = '#20203a'
+  g.fillRect(-170, -128, 340, 256)
+  for (let row = 0; row < 8; row++) {
+    const y = -128 + row * 32, isWide = row % 2 === 0
+    let x = -160 - (isWide ? 0 : 24)
+    while (x < 156) {
+      // The middle is one line of long, polished stones that many feet have crossed.
+      const isMiddle = x > -30 && x < 10
+      const width = isMiddle ? 34 - x : Math.min(x < -30 ? -30 - x : 200, 40 + random() * 28)
+      const next = x + Math.max(16, width), left = Math.max(-160, x), wide = Math.min(160, next) - left
+      if (wide > 5) {
+        const tone = isMiddle ? ['#7b7996', '#74738f'][row % 2] : tones[Math.floor(random() * tones.length)]
+        shape(g, '#17172c', null, 0, q => q.roundRect(left + 1, y + 1, wide - 1, 31, 4))
+        shape(g, tone, null, 0, q => q.roundRect(left + 2, y + 1.5, wide - 4, 26.5, 4))
+        shape(g, 'rgba(225,215,255,.16)', null, 0, q => q.roundRect(left + 4, y + 2.5, wide - 8, 3, 2))
+        shape(g, 'rgba(12,10,32,.24)', null, 0, q => q.roundRect(left + 3, y + 21, wide - 6, 7, 3))
+        for (let i = 0; i < 7; i++) shape(g, random() < 0.5 ? 'rgba(20,18,44,.22)' : 'rgba(235,228,255,.13)', null, 0, oval(left + 5 + random() * (wide - 10), y + 5 + random() * 19, 0.8 + random() * 1.8, 0.7 + random()))
+        // Chipped corners, cracks and a little moss.
+        if (random() < 0.4) shape(g, '#1c1c34', null, 0, random() < 0.5 ? poly([left + 1, y + 1], [left + 9, y + 1], [left + 1, y + 7]) : poly([left + wide - 1, y + 29], [left + wide - 9, y + 29], [left + wide - 1, y + 22]))
+        if (random() < 0.28) { const c = left + wide * (0.3 + random() * 0.4); shape(g, null, 'rgba(18,16,38,.7)', 1.2, line([c, y + 2], [c + 4, y + 9], [c - 1, y + 16], [c + 5, y + 27])) }
+        if (!isMiddle && random() < 0.2) for (let i = 0; i < 3; i++) shape(g, '#4f7c6d', null, 0, oval(left + 7 + random() * 12, y + 23 + random() * 4, 3 + random() * 4, 1.8))
+      }
+      x = next
     }
-    row++
+  }
+  // Darker towards the railings, so the lane looks slightly arched.
+  const shade = g.createLinearGradient(-170, 0, 170, 0)
+  for (const [stop, dark] of [[0, 'c0'], [0.13, '58'], [0.34, '08'], [0.66, '08'], [0.87, '58'], [1, 'c0']]) shade.addColorStop(stop, '#0f0d28' + dark)
+  g.fillStyle = shade
+  g.fillRect(-170, -128, 340, 256)
+  for (const side of [-1, 1]) {
+    g.fillStyle = '#2a1428'; g.fillRect(side < 0 ? -170 : 158, -128, 12, 256)
+    g.fillStyle = '#7a2f42'; g.fillRect(side < 0 ? -168 : 160, -128, 8, 256)
+    g.fillStyle = '#a8485a'; g.fillRect(side < 0 ? -162 : 160, -128, 2, 256)
   }
 }
 
-function drawTree(g, variant) {
-  const lean = variant ? 8 : -6
-  shape(g, '#0f1d24', null, 0, q => { q.moveTo(-15, 88); q.quadraticCurveTo(-5, 40, -7 + lean, -10); q.lineTo(9 + lean, -10); q.quadraticCurveTo(8, 50, 18, 88) })
-  shape(g, '#2b3c42', null, 0, q => { q.moveTo(-8, 86); q.quadraticCurveTo(-1, 40, -3 + lean, -10); q.lineTo(1 + lean, -10); q.quadraticCurveTo(3, 50, 2, 86) })
-  const tones = variant ? ['#123c3c', '#1a5450', '#267066'] : ['#17324a', '#1f4a5f', '#2d6876']
-  for (const [x, y, r, tone] of [[-24, -14, 28, 0], [26, -18, 27, 0], [0, -32, 38, 0], [-20, -24, 22, 1], [18, -34, 25, 1], [-4, -50, 25, 1], [-14, -44, 13, 2], [12, -56, 11, 2]]) {
-    shape(g, tones[tone], null, 0, oval(x + lean, y, r, r * 0.82))
+function drawPost(g) {
+  shape(g, NIGHT, null, 0, q => q.roundRect(-8, -22, 16, 50, 2))
+  shape(g, '#74283b', null, 0, q => q.roundRect(-6, -20, 12, 47, 1))
+  shape(g, '#b5495a', null, 0, q => q.roundRect(-6, -20, 5, 47, 1))
+  shape(g, NIGHT, null, 0, q => { q.moveTo(-9, -20); q.lineTo(9, -20); q.quadraticCurveTo(9, -27, 0, -31); q.quadraticCurveTo(-9, -27, -9, -20) })
+  shape(g, '#d9a94e', null, 0, q => { q.moveTo(-6, -21); q.lineTo(6, -21); q.quadraticCurveTo(6, -26, 0, -28); q.quadraticCurveTo(-6, -26, -6, -21) })
+  shape(g, '#d9a94e', null, 0, q => q.roundRect(-6, 8, 12, 3, 1))
+}
+
+function drawLantern(g) {
+  halo(g, 0, 0, 34, '#ffb45e', '70')
+  shape(g, NIGHT, null, 0, q => q.roundRect(-13, -19, 26, 38, 10))
+  const paper = g.createLinearGradient(0, -16, 0, 16)
+  paper.addColorStop(0, '#ff9d4d'); paper.addColorStop(0.5, '#ffedb0'); paper.addColorStop(1, '#ff8a45')
+  shape(g, paper, null, 0, q => q.roundRect(-11, -15, 22, 30, 9))
+  for (const y of [-9, -3, 3, 9]) shape(g, null, 'rgba(150,60,30,.45)', 1.2, q => { q.moveTo(-10.5, y); q.quadraticCurveTo(0, y + 2, 10.5, y) })
+  shape(g, '#3a1a26', null, 0, q => q.roundRect(-7, -20, 14, 5, 2))
+  shape(g, '#3a1a26', null, 0, q => q.roundRect(-7, 14, 14, 5, 2))
+  shape(g, '#a8323c', null, 0, poly([0, -7], [5, 0], [0, 7], [-5, 0]))
+}
+
+/// The foot of a tree sinks into the mist.
+function fadeFoot(g, top, bottom) {
+  const mist = g.createLinearGradient(0, top, 0, bottom)
+  mist.addColorStop(0, '#00000000'); mist.addColorStop(1, '#000000ff')
+  g.globalCompositeOperation = 'destination-out'
+  g.fillStyle = mist
+  g.fillRect(-200, top, 400, bottom - top + 60)
+  g.globalCompositeOperation = 'source-over'
+}
+
+function drawPine(g) {
+  shape(g, '#171634', null, 0, poly([-6, 92], [-3, -60], [3, -60], [7, 92]))
+  for (const [y, wide] of [[52, 58], [22, 50], [-6, 41], [-32, 31], [-55, 20]]) {
+    const layer = grow => q => { q.moveTo(0, y - 44 - grow); q.quadraticCurveTo(wide * 0.35, y - 14, wide + grow, y + 4); q.quadraticCurveTo(wide * 0.5, y + 1, wide * 0.42, y + 10); q.quadraticCurveTo(0, y + 2, -wide * 0.42, y + 10); q.quadraticCurveTo(-wide * 0.5, y + 1, -wide - grow, y + 4); q.quadraticCurveTo(-wide * 0.35, y - 14, 0, y - 44 - grow) }
+    shape(g, '#1b2146', null, 0, layer(2))
+    shape(g, '#2a3a63', null, 0, layer(-2))
+    shape(g, null, '#5a6d9b', 2, q => { q.moveTo(-3, y - 38); q.quadraticCurveTo(-wide * 0.33, y - 12, -wide * 0.88, y + 2) })
+  }
+  fadeFoot(g, 30, 88)
+}
+
+function drawCherry(g) {
+  const random = noise(12)
+  shape(g, '#21162f', null, 0, q => { q.moveTo(-11, 92); q.quadraticCurveTo(-3, 50, -10, 12); q.lineTo(-40, -22); q.lineTo(-34, -26); q.lineTo(-3, 2); q.lineTo(4, -34); q.lineTo(10, -33); q.lineTo(8, 6); q.lineTo(36, -16); q.lineTo(40, -11); q.lineTo(12, 20); q.quadraticCurveTo(6, 50, 14, 92) })
+  for (const [x, y, r, tone] of [[-42, -26, 27, 0], [40, -20, 26, 0], [0, -40, 36, 0], [-24, -50, 25, 0], [27, -50, 26, 0], [-38, -32, 21, 1], [36, -28, 20, 1], [-4, -52, 28, 1], [-20, -60, 15, 2], [14, -66, 17, 2], [-46, -40, 11, 2], [38, -38, 11, 2]]) {
+    shape(g, ['#7c3f74', '#b45f93', '#e391b4'][tone], null, 0, q => { for (let i = 0; i <= 10; i++) { const turn = i / 10 * Math.PI * 2, far = r * (0.92 + 0.16 * (i % 2)); q.lineTo(x + Math.cos(turn) * far, y + Math.sin(turn) * far * 0.8) } })
+  }
+  for (let i = 0; i < 46; i++) { const turn = random() * 6.28, far = Math.sqrt(random()) * 44; shape(g, random() < 0.5 ? '#ffd0e0' : '#f4aecb', null, 0, oval(Math.cos(turn) * far * 1.35, -42 + Math.sin(turn) * far * 0.75, 1.6, 1.3)) }
+  fadeFoot(g, 28, 88)
+}
+
+function drawCloud(g) {
+  for (const [x, y, wide, high] of [[-58, 8, 62, 17], [6, -4, 84, 24], [66, 10, 58, 15], [-10, 14, 118, 15]]) {
+    g.save(); g.translate(x, y); g.scale(1, high / wide); halo(g, 0, 0, wide, '#ffffff', '6a'); g.restore()
   }
 }
 
-function drawStone(g) {
-  shape(g, '#0f1b24', null, 0, poly([-24, 32], [-20, -16], [-6, -34], [14, -28], [22, 32]))
-  shape(g, '#4c6470', null, 0, poly([-20, 30], [-16, -14], [-5, -29], [3, -26], [0, 30]))
-  shape(g, '#344955', null, 0, poly([3, -26], [12, -23], [18, 30], [0, 30]))
-  shape(g, '#3c7458', null, 0, q => { q.moveTo(-18, 6); q.quadraticCurveTo(-8, 14, 0, 4); q.quadraticCurveTo(10, 16, 17, 10); q.lineTo(19, 32); q.lineTo(-22, 32) })
-  shape(g, null, '#9fe8d6', 2, q => q.arc(-7, -8, 5, 0, Math.PI * 1.5))
+// MARK: Far away
+
+/// A line of mountains that fades into the mist at its foot. `layer` 0 is the farthest one.
+function drawHills(g, layer) {
+  const random = noise([5, 23, 41][layer]), wide = 300, floor = 90
+  const color = ['#8a6c9f', '#5c4f88', '#373767'][layer], light = ['#b58aae', '#7a679f', '#4a4a80'][layer]
+  if (layer < 2) {
+    for (const [x, high, half] of layer ? [[-250, 88, 110], [-120, 62, 90], [120, 104, 120], [262, 70, 100]] : [[-190, 122, 150], [-20, 84, 120], [178, 138, 160]]) {
+      const top = floor - high
+      shape(g, color, null, 0, q => { q.moveTo(x - half, floor); q.quadraticCurveTo(x - half * 0.32, top + high * 0.42, x - 9, top + 3); q.lineTo(x + 6, top); q.quadraticCurveTo(x + half * 0.4, top + high * 0.5, x + half, floor) })
+      shape(g, light, null, 0, q => { q.moveTo(x - 9, top + 3); q.lineTo(x + 6, top); q.lineTo(x + 13, top + 14); q.lineTo(x + 5, top + 11); q.lineTo(x + 1, top + 25); q.lineTo(x - 7, top + 15); q.lineTo(x - 17, top + 24) })
+    }
+  }
+  if (layer > 0) {
+    // Woods on the nearer lines, with a pagoda.
+    shape(g, color, null, 0, q => {
+      q.moveTo(-wide, floor)
+      for (let x = -wide; x < wide; x += 9) { const y = floor - (layer === 2 ? 34 : 22) - Math.sin(x * 0.021 + layer) * 13; q.lineTo(x, y); q.lineTo(x + 4.5, y - 9 - random() * 13); q.lineTo(x + 9, y) }
+      q.lineTo(wide, floor)
+    })
+  }
+  if (layer === 1) for (let i = 0; i < 4; i++) {
+    const x = -196, y = 36 - i * 17, half = 21 - i * 3.6
+    shape(g, '#4a3f74', null, 0, poly([x - half, y], [x - half * 0.6, y - 8], [x + half * 0.6, y - 8], [x + half, y]))
+    shape(g, '#4a3f74', null, 0, poly([x - half * 0.5, y + 11], [x - half * 0.5, y], [x + half * 0.5, y], [x + half * 0.5, y + 11]))
+    shape(g, '#ffcf86', null, 0, oval(x, y + 5, 1.7, 2.2))
+  }
+  fadeFoot(g, [30, 48, 62][layer], floor)
 }
 
-function drawMushrooms(g) {
-  for (const [x, y, size] of [[-14, 10, 0.8], [12, 8, 1], [0, -2, 1.25]]) {
-    halo(g, x, y - 8 * size, 18 * size, '#8df0dc', '77')
-    shape(g, '#cfe9dd', null, 0, q => q.roundRect(x - 3 * size, y - 6 * size, 6 * size, 16 * size, 3))
-    shape(g, '#2fa694', null, 0, q => { q.moveTo(x - 12 * size, y - 4 * size); q.quadraticCurveTo(x - 9 * size, y - 19 * size, x, y - 19 * size); q.quadraticCurveTo(x + 9 * size, y - 19 * size, x + 12 * size, y - 4 * size) })
-    shape(g, '#b9fff0', null, 0, oval(x - 3 * size, y - 12 * size, 2.4 * size, 1.8 * size))
-  }
-}
-
-function drawFern(g) {
-  for (let i = -3; i <= 3; i++) {
-    const turn = i * 0.36
-    shape(g, null, i % 2 ? '#1f5a50' : '#2f7a66', 4.5, q => { q.moveTo(0, 18); q.quadraticCurveTo(Math.sin(turn) * 18, -4, Math.sin(turn) * 34, 4 - Math.cos(turn) * 24) })
-  }
+function drawMoon(g) {
+  halo(g, 0, 0, 90, '#ffe3d0', '66')
+  shape(g, '#ffeed8', null, 0, oval(0, 0, 34, 34))
+  for (const [x, y, r] of [[-11, -8, 7], [9, 6, 9], [13, -13, 4], [-8, 14, 5]]) shape(g, '#f0d3c4', null, 0, oval(x, y, r, r * 0.86))
 }
 
 // MARK: Light
@@ -1133,43 +1311,112 @@ function drawAura(g, name) {
   }
 }
 
+/// What lies around the swarm in each form: wind, flames, rocks or sparks.
+function drawRim(g, form) {
+  const random = noise(19), main = TINT[form], pale = PALE[form], count = { air: 7, fire: 22, earth: 15, lightning: 10 }[form]
+  if (form !== 'earth') {
+    const light = g.createRadialGradient(0, 0, 30, 0, 0, 98)
+    light.addColorStop(0, main + '00'); light.addColorStop(0.75, main + '55'); light.addColorStop(1, main + '00')
+    g.fillStyle = light; g.fillRect(-100, -100, 200, 200)
+  }
+  for (let i = 0; i < count; i++) {
+    g.save()
+    g.rotate(i / count * Math.PI * 2)
+    if (form === 'air') {
+      for (const [far, wide, from] of [[86, 5, 0], [74, 3, 0.25], [93, 2, 0.4]]) for (let part = 0; part < 6; part++) shape(g, null, pale + ['20', '40', '70', 'a0', 'd0', 'ff'][part], wide * (part + 2) / 7, q => q.arc(0, 0, far, from + part * 0.1, from + part * 0.1 + 0.11))
+    } else if (form === 'fire') {
+      const high = 14 + random() * 14
+      for (const [color, part] of [['#d8322f', 1], ['#ff8a3d', 0.68], ['#ffe39a', 0.36]]) shape(g, color, null, 0, q => { q.moveTo(-11 * part, -72); q.quadraticCurveTo(-9 * part, -72 - high * part * 0.7, 5, -72 - high * part); q.quadraticCurveTo(10 * part, -74 - high * part * 0.2, 11 * part, -72) })
+    } else if (form === 'earth') {
+      const size = 9 + random() * 8
+      shape(g, NIGHT, null, 0, poly([-size - 2, -74], [-size * 0.7, -84 - size * 0.7], [size * 0.5, -86 - size * 0.8], [size + 2, -78], [size * 0.7, -68], [-size * 0.6, -67]))
+      shape(g, i % 2 ? '#a27c4d' : '#8a6a45', null, 0, poly([-size, -75], [-size * 0.6, -81 - size * 0.7], [size * 0.4, -83 - size * 0.8], [size, -78], [size * 0.5, -71], [-size * 0.5, -70]))
+      shape(g, null, main, 2.4, line([-size * 0.6, -80 - size * 0.7], [size * 0.4, -82 - size * 0.8], [size, -78]))
+    } else {
+      const path = line([-24, -78], [-12, -88 - random() * 8], [-6, -76], [6, -90], [12, -77], [26, -84])
+      shape(g, null, main + '99', 7, path)
+      shape(g, null, '#ffffff', 2.2, path)
+    }
+    g.restore()
+  }
+}
+
+function drawFlame(g) {
+  halo(g, 0, 4, 20, '#ff7a3a', '77')
+  for (const [color, part] of [['#e23d31', 1], ['#ff9440', 0.72], ['#ffeaa6', 0.4]]) shape(g, color, null, 0, q => { q.moveTo(2, 18 - 36 * part); q.bezierCurveTo(4, 18 - 22 * part, 12 * part, 18 - 14 * part, 9 * part, 18 - 5 * part); q.quadraticCurveTo(0, 22, -9 * part, 18 - 5 * part); q.bezierCurveTo(-13 * part, 18 - 14 * part, -3, 18 - 20 * part, 2, 18 - 36 * part) })
+}
+function drawArc(g, variant) {
+  const random = noise(3 + variant * 8), points = [[-46, 0]]
+  for (let x = -34; x < 40; x += 11) points.push([x, (random() - 0.5) * 17])
+  points.push([46, 0])
+  shape(g, null, '#ffffff44', 7, line(...points))
+  shape(g, null, '#ffffff', 2.2, line(...points))
+  shape(g, null, '#ffffffaa', 1.4, line(points[3], [points[3][0] + 9, points[3][1] + (variant ? 9 : -9)]))
+}
+
 const ART = {
   imp: [40, 38, 0.86, drawImp],
   brute: [112, 108, 0.9, drawBrute],
   hexer: [56, 70, 0.92, drawHexer],
-  wall: [330, 96, 0.84, g => drawWall(g, false)],
-  wallbroken: [330, 96, 0.84, g => drawWall(g, true)],
+  wall0: [330, 130, 0.75, g => drawWall(g, 0)],
+  wall1: [330, 130, 0.75, g => drawWall(g, 1)],
+  wall2: [330, 130, 0.75, g => drawWall(g, 2)],
+  wallbroken: [330, 130, 0.75, g => drawWall(g, 3)],
   cord: [330, 36, 0.5, g => drawCord(g, false)],
   cordcut: [330, 36, 0.5, g => drawCord(g, true)],
   shrine: [240, 210, 0.86, g => drawShrine(g, false)],
   shrinebroken: [240, 210, 0.86, g => drawShrine(g, true)],
   shield: [260, 260, 0.62, drawShield],
-  path0: [340, 64, 0.5, g => drawPath(g, 0)],
-  path1: [340, 64, 0.5, g => drawPath(g, 1)],
-  tree0: [130, 184, 0.95, g => drawTree(g, 0)],
-  tree1: [130, 184, 0.95, g => drawTree(g, 1)],
-  stone: [52, 72, 0.92, drawStone],
-  mushrooms: [64, 56, 0.86, drawMushrooms],
-  fern: [80, 50, 0.86, drawFern],
+  bridge: [340, 256, 0.5, drawBridge],
+  post: [22, 62, 0.95, drawPost],
+  lantern: [70, 70, 0.5, drawLantern],
+  pine: [130, 190, 0.95, drawPine],
+  cherry: [140, 190, 0.95, drawCherry],
+  cloud: [260, 60, 0.5, drawCloud],
+  hills0: [600, 180, 1, g => drawHills(g, 0)],
+  hills1: [600, 180, 1, g => drawHills(g, 1)],
+  hills2: [600, 180, 1, g => drawHills(g, 2)],
+  moon: [180, 180, 0.5, drawMoon],
+  petal: [16, 12, 0.5, g => { shape(g, '#f7a8c6', null, 0, q => { q.moveTo(-7, 0); q.quadraticCurveTo(-1, -6, 7, -2); q.lineTo(5, 0); q.lineTo(7, 2); q.quadraticCurveTo(-1, 6, -7, 0) }); shape(g, null, '#ffdbe8', 1, line([-5, 0], [3, 0])) }],
+  spark: [12, 12, 0.5, g => { halo(g, 0, 0, 6, '#ffffff', 'cc'); shape(g, '#ffffff', null, 0, oval(0, 0, 1.6, 1.6)) }],
+  streak: [48, 10, 0.5, g => { const l = g.createLinearGradient(-24, 0, 24, 0); l.addColorStop(0, '#ffffff'); l.addColorStop(1, '#ffffff00'); shape(g, l, null, 0, q => { q.moveTo(-24, -3.5); q.lineTo(24, 0); q.lineTo(-24, 3.5); q.arc(-20.5, 0, 3.5, Math.PI / 2, -Math.PI / 2) }) }],
+  tether: [32, 16, 0.5, g => { const l = g.createLinearGradient(0, -8, 0, 8); l.addColorStop(0, '#ffffff00'); l.addColorStop(0.3, '#ffffff38'); l.addColorStop(0.46, '#ffffff'); l.addColorStop(0.54, '#ffffff'); l.addColorStop(0.7, '#ffffff38'); l.addColorStop(1, '#ffffff00'); g.fillStyle = l; g.fillRect(-16, -8, 32, 16) }],
+  rope: [32, 10, 0.5, g => { g.fillStyle = '#ffffff'; g.fillRect(-16, -3.5, 32, 7) }],
+  rail: [32, 10, 0.5, g => { g.fillStyle = NIGHT; g.fillRect(-16, -5, 32, 10); g.fillStyle = '#7a2b3e'; g.fillRect(-16, -3.5, 32, 7); g.fillStyle = '#c45a68'; g.fillRect(-16, -3.5, 32, 2) }],
+  flame: [40, 44, 0.9, drawFlame],
+  arc0: [100, 26, 0.5, g => drawArc(g, 0)],
+  arc1: [100, 26, 0.5, g => drawArc(g, 1)],
   shadow: [64, 64, 0.5, g => halo(g, 0, 0, 32, '#050a12', 'b0')],
   glow: [96, 96, 0.5, g => { halo(g, 0, 0, 48, '#ffffff', 'cc') }],
   soul: [28, 28, 0.5, g => { halo(g, 0, 0, 14, '#ffffff', 'bb'); shape(g, '#ffffff', null, 0, poly([0, -7], [4, 0], [0, 7], [-4, 0])) }],
   slash: [48, 12, 0.5, g => shape(g, '#ffffff', null, 0, q => { q.moveTo(-24, 0); q.quadraticCurveTo(4, -7, 24, 0); q.quadraticCurveTo(4, 7, -24, 0) })],
   thread: [32, 10, 0.5, g => { const l = g.createLinearGradient(0, -5, 0, 5); l.addColorStop(0, '#ffffff00'); l.addColorStop(0.5, '#ffffff'); l.addColorStop(1, '#ffffff00'); g.fillStyle = l; g.fillRect(-16, -5, 32, 10) }],
   target: [120, 120, 0.5, g => { shape(g, 'rgba(195,245,63,.22)', LIME, 4, oval(0, 0, 56, 56)); shape(g, null, LIME, 2, oval(0, 0, 40, 40)); for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2); shape(g, LIME, null, 0, poly([-8, -57], [8, -57], [0, -40])); g.restore() } }],
-  fill: [120, 120, 0.5, g => shape(g, LIME, null, 0, oval(0, 0, 56, 56))],
+  fill: [120, 120, 0.5, g => shape(g, '#ffffff', null, 0, oval(0, 0, 56, 56))],
   armor1: [32, 32, 0.5, g => shape(g, null, '#fff0c4', 1.6, q => q.arc(0, 0, 13, Math.PI * 0.15, Math.PI * 0.85))],
   armor2: [32, 32, 0.5, g => shape(g, null, '#fff0c4', 3, q => q.arc(0, 0, 13, Math.PI * 0.15, Math.PI * 0.85))],
   circle: [140, 140, 0.5, g => { shape(g, '#ffffff22', '#ffffff', 3, oval(0, 0, 66, 66)); g.setLineDash([10, 9]); shape(g, null, '#ffffffaa', 2, oval(0, 0, 54, 54)); g.setLineDash([]) }]
 }
 for (const form of FORMS) {
-  ART['gate-' + form] = [156, 128, 0.88, g => { g.translate(0, 8); drawGate(g, form) }]
+  ART['gate-' + form] = [184, 172, 0.92, g => { g.translate(0, 10); drawGate(g, form) }]
+  ART['rim-' + form] = [220, 220, 0.5, g => drawRim(g, form)]
   ART['obelisk-' + form] = [124, 126, 0.9, g => drawObelisk(g, form, false)]
   ART['obelisk-' + form + '-lit'] = [124, 126, 0.9, g => drawObelisk(g, form, true)]
   ART['emblem-' + form] = [44, 44, 0.5, g => drawEmblem(g, form, 19, TINT[form])]
 }
 for (const skin of SKINS) for (const form of ['none', ...FORMS]) ART[`spirit-${skin}-${form}`] = [48, 48, 0.76, g => drawSpirit(g, skin, form)]
 for (const aura of AURAS) ART['aura-' + aura] = [200, 200, 0.5, g => drawAura(g, aura)]
+
+/// White shapes that light up for a moment when something is hit.
+for (const name of ['imp', 'brute', 'hexer', 'wall0', 'wall1', 'wall2']) {
+  const [width, height, foot, draw] = ART[name]
+  ART['white-' + name] = [width, height, foot, g => {
+    draw(g)
+    g.globalCompositeOperation = 'source-in'
+    g.fillStyle = '#ffffff'
+    g.fillRect(-width / 2, -height / 2, width, height)
+  }]
+}
 
 function paint(name, scale) {
   const [width, height, , draw] = ART[name]
@@ -1184,7 +1431,11 @@ function paint(name, scale) {
 }
 
 // Draws a swarm and its path. Sources/Rendering does the same with SpriteKit.
-const EYE = 820, TILT = 1.32, ROW = 64
+const EYE = 820, TILT = 1.32
+/// Over the last units below the horizon the bridge bends away, so it ends in the mist and not at the edge of the screen.
+const BEND = 130, HORIZON = 0.205
+/// The railing stands here, outside the lane.
+const RAIL = 164
 
 class Camera {
   constructor() { this.y = -150; this.shake = 0 }
@@ -1193,16 +1444,26 @@ class Camera {
     this.height = height
     this.unit = Math.min(width / 326, height / 610)
     this.base = height - bottom - 34 * this.unit
+    this.horizon = height * HORIZON
+    this.straight = (this.base - this.horizon) / this.unit - BEND
   }
   aim(swarm, dt, isNew) {
     const goal = swarm.phase === 'path' || swarm.y < swarm.arena ? swarm.y - 128 : swarm.arena - 84
     this.y += (goal - this.y) * (isNew ? 1 : Math.min(1, dt * 5))
-    this.shake = Math.max(0, this.shake - dt * 3)
+    this.shake = Math.max(0, this.shake - dt * 5)
   }
   see(x, y) {
-    const far = Math.max(-240, y - this.y), scale = EYE / (EYE + far) * this.unit
-    return { x: this.width / 2 + x * scale, y: this.base - far * scale * TILT, scale }
+    const far = Math.max(-240, y - this.y)
+    let scale = EYE / (EYE + far), up = far * scale * TILT
+    const bend = (up - this.straight) / BEND
+    if (bend > 0) {
+      up = this.straight + BEND * (1 - Math.exp(-bend))
+      scale *= Math.exp(-0.5 * bend * bend / (1 + bend))
+    }
+    return { x: this.width / 2 + x * scale * this.unit, y: this.base - up * this.unit, scale: scale * this.unit }
   }
+  /// Far things fade into the mist.
+  clear(y) { return clamp(1.7 - (y - this.y) / 900, 0, 1) }
 }
 
 const pictures = {}
@@ -1227,6 +1488,8 @@ function placeNumber(index, salt) {
   return ((value ^ (value >>> 15)) >>> 0) % 1000 / 1000
 }
 
+const SKY = [[0, '#15123a'], [0.45, '#3a2d6b'], [0.8, '#93578f'], [1, '#e79a8f'], [1.06, '#8a649c'], [1.3, '#4a4078'], [1.7, '#2a2853'], [2, '#1a1a3a']]
+
 class View {
   constructor(canvas) {
     this.canvas = canvas
@@ -1239,6 +1502,9 @@ class View {
     this.time = 0
     this.hits = new Map()
     this.linkGlow = 0
+    this.seen = new Map()
+    this.sums = { won: 0, lost: 0, wait: 0 }
+    this.isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches
   }
 
   fit(width, height, density, top, bottom) {
@@ -1246,37 +1512,115 @@ class View {
     this.canvas.width = Math.round(width * density)
     this.canvas.height = Math.round(height * density)
     this.camera.fit(width, height, top, bottom)
-    const g = this.g
-    const ground = g.createLinearGradient(0, 0, 0, height)
-    ground.addColorStop(0, '#1d2c4a'); ground.addColorStop(0.3, '#173a42'); ground.addColorStop(1, '#123530')
-    this.ground = ground
-    const mist = g.createLinearGradient(0, 0, 0, height * 0.42)
-    mist.addColorStop(0, '#24345cff'); mist.addColorStop(0.35, '#27406ab0'); mist.addColorStop(1, '#27406a00')
+    const g = this.g, horizon = this.camera.horizon, unit = this.camera.unit
+    // The sky never changes, so it is painted once.
+    const back = this.back = document.createElement('canvas')
+    back.width = this.canvas.width
+    back.height = this.canvas.height
+    const b = back.getContext('2d')
+    b.scale(density, density)
+    const sky = b.createLinearGradient(0, 0, 0, height), at = horizon / height
+    for (const [stop, color] of SKY) sky.addColorStop(stop < 1 ? stop * at : at + (stop - 1) * (1 - at), color)
+    b.fillStyle = sky
+    b.fillRect(0, 0, width, height)
+    for (let i = 0; i < 46; i++) {
+      b.globalAlpha = 0.25 + placeNumber(i, 3) * 0.6
+      b.fillStyle = '#fff3e4'
+      b.beginPath(); b.arc(placeNumber(i, 1) * width, placeNumber(i, 2) * horizon * 0.8, 0.5 + placeNumber(i, 4), 0, 7); b.fill()
+    }
+    b.globalAlpha = 1
+    b.drawImage(paint('moon', 2), width * 0.79 - 80 * unit, horizon * 0.62 - 80 * unit, 160 * unit, 160 * unit)
+    const mist = g.createLinearGradient(0, horizon - 60 * unit, 0, horizon + 110 * unit)
+    for (const [stop, color] of [[0, '#c98aa800'], [0.36, '#c98aa8b8'], [0.55, '#9a78a880'], [1, '#6a5a9000']]) mist.addColorStop(stop, color)
     this.mist = mist
+    const shade = g.createLinearGradient(0, 0, 0, horizon)
+    shade.addColorStop(0, '#120f2ec8'); shade.addColorStop(1, '#120f2e00')
+    this.shade = shade
+    const edge = g.createRadialGradient(width / 2, height * 0.52, height * 0.3, width / 2, height * 0.52, height * 0.66)
+    edge.addColorStop(0, '#0b082000'); edge.addColorStop(1, '#0b0820b8')
+    this.edge = edge
   }
 
-  reset() { this.flashes = []; this.words = []; this.isNew = true }
+  reset() { this.flashes = []; this.words = []; this.seen.clear(); this.sums = { won: 0, lost: 0, wait: 0 }; this.stop = 0; this.isNew = true }
 
-  /// Turns what happened in the rules into short effects.
+  /// Turns what happened in the rules into short effects. They never change the rules.
   note(events, swarm) {
+    const color = TINT[swarm.form || 'none']
     for (const event of events) {
       const { kind, x, y } = event
-      if (kind === 'hit' && this.flashes.length < 70) this.flash('slash', event.from[0], event.from[1], 0.14, { toX: x, toY: y, color: TINT[swarm.form || 'none'] })
-      if (kind === 'bolt') this.flash('bolt', event.from[0], event.from[1], 0.18, { toX: x, toY: y, color: '#e2d2ff' })
-      if (kind === 'kill') this.flash('pop', x, y, 0.35, { color: LIME, size: event.enemy === 'brute' ? 90 : 38 })
-      if (kind === 'fade') this.flash('pop', x, y, 0.4, { color: '#ffffff', size: 26 })
+      if (kind === 'hit' && this.flashes.length < 60) {
+        this.flash('slash', event.from[0], event.from[1], 0.14, { toX: x, toY: y, color })
+        if (swarm.form === 'fire') this.flash('flame', x + (event.from[0] - x) * 0.3, y, 0.34, { size: 0.9 })
+        else if (swarm.form === 'earth') this.flash('pop', x, y, 0.26, { color: '#c79f61', size: 46 })
+        else this.flash('pop', x, y, 0.12, { color, size: 24 })
+      }
+      if (kind === 'bolt') this.flash('bolt', event.from[0], event.from[1], 0.2, { toX: x, toY: y, color: '#e2d2ff' })
+      if (kind === 'kill') {
+        this.flash('pop', x, y, 0.35, { color: LIME, size: event.enemy === 'brute' ? 130 : 44 })
+        this.scatter(x, y, event.enemy === 'brute' ? 12 : 3, '#fff3b8')
+        if (event.enemy === 'brute') { this.hold(0.07); this.jolt(1); this.flash('ring', x, y, 0.4, { color: LIME, size: 230 }) }
+      }
+      if (kind === 'fade') { this.sums.lost++; this.flash('pop', x, y, 0.4, { color: '#ffffff', size: 26 }) }
       if (kind === 'block') this.flash('pop', x, y, 0.25, { color: TINT.earth, size: 22 })
-      if (kind === 'blast') { this.flash('pop', x, y, 0.4, { color: LIME, size: event.radius * 2.6 }); this.camera.shake = 1 }
-      if (kind === 'shift') { this.flash('ring', x, y, 0.6, { color: TINT[event.form], size: 260 }); this.say(`+${event.added}`, x, y + 30, TINT[event.form], 30) }
-      if (kind === 'obelisk') this.flash('ring', x, y, 0.8, { color: TINT[event.form], size: 320 })
-      if (kind === 'cut') this.flash('ring', x, y, 0.4, { color: '#ffffff', size: 200 })
-      if (kind === 'wall') { this.camera.shake = 1; for (let i = -2; i <= 2; i++) this.flash('pop', i * 60, y, 0.5, { color: TINT.fire, size: 80 }) }
-      if (kind === 'born') this.flash('pop', x, y, 0.3, { color: TINT[swarm.form || 'none'], size: 34 })
-      if (kind === 'open' || kind === 'won') { this.camera.shake = 1.6; this.flash('ring', x, y, 1, { color: '#ffffff', size: 460 }) }
+      if (kind === 'blast') { this.flash('pop', x, y, 0.4, { color: LIME, size: event.radius * 2.6 }); this.scatter(x, y, 7, LIME); this.jolt(1) }
+      if (kind === 'shift') { this.flash('ring', x, y, 0.6, { color: TINT[event.form], size: 300 }); this.scatter(x, y, 16, TINT[event.form]); this.say(`+${event.added}`, x, y + 30, TINT[event.form], 34) }
+      if (kind === 'obelisk') { this.flash('ring', x, y, 0.8, { color: TINT[event.form], size: 320 }); this.scatter(x, y, 12, TINT[event.form]); this.hold(0.06); this.jolt(0.7) }
+      if (kind === 'cut') { this.flash('slash', -150, y, 0.3, { toX: 150, toY: y, color: PALE[swarm.form || 'none'], wide: 16 }); this.scatter(x, y, 9, color); this.jolt(0.45) }
+      if (kind === 'tear') this.jolt(0.45)
+      if (kind === 'wall') {
+        this.hold(0.08)
+        this.jolt(1.2)
+        for (let i = -2; i <= 2; i++) { this.flash('pop', i * 60, y, 0.5, { color: TINT.fire, size: 90 }); this.scatter(i * 60, y, 4, '#ffb27a') }
+      }
+      if (kind === 'born') { this.sums.won++; this.flash('pop', x, y, 0.3, { color, size: 34 }) }
+      if (kind === 'soul') this.flash('pop', x, y, 0.22, { color: '#fff3b8', size: 40 })
+      if (kind === 'open' || kind === 'won') { this.hold(0.1); this.jolt(1.6); this.scatter(x, y, 20, '#ffffff'); this.flash('ring', x, y, 1, { color: '#ffffff', size: 460 }) }
     }
   }
-  flash(kind, x, y, seconds, extra) { this.flashes.push({ kind, x, y, age: 0, seconds, ...extra }) }
-  say(text, x, y, color, size) { this.words.push({ text, x, y, color, size, age: 0 }) }
+  /// A blink in which the game stands still. The loop waits for it.
+  hold(seconds) { if (this.time - (this.lastHold ?? -1) > 0.3) { this.stop = seconds; this.lastHold = this.time } }
+  jolt(strength) { if (!this.isCalm) this.camera.shake = Math.max(this.camera.shake, strength) }
+  scatter(x, y, count, color) {
+    for (let i = 0; i < count; i++) {
+      const turn = i * 2.4 + x, far = 26 + (i * 17 + y) % 30
+      this.flash('mote', x, y, 0.35 + (i % 4) * 0.07, { toX: x + Math.cos(turn) * far, toY: y + Math.sin(turn) * far * 0.7, color, size: 11 })
+    }
+  }
+  flash(kind, x, y, seconds, extra) { if (this.flashes.length < 130) this.flashes.push({ kind, x, y, age: 0, seconds, ...extra }) }
+  say(text, x, y, color, size) {
+    if (this.words.length > 11) this.words.shift()
+    this.words.push({ text, x, y, color, size, age: 0 })
+  }
+
+  /// Compares strength with the last frame: what was hit lights up, and its losses are added up to one number.
+  watch(swarm, dt) {
+    const now = new Map(), look = (key, thing, x, y, isBig) => {
+      const mark = this.seen.get(key) ?? { hp: thing.hp, sum: 0, wait: 0, glow: 0, rest: 0 }
+      if (thing.hp < mark.hp) { mark.sum += mark.hp - thing.hp; if (mark.rest <= 0) { mark.glow = 1; mark.rest = 0.2 } }
+      mark.hp = thing.hp
+      mark.wait -= dt
+      mark.rest -= dt
+      mark.glow = Math.max(0, mark.glow - dt * 9)
+      if (isBig && mark.wait <= 0 && mark.sum >= 1) {
+        this.say(String(Math.round(mark.sum)), x + (now.size % 3 - 1) * 14 + Math.sin(this.time * 9) * 16, y, '#fff3d6', 21)
+        mark.sum = 0
+        mark.wait = 0.32
+      }
+      now.set(key, mark)
+    }
+    for (const enemy of swarm.enemies) look(enemy.id, enemy, enemy.x, enemy.y + 40, enemy.kind !== 'imp')
+    for (const wall of swarm.walls) if (wall.hp > 0) look('wall' + wall.y, wall, swarm.x, wall.y + 30, true)
+    if (swarm.phase === 'ritual') look('shrine', swarm.shrine, 0, swarm.shrine.y + 20, true)
+    this.seen = now
+    const sums = this.sums
+    sums.wait -= dt
+    if (sums.wait <= 0 && sums.won + sums.lost > 0) {
+      if (sums.won) this.say('+' + sums.won, swarm.x + 34, swarm.y + swarm.radius * 0.6, PALE[swarm.form || 'none'], 22)
+      if (sums.lost) this.say('−' + sums.lost, swarm.x - 34, swarm.y + swarm.radius * 0.6, '#ff8f8f', 22)
+      this.sums = { won: 0, lost: 0, wait: 0.4 }
+    }
+  }
+  glowOf(key) { return this.seen.get(key)?.glow ?? 0 }
 
   draw(swarm, dt) {
     const g = this.g, camera = this.camera
@@ -1285,17 +1629,67 @@ class View {
     this.isNew = false
     g.setTransform(this.density, 0, 0, this.density, 0, 0)
     g.globalAlpha = 1
-    g.fillStyle = this.ground
-    g.fillRect(0, 0, camera.width, camera.height)
-    if (camera.shake > 0) g.translate(Math.sin(this.time * 71) * camera.shake * 4, Math.cos(this.time * 83) * camera.shake * 3)
-    this.drawPath(swarm)
+    this.watch(swarm, dt)
+    this.drawBackdrop(swarm)
+    if (camera.shake > 0) g.translate(Math.sin(this.time * 71) * camera.shake * 3, Math.cos(this.time * 83) * camera.shake * 2.2)
+    this.drawPath()
+    g.globalAlpha = 1
+    g.fillStyle = this.mist
+    g.fillRect(-9, 0, camera.width + 18, camera.height)
     this.drawFlat(swarm)
     this.drawStanding(swarm)
     this.drawEffects(swarm, dt)
     g.setTransform(this.density, 0, 0, this.density, 0, 0)
+    this.drawAir()
     g.globalAlpha = 1
-    g.fillStyle = this.mist
-    g.fillRect(0, 0, camera.width, camera.height * 0.42)
+    g.fillStyle = this.edge
+    g.fillRect(0, 0, camera.width, camera.height)
+    g.fillStyle = this.shade
+    g.fillRect(0, 0, camera.width, camera.horizon)
+    this.drawWords(dt)
+  }
+
+  /// Sky, three lines of mountains and drifting mist. The nearer a layer is, the more it moves.
+  drawBackdrop(swarm) {
+    const g = this.g, camera = this.camera, unit = camera.unit, horizon = camera.horizon, wide = Math.max(600 * unit, camera.width * 1.3), high = wide * 0.3
+    g.drawImage(this.back, 0, 0, camera.width, camera.height)
+    this.slide = (this.slide ?? 0) + (swarm.x - (this.slide ?? 0)) * 0.08
+    const layers = [[0.05, 4, 0.72], [0.1, 10, 0.68], [0.2, 26, 0.62]]
+    for (let i = 0; i < 3; i++) {
+      const [move, drop, size] = layers[i], sway = Math.sin(camera.y * 0.0006 * (i + 1)) * 16 * (i + 1)
+      g.drawImage(picture('hills' + i, 2), camera.width / 2 - wide * size / 2 - (this.slide * move + sway) * unit, horizon + drop * unit - high * size, wide * size, high * size)
+    }
+    for (let i = 0; i < 9; i++) {
+      const depth = 0.4 + placeNumber(i, 5) * 0.6, loop = (camera.y * 0.0011 * depth + placeNumber(i, 6)) % 1, side = i % 2 ? 1 : -1
+      const size = (150 + 190 * loop) * unit * depth
+      g.globalAlpha = 0.42 * Math.sin(loop * Math.PI)
+      g.drawImage(tint('cloud', '#a99ad2', 1), camera.width * (0.5 + side * (0.2 + loop * 0.42)) + Math.sin(this.time * 0.13 + i) * 9 - size / 2, horizon + (camera.height - horizon) * loop * 0.8, size, size * 0.27)
+    }
+    g.globalAlpha = 1
+  }
+
+  /// Petals fall in front of everything, and embers rise between them.
+  drawAir() {
+    const g = this.g, { width, height, unit } = this.camera, time = this.time, petal = picture('petal', 3)
+    for (let i = 0; i < 20; i++) {
+      const pace = 0.05 + placeNumber(i, 11) * 0.05, fall = (time * pace + placeNumber(i, 12)) % 1, size = (6 + placeNumber(i, 13) * 7) * unit
+      const x = ((placeNumber(i, 14) + time * 0.018 + Math.sin(time * 0.8 + i) * 0.03 - this.camera.y * 0.0002) % 1 + 1) % 1 * (width + 40) - 20
+      g.globalAlpha = 0.85 * Math.min(1, (1 - fall) * 4)
+      g.save()
+      g.translate(x, fall * (height + 30) - 15)
+      g.rotate(time * (0.6 + pace * 8) + i)
+      g.scale(1, 0.55 + 0.45 * Math.sin(time * 2.1 + i))
+      g.drawImage(petal, -size / 2, -size * 0.38, size, size * 0.75)
+      g.restore()
+    }
+    g.globalCompositeOperation = 'lighter'
+    const ember = tint('spark', '#ffb060', 3)
+    for (let i = 0; i < 14; i++) {
+      const rise = (time * (0.05 + placeNumber(i, 21) * 0.06) + placeNumber(i, 22)) % 1, edge = placeNumber(i, 23) * 0.3, size = (6 + placeNumber(i, 24) * 6) * unit
+      g.globalAlpha = Math.sin(rise * Math.PI) * (0.6 + 0.4 * Math.sin(time * 7 + i))
+      g.drawImage(ember, width * (i % 2 ? edge : 1 - edge) + Math.sin(time + i) * 12, height * (0.95 - rise * 0.75), size, size)
+    }
+    g.globalCompositeOperation = 'source-over'
   }
 
   /// A picture that lies flat on the ground: its height shrinks with the view.
@@ -1313,7 +1707,7 @@ class View {
   stand(name, x, y, size = 1, alpha = 1, lift = 0, flip = 1, density = this.density * 1.3) {
     const at = this.camera.see(x, y), [width, height, foot] = ART[name], scale = at.scale * size
     if (at.y - height * scale > this.camera.height || at.y < -60) return
-    this.g.globalAlpha = alpha
+    this.g.globalAlpha = alpha * this.camera.clear(y)
     const image = picture(name, density)
     if (flip < 0) {
       this.g.save()
@@ -1324,21 +1718,55 @@ class View {
     } else this.g.drawImage(image, at.x - width * scale / 2, at.y - height * scale * foot - lift * scale, width * scale, height * scale)
   }
 
+  /// The bridge in strips: short ones close by, so its edges run smoothly.
   drawPath() {
-    const camera = this.camera, first = Math.floor((camera.y - 140) / ROW)
-    for (let row = first + 24; row >= first; row--) {
-      const low = camera.see(0, row * ROW), high = camera.see(0, (row + 1) * ROW), scale = (low.scale + high.scale) / 2
-      this.g.globalAlpha = 1
-      this.g.drawImage(picture('path' + (row & 1), this.density), low.x - 170 * scale, high.y, 340 * scale, low.y - high.y + 0.7)
+    const camera = this.camera, image = picture('bridge', this.density), first = Math.floor((camera.y - 140) / 32) * 32
+    for (let block = first + 1472; block >= first; block -= 32) {
+      const far = block - camera.y, step = far < 260 ? 8 : far < 620 ? 16 : 32
+      this.g.globalAlpha = camera.clear(block)
+      for (let y = block + 32 - step; y >= block; y -= step) {
+        const low = camera.see(0, y), high = camera.see(0, y + step), scale = (low.scale + high.scale) / 2, place = ((y % 256) + 256) % 256
+        this.g.drawImage(image, 0, (256 - place - step) * this.density, image.width, step * this.density, low.x - 170 * scale, high.y, 340 * scale, low.y - high.y + 0.7)
+      }
     }
+  }
+
+  /// Posts, rails and paper lanterns along both sides.
+  addRailing(add) {
+    const camera = this.camera, gap = 72, first = Math.floor((camera.y - 140) / gap)
+    for (let i = first; i < first + 17; i++) for (const side of [-1, 1]) add(i * gap, () => {
+      const y = i * gap, from = camera.see(side * RAIL, y), to = camera.see(side * RAIL, y + gap), alpha = camera.clear(y)
+      for (const [up, wide] of [[17, 5], [34, 7]]) {
+        this.between(picture('rail', 2), { x: from.x, y: from.y - up * from.scale }, { x: to.x, y: to.y - up * to.scale }, wide * (from.scale + to.scale) / 2, alpha)
+      }
+      this.stand('post', side * RAIL, y)
+      if (i % 3 !== 0) return
+      const sway = Math.sin(this.time * 1.4 + i) * 2
+      this.stand('lantern', side * (RAIL - 1) + sway * 0.4, y, 0.92, 1, 58)
+      this.g.globalCompositeOperation = 'lighter'
+      this.flat(tint('glow', '#ff9d4d', 1), side * 128, y - 8, 150, 150, (0.3 + 0.05 * Math.sin(this.time * 5 + i * 2)) * alpha)
+      this.g.globalCompositeOperation = 'source-over'
+    })
   }
 
   drawFlat(swarm) {
     const time = this.time
-    for (const cord of swarm.cords) if (this.isNear(cord.y)) this.stand(cord.isCut ? 'cordcut' : 'cord', 0, cord.y)
+    for (const cord of swarm.cords) if (this.isNear(cord.y)) {
+      this.stand(cord.isCut ? 'cordcut' : 'cord', 0, cord.y)
+      if (cord.isCut || cord.y - swarm.y > 260) continue
+      // Roots that still hold glow, more so when the swarm would lose spirits to them.
+      const from = this.camera.see(-150, cord.y), to = this.camera.see(150, cord.y)
+      this.g.globalCompositeOperation = 'lighter'
+      this.between(tint('tether', LIME, 2), from, to, 22 * from.scale, (swarm.isLinked ? 0.25 : 0.55) + 0.2 * Math.sin(time * 9))
+      this.g.globalCompositeOperation = 'source-over'
+    }
     if (swarm.count > 0) {
+      if (swarm.form) {
+        const wide = (swarm.radius + 15) * 2.55, turn = { air: 2.4, fire: 0.5, earth: 0.22, lightning: Math.floor(time * 11) * 1.7 / Math.max(time, 0.1) }[swarm.form]
+        this.flat(picture('rim-' + swarm.form, 2), swarm.x, swarm.y, wide, wide, 0.72 + swarm.level * 0.09, time * turn)
+      }
       const size = (swarm.radius + 12) * 2.1, color = TINT[swarm.form || 'none']
-      this.flat(tint('aura-' + this.aura, color, 2), swarm.x, swarm.y, size, size, swarm.isLinked ? 1 : 0.55, time * (swarm.isLinked ? 1.6 : 0.3))
+      this.flat(tint('aura-' + this.aura, color, 2), swarm.x, swarm.y, size, size, swarm.isLinked ? 1 : 0.4, time * (swarm.isLinked ? 1.6 : 0.3))
     }
     if (swarm.y > swarm.arena - 1300) {
       for (const obelisk of swarm.obelisks) {
@@ -1353,7 +1781,7 @@ class View {
     for (const blast of swarm.blasts) {
       const size = blast.radius * 2.15, share = 1 - blast.left / blast.warn
       this.flat(picture('target', 2), blast.x, blast.y, size, size, 0.95, time)
-      this.flat(picture('fill', 2), blast.x, blast.y, size * share, size * share, 0.42)
+      this.flat(tint('fill', LIME, 2), blast.x, blast.y, size * share, size * share, 0.42)
     }
   }
 
@@ -1362,21 +1790,33 @@ class View {
   drawStanding(swarm) {
     const camera = this.camera, items = []
     const add = (y, draw) => { if (this.isNear(y)) items.push([y, draw]) }
-    const first = Math.floor((camera.y - 140) / 58)
-    for (let i = first; i < first + 27; i++) {
+    // Trees rise out of the mist beside the bridge.
+    const first = Math.floor((camera.y - 140) / 74)
+    for (let i = first; i < first + 21; i++) {
       for (const side of [-1, 1]) {
-        const pick = placeNumber(i, side + 2), out = placeNumber(i, side + 9), y = i * 58 + out * 30
-        const name = pick < 0.34 ? 'tree0' : pick < 0.62 ? 'tree1' : pick < 0.74 ? 'stone' : pick < 0.86 ? 'mushrooms' : 'fern'
-        const x = side * (name.startsWith('tree') ? 218 + out * 50 : 184 + out * 16)
-        add(y, () => this.stand(name, x, y, name.startsWith('tree') ? 1.15 + pick : 1, 1, 0, side))
+        const pick = placeNumber(i, side + 2), out = placeNumber(i, side + 9), y = i * 74 + out * 36
+        add(y, () => this.stand(pick < 0.45 ? 'cherry' : 'pine', side * (262 + out * 74), y, 1.05 + pick * 0.8, 1, -34, side))
       }
     }
+    this.addRailing(add)
     for (const gate of swarm.gates) {
-      for (const side of [-1, 1]) add(gate.y, () => this.stand('gate-' + (side < 0 ? gate.left : gate.right), side * 76, gate.y, 1, gate.taken === 0 ? 1 : gate.taken === side ? 0.25 : 0.5))
+      for (const side of [-1, 1]) add(gate.y, () => {
+        const form = side < 0 ? gate.left : gate.right, share = gate.taken === 0 ? 1 : 0.45 * clamp(1 - (swarm.y - gate.y) / 60, 0, 1)
+        if (share === 0) return
+        this.stand('gate-' + form, side * 78, gate.y, 0.88, share)
+        if (gate.taken === 0) this.gateLight(form, side * 78, gate.y, swarm.form === form && swarm.level < CONFIG.form.maxLevel)
+      })
     }
     for (const wall of swarm.walls) add(wall.y, () => {
-      this.stand(wall.hp > 0 ? 'wall' : 'wallbroken', 0, wall.y, 1, wall.hp > 0 ? 1 : 0.3)
-      if (wall.hp > 0 && wall.hp < wall.maxHp) this.bar(0, wall.y, 84, 120, wall.hp / wall.maxHp, LIME)
+      if (wall.hp <= 0) return this.stand('wallbroken', 0, wall.y, 1, 0.75)
+      const share = wall.hp / wall.maxHp, state = share > 0.66 ? 0 : share > 0.3 ? 1 : 2, glow = this.glowOf('wall' + wall.y)
+      const x = Math.sin(this.time * 90) * glow * 2.2
+      this.stand('wall' + state, x, wall.y)
+      this.strikeLight('wall' + state, x, wall.y, glow * 0.38)
+      // Fire eats its way along the planks. Other forms only leave a few embers in the cracks.
+      const flames = Math.round((1 - share) * (swarm.form === 'fire' ? 11 : 3)), beat = Math.floor(this.time * 10)
+      for (let i = 0; i < flames; i++) this.stand('flame', (placeNumber(i, 31) - 0.5) * 280, wall.y, 0.8 + placeNumber(i + beat, 32) * 0.5, 0.95, 6 + placeNumber(i, 33) * 30, (i + beat) % 2 ? 1 : -1)
+      if (wall.y - swarm.y < 210 && wall.y > swarm.y - 40) this.bar(0, wall.y, 100, 130, share, share > 0.3 ? '#ffd27a' : '#ff8a5c', 'fire')
     })
     for (const enemy of swarm.enemies) {
       const art = ART[enemy.kind]
@@ -1384,8 +1824,11 @@ class View {
         const phase = this.time * (enemy.kind === 'imp' ? 9 : 2.5) + enemy.id * 1.7
         const lift = enemy.kind === 'imp' ? Math.abs(Math.sin(phase)) * 7 : enemy.kind === 'hexer' ? 8 + Math.sin(phase) * 4 : enemy.warn > 0 ? 10 : 0
         this.flat(picture('shadow', 2), enemy.x, enemy.y, art[0], art[0], 0.8)
-        this.stand(enemy.kind, enemy.x, enemy.y, 1, 1, lift, enemy.x > swarm.x ? 1 : -1)
-        if (enemy.kind !== 'imp' && enemy.hp < enemy.maxHp) this.bar(enemy.x, enemy.y, art[1] * 0.95, art[0] * 0.6, enemy.hp / enemy.maxHp, LIME)
+        const flip = enemy.x > swarm.x ? 1 : -1, glow = this.glowOf(enemy.id), size = 1 + glow * 0.08
+        this.stand(enemy.kind, enemy.x, enemy.y, size, 1, lift, flip)
+        this.strikeLight(enemy.kind, enemy.x, enemy.y, glow * 0.42, size, lift, flip)
+        const isBlocking = enemy.kind === 'brute' && enemy.isAwake && enemy.y - swarm.y < 200
+        if (enemy.kind !== 'imp' && (isBlocking || enemy.hp < enemy.maxHp)) this.bar(enemy.x, enemy.y, art[1] * 0.95, art[0] * 0.7, enemy.hp / enemy.maxHp, LIME, enemy.kind === 'brute' ? 'earth' : '')
       })
     }
     if (swarm.y > swarm.arena - 1400) {
@@ -1394,11 +1837,12 @@ class View {
       })
       add(swarm.shrine.y, () => {
         const isWon = swarm.phase === 'won', left = swarm.obelisks.length - swarm.litObelisks
-        this.stand(isWon ? 'shrinebroken' : 'shrine', 0, swarm.shrine.y, 1.1)
+        this.stand(isWon ? 'shrinebroken' : 'shrine', Math.sin(this.time * 90) * this.glowOf('shrine') * 2, swarm.shrine.y, 1.1)
         if (!isWon && left > 0) this.stand('shield', 0, swarm.shrine.y, 1.1 + Math.sin(this.time * 2) * 0.012, 0.35 + left * 0.21)
         if (!isWon && left === 0) this.bar(0, swarm.shrine.y, 210, 150, swarm.shrine.hp / swarm.shrine.maxHp, LIME)
       })
     }
+    if (swarm.form === 'air' || swarm.form === 'fire') this.drawTrails(swarm, add)
     const name = `spirit-${this.skin}-${swarm.form || 'none'}`
     for (const spirit of swarm.spirits) add(spirit.y, () => {
       const lift = 4 + Math.sin(this.time * 5 + spirit.id * 2.1) * 3
@@ -1409,13 +1853,61 @@ class View {
     for (const item of items) item[1]()
   }
 
-  bar(x, y, up, width, share, color) {
+  /// White light over something that was just hit.
+  strikeLight(name, x, y, alpha, size = 1, lift = 0, flip = 1) {
+    if (alpha < 0.03) return
+    this.g.globalCompositeOperation = 'lighter'
+    this.stand('white-' + name, x, y, size, alpha, lift, flip)
+    this.g.globalCompositeOperation = 'source-over'
+  }
+
+  /// A pulsing ring and rising sparks. Two arrows mean that this gate makes the present form stronger.
+  gateLight(form, x, y, isStronger) {
+    const g = this.g, at = this.camera.see(x, y), beat = 0.5 + 0.5 * Math.sin(this.time * 3 + x), clear = this.camera.clear(y)
+    g.globalCompositeOperation = 'lighter'
+    const size = (70 + beat * 14) * at.scale
+    g.globalAlpha = (0.35 + beat * 0.3) * clear
+    g.drawImage(tint('circle', TINT[form], 2), at.x - size / 2, at.y - 41 * at.scale - size / 2, size, size)
+    for (let i = 0; i < 6; i++) {
+      const rise = (this.time * 0.7 + i / 6) % 1, wide = 13 * at.scale
+      g.globalAlpha = Math.sin(rise * Math.PI) * clear
+      g.drawImage(tint('spark', PALE[form], 3), at.x + (placeNumber(i, 41) - 0.5) * 84 * at.scale - wide / 2, at.y - rise * 100 * at.scale, wide, wide)
+    }
+    g.globalCompositeOperation = 'source-over'
+    if (!isStronger) return
+    g.globalAlpha = clear
+    g.strokeStyle = PALE[form]
+    g.lineCap = g.lineJoin = 'round'
+    g.lineWidth = 4 * at.scale
+    for (const up of [140, 151]) { const top = at.y - (up + beat * 5) * at.scale; g.beginPath(); g.moveTo(at.x - 12 * at.scale, top + 9 * at.scale); g.lineTo(at.x, top); g.lineTo(at.x + 12 * at.scale, top + 9 * at.scale); g.stroke() }
+  }
+
+  /// Air leaves streaks behind each spirit. Fire leaves tongues of flame that rise.
+  drawTrails(swarm, add) {
+    const isAir = swarm.form === 'air', image = tint('streak', TINT.air, 2)
+    swarm.spirits.forEach((spirit, i) => {
+      if (isAir) add(spirit.y + 0.1, () => {
+        const from = this.camera.see(spirit.x, spirit.y), long = 56 + 16 * Math.sin(this.time * 13 + i * 2)
+        const to = this.camera.see(spirit.x + (spirit.x - swarm.targetX) * 0.12, spirit.y - long)
+        from.y -= 11 * from.scale; to.y -= 6 * to.scale
+        this.between(image, from, to, 13 * from.scale, 0.75)
+      })
+      else if (i % 2 === 0) add(spirit.y + 0.1, () => this.stand('flame', spirit.x, spirit.y, 0.75 + 0.2 * Math.sin(this.time * 17 + i), 0.55, 20, (Math.floor(this.time * 9) + i) % 2 ? 1 : -1))
+    })
+  }
+
+  /// `weak` is the form that hurts it most. Its sign stands beside the bar.
+  bar(x, y, up, width, share, color, weak = '') {
     const at = this.camera.see(x, y), g = this.g, wide = width * at.scale, top = at.y - up * at.scale
-    g.globalAlpha = 1
-    g.fillStyle = '#0b1220d0'
-    g.fillRect(at.x - wide / 2 - 2, top - 2, wide + 4, 9)
+    g.globalAlpha = this.camera.clear(y)
+    g.fillStyle = '#0b0820e0'
+    g.beginPath(); g.roundRect(at.x - wide / 2 - 2, top - 2, wide + 4, 10, 5); g.fill()
     g.fillStyle = color
-    g.fillRect(at.x - wide / 2, top, wide * clamp(share, 0, 1), 5)
+    g.beginPath(); g.roundRect(at.x - wide / 2, top, Math.max(6, wide * clamp(share, 0, 1)), 6, 3); g.fill()
+    if (!weak) return
+    g.fillStyle = '#0b0820e0'
+    g.beginPath(); g.arc(at.x - wide / 2 - 9, top + 3, 11, 0, 7); g.fill()
+    g.drawImage(picture('emblem-' + weak, 2), at.x - wide / 2 - 18, top - 6, 18, 18)
   }
 
   between(image, from, to, wide, alpha) {
@@ -1432,19 +1924,65 @@ class View {
     const g = this.g, camera = this.camera
     g.globalCompositeOperation = 'lighter'
     this.linkGlow = clamp(this.linkGlow + (swarm.isLinked ? 8 : -6) * dt, 0, 1)
-    if (this.linkGlow > 0) {
-      const image = tint('thread', TINT[swarm.form || 'none'], 2), spirits = swarm.spirits
-      // Neighbours in the golden spiral are 5, 8 and 13 places apart.
-      for (let i = 0; i < spirits.length; i++) for (const step of [5, 8]) {
-        const other = spirits[i + step]
-        if (!other) continue
-        const from = camera.see(spirits[i].x, spirits[i].y), to = camera.see(other.x, other.y)
-        from.y -= 13 * from.scale; to.y -= 13 * to.scale
-        this.between(image, from, to, 7 * from.scale, this.linkGlow * (0.45 + 0.4 * Math.sin(this.time * 20 + i)))
+    const isReady = swarm.isHeld && swarm.spread < 0.4 && swarm.count >= CONFIG.link.least && swarm.energy > CONFIG.link.ignite
+    this.readyGlow = clamp((this.readyGlow ?? 0) + (isReady ? 5 : -6) * dt, 0, 1)
+    const glow = Math.max(this.linkGlow, this.readyGlow * 0.3)
+    if (glow > 0) {
+      // The outermost spirits hold a net of light: thin while the link is charged, bright while it cuts.
+      const form = swarm.form || 'none', core = tint('tether', '#ffffff', 2), rim = tint('rope', DEEP[form], 2), halo = tint('thread', TINT[form], 2)
+      const far = spirit => { const dx = spirit.x - swarm.x, dy = spirit.y - swarm.y; return { spirit, dx, dy, turn: Math.atan2(dy, dx) } }
+      const knots = swarm.spirits.slice(-14).map(far).sort((a, b) => a.turn - b.turn)
+      const places = knots.map(knot => { const at = camera.see(swarm.x + knot.dx * 1.16, swarm.y + knot.dy * 1.16); at.y -= 22 * at.scale; return at })
+      const join = (from, to, wide, alpha) => {
+        g.globalCompositeOperation = 'source-over'
+        this.between(rim, from, to, wide * from.scale, alpha)
+        g.globalCompositeOperation = 'lighter'
+        this.between(halo, from, to, wide * 2.2 * from.scale, alpha * 0.55)
+        this.between(core, from, to, wide * 1.1 * from.scale, alpha)
+      }
+      for (const step of [5, 1]) for (let i = 0; i < places.length; i++) {
+        join(places[i], places[(i + step) % places.length], step === 1 ? 6.5 : 4, glow * (0.8 + 0.2 * Math.sin(this.time * 16 + i * 1.3)))
+      }
+      for (const at of places) {
+        const size = 17 * at.scale
+        g.globalAlpha = glow
+        g.drawImage(tint('spark', PALE[form], 3), at.x - size / 2, at.y - size / 2, size, size)
+      }
+      // It reaches for whatever it burns.
+      let left = 9
+      if (this.linkGlow > 0) for (const enemy of swarm.enemies) {
+        if (left === 0 || !enemy.isAwake || !swarm.isWithin(enemy, swarm.radius + CONFIG.link.reach + CONFIG[enemy.kind].radius)) continue
+        const at = camera.see(enemy.x, enemy.y)
+        at.y -= 14 * at.scale
+        const near = places.reduce((best, one) => (one.x - at.x) ** 2 + (one.y - at.y) ** 2 < (best.x - at.x) ** 2 + (best.y - at.y) ** 2 ? one : best, places[0])
+        if (near) join(near, at, 7, this.linkGlow * (0.75 + 0.25 * Math.sin(this.time * 22 + left--)))
       }
     }
+    if (swarm.form === 'lightning' && swarm.count > 1) {
+      // Arcs jump between spirits, a few new ones several times a second.
+      const beat = Math.floor(this.time * 13)
+      for (let i = 0; i < 3 + swarm.level * 2; i++) {
+        const from = swarm.spirits[Math.floor(placeNumber(beat + i * 7, 51) * swarm.count)], to = swarm.spirits[Math.floor(placeNumber(beat + i * 7, 52) * swarm.count)]
+        if (from === to) continue
+        const a = camera.see(from.x, from.y), b = camera.see(to.x, to.y)
+        a.y -= 15 * a.scale; b.y -= 15 * b.scale
+        this.between(tint('arc' + (i + beat) % 2, '#d9c6ff', 2), a, b, 17 * a.scale, 0.9)
+      }
+    }
+    if (swarm.form === 'fire') for (let i = 0; i < 8 + swarm.level * 4; i++) {
+      const rise = (this.time * (0.8 + placeNumber(i, 61) * 0.6) + placeNumber(i, 62)) % 1, turn = i * 2.4, far = swarm.radius * Math.sqrt(placeNumber(i, 63))
+      const at = camera.see(swarm.x + Math.cos(turn) * far, swarm.y + Math.sin(turn) * far * 0.8), size = 14 * at.scale
+      g.globalAlpha = 1 - rise
+      g.drawImage(tint('spark', '#ffb060', 3), at.x + Math.sin(this.time * 4 + i) * 6 - size / 2, at.y - (14 + rise * 62) * at.scale, size, size)
+    }
     for (const soul of swarm.souls) if (this.isNear(soul.y)) {
-      const at = camera.see(soul.x, soul.y), size = 26 * at.scale
+      const at = camera.see(soul.x, soul.y), size = 30 * at.scale
+      if (soul.isCaught) {
+        // A bright tail while it flies back into the swarm.
+        const dx = soul.x - swarm.x, dy = soul.y - swarm.y, far = Math.max(1, Math.sqrt(dx * dx + dy * dy)), tail = camera.see(soul.x + dx / far * 46, soul.y + dy / far * 46)
+        tail.y -= 13 * tail.scale
+        this.between(tint('streak', '#fff3b8', 2), { x: at.x, y: at.y - 13 * at.scale }, tail, 15 * at.scale, 0.9)
+      }
       g.globalAlpha = Math.min(1, CONFIG.soul.life - soul.age)
       g.drawImage(tint('soul', '#fff3b8', 2), at.x - size / 2, at.y - size * (0.9 + 0.15 * Math.sin(this.time * 6 + soul.id)), size, size)
     }
@@ -1454,7 +1992,13 @@ class View {
       if (flash.kind === 'slash' || flash.kind === 'bolt') {
         const to = camera.see(flash.toX, flash.toY)
         at.y -= 12 * at.scale; to.y -= 14 * to.scale
-        this.between(tint(flash.kind === 'bolt' ? 'thread' : 'slash', flash.color, 2), at, to, (flash.kind === 'bolt' ? 9 : 5) * at.scale, 1 - share)
+        this.between(tint(flash.kind === 'bolt' ? 'arc' + (flash.toX > flash.x ? 0 : 1) : 'slash', flash.color, 2), at, to, (flash.wide ?? (flash.kind === 'bolt' ? 18 : 6)) * at.scale, 1 - share)
+      } else if (flash.kind === 'mote') {
+        const out = 1 - (1 - share) ** 2, to = camera.see(flash.x + (flash.toX - flash.x) * out, flash.y + (flash.toY - flash.y) * out), size = flash.size * (1.2 - share * 0.6) * to.scale
+        g.globalAlpha = 1 - share
+        g.drawImage(tint('spark', flash.color, 3), to.x - size / 2, to.y - (12 + Math.sin(share * Math.PI) * 20) * to.scale - size / 2, size, size)
+      } else if (flash.kind === 'flame') {
+        this.stand('flame', flash.x, flash.y, flash.size * (0.7 + share * 0.5), 1 - share, 8 + share * 16, flash.x > flash.toX ? 1 : -1)
       } else if (flash.kind === 'pop') {
         const size = flash.size * (0.5 + share) * at.scale
         g.globalAlpha = (1 - share) * 0.9
@@ -1466,20 +2010,25 @@ class View {
     }
     g.globalCompositeOperation = 'source-over'
     this.flashes = this.flashes.filter(flash => flash.age < flash.seconds)
+  }
+
+  /// Numbers pop up, rise and fade.
+  drawWords(dt) {
+    const g = this.g, camera = this.camera
     for (const word of this.words) {
       word.age += dt
-      const at = camera.see(word.x, word.y)
-      g.globalAlpha = clamp(2.4 - word.age * 2, 0, 1)
-      g.font = `700 ${word.size * at.scale}px ui-serif, "New York", Georgia, serif`
+      const at = camera.see(word.x, word.y), pop = 1 + 0.5 * Math.max(0, 1 - word.age * 8)
+      g.globalAlpha = clamp(2.6 - word.age * 3, 0, 1)
+      g.font = `700 ${word.size * at.scale * pop}px ui-serif, "New York", Georgia, serif`
       g.textAlign = 'center'
-      g.lineWidth = 5 * at.scale
+      g.lineWidth = word.size * 0.17 * at.scale
       g.strokeStyle = '#0b1220'
       g.lineJoin = 'round'
       g.strokeText(word.text, at.x, at.y - (30 + word.age * 50) * at.scale)
       g.fillStyle = word.color
       g.fillText(word.text, at.x, at.y - (30 + word.age * 50) * at.scale)
     }
-    this.words = this.words.filter(word => word.age < 1.2)
+    this.words = this.words.filter(word => word.age < 0.87)
   }
 }
 
@@ -1507,7 +2056,7 @@ const SOUNDS = {
 }
 
 class Sounds {
-  constructor() { this.isOn = true; this.buffers = {}; this.last = {} }
+  constructor() { this.isOn = true; this.buffers = {}; this.last = {}; this.voices = 0 }
   /// Browsers allow sound only after a touch.
   wake() {
     if (this.context) { if (this.context.state === 'suspended') this.context.resume(); return }
@@ -1537,15 +2086,24 @@ class Sounds {
     for (let i = 0; i < mix.length; i++) channel[i] = mix[i] / loudest * peak
     return buffer
   }
+  /// At most three new sounds in a frame, the most important ones first.
+  playSome(names) {
+    let left = 3
+    for (const name of names) if (left > 0 && this.play(name)) left--
+  }
+  /// Tells whether it was played. The same sound needs a short pause, and twelve voices are the most.
   play(name) {
-    if (!this.isOn || !this.context || this.context.state !== 'running') return
+    if (!this.isOn || !this.context || this.context.state !== 'running' || !this.buffers[name]) return false
     const now = this.context.currentTime
-    if (now - (this.last[name] ?? -1) < 0.055) return
+    if (now - (this.last[name] ?? -1) < (name === 'hit' ? 0.09 : 0.055) || this.voices >= 12) return false
     this.last[name] = now
     const source = this.context.createBufferSource()
     source.buffer = this.buffers[name]
     source.connect(this.context.destination)
+    this.voices++
+    source.onended = () => this.voices--
     source.start()
+    return true
   }
 }
 
@@ -1607,9 +2165,7 @@ const STRINGS = {
 "form.lightning.how": ["Jumps between foes, stronger link", "Düşmanlar arasında sıçrar, bağ güçlenir"],
 "link": ["Spirit Link", "Ruh Bağı"],
 "hint.start": ["Drag to steer. Holding gathers the swarm, letting go spreads it.", "Sürükleyerek yönlendir. Basılı tutunca sürü toplanır, bırakınca yayılır."],
-"hint.gate": ["Each gate gives a new form. The same form again makes it stronger.", "Her kapı yeni bir form verir. Aynı form tekrar gelince güçlenir."],
 "hint.cords": ["Hold! A gathered swarm links up and cuts the roots.", "Basılı tut! Toplanan sürü bağ kurar ve kökleri keser."],
-"hint.wall": ["Barricades stop the swarm. Fire burns them fastest.", "Barikatlar sürüyü durdurur. En hızlı ateş yakar."],
 "hint.brute": ["Leave the ring before the brute strikes.", "Dev vurmadan halkadan çık."],
 "hint.hexer": ["Hexers aim at the middle of the swarm. Move on!", "Büyücüler sürünün ortasına nişan alır. Yer değiştir!"],
 "hint.souls": ["Let go to spread out and catch more sparks.", "Bırak, yayıl ve daha çok kıvılcım yakala."],
@@ -1687,7 +2243,7 @@ const AD_RUNS = 2, AD_SECONDS = 180
 
 const fresh = () => ({
   essence: 0, gems: 0, bought: [], owned: [], skin: 'wisp', aura: 'mist', levels: { start: 0, harvest: 0, link: 0 },
-  best: {}, isSoundOn: true, hapticsOn: true, remind: false, wasAsked: false
+  best: {}, isSoundOn: true, hapticsOn: true, remind: false, wasAsked: false, hints: []
 })
 let save = fresh()
 try { save = { ...save, ...JSON.parse(localStorage.getItem('spirit-swarm') || '{}') } } catch { /* A private window plays without saving. */ }
@@ -1696,7 +2252,7 @@ function store() { try { localStorage.setItem('spirit-swarm', JSON.stringify(sav
 const $ = id => document.getElementById(id)
 const frame = $('frame'), view = new View($('game')), sounds = new Sounds()
 sounds.isOn = save.isSoundOn
-let screen = 'menu', back = 'menu', swarm, stage = 1, result = null, hint = '', tab = 'skins', note = ''
+let screen = 'menu', back = 'menu', swarm, stage = 1, result = null, hintUntil = 0, tab = 'skins', note = ''
 let runsSinceAd = 0, lastAd = performance.now(), afterAsk = null, pilot = new Pilot(1)
 
 const unlocked = () => 1 + Math.max(0, ...Object.keys(save.best).map(Number))
@@ -1711,7 +2267,8 @@ function newSwarm(number) {
   view.skin = save.skin
   view.aura = save.aura
   view.reset()
-  hint = ''
+  $('hint').classList.remove('seen')
+  hintUntil = 0
 }
 function begin(number) {
   stage = number
@@ -1752,19 +2309,34 @@ function pretendAd(seconds, canLeave, done) {
   $('ad-close').onclick = () => { clearInterval(timer); box.hidden = true; runsSinceAd = 0; lastAd = performance.now(); done(left <= 0) }
 }
 
-const HINT_KEYS = 2
+/// A sign shows how to move the finger. Each one appears once and fades quickly.
+const HAND = '<path d="M27 58V31a4 4 0 0 1 8 0v14l11 2.5a6 6 0 0 1 4.600 6.500l-1.800 12a6 6 0 0 1-6 5H31a7 7 0 0 1-5.500-2.700L16 57a3.800 3.800 0 0 1 5.700-5z" fill="#f4efd9" stroke="#0b0820" stroke-width="2.500"/>'
+const SIGNS = {
+  drag: `<path class="ink" d="M8 20h48M15 12l-8 8 8 8M49 12l8 8-8 8"/><g class="sway">${HAND}</g>`,
+  hold: `<circle class="ink ring in" cx="31" cy="30" r="22"/><circle class="ink" cx="31" cy="30" r="9"/>${HAND}`,
+  release: `<circle class="ink ring out" cx="31" cy="30" r="22"/><g class="rise">${HAND}</g>`,
+  circle: `<ellipse class="ink dash" cx="32" cy="50" rx="27" ry="12"/><path class="ink sway" d="M32 8v24M23 24l9 10 9-10"/>`,
+  up: '<path class="ink rise" d="M32 58V12M16 28l16-17 16 17"/>'
+}
+const HINTS = { start: 'drag', cords: 'hold', souls: 'release', brute: 'drag', hexer: 'drag', obelisk: 'circle', shrine: 'up' }
 function findHint() {
-  if (swarm.stage.number > HINT_KEYS) return ''
-  if (swarm.phase === 'ritual') return swarm.litObelisks === 3 ? 'hint.shrine' : 'hint.obelisk'
+  if (swarm.phase === 'ritual') return swarm.litObelisks === 3 ? 'shrine' : 'obelisk'
   const ahead = (list, far) => list.some(one => one.y > swarm.y && one.y - swarm.y < far)
-  if (swarm.stage.number === 1 && swarm.y < 240) return 'hint.start'
-  if (ahead(swarm.cords.filter(cord => !cord.isCut), 230)) return 'hint.cords'
-  if (ahead(swarm.gates, 230)) return 'hint.gate'
-  if (ahead(swarm.walls.filter(wall => wall.hp > 0), 200)) return 'hint.wall'
-  if (ahead(swarm.enemies.filter(e => e.kind === 'brute'), 190)) return 'hint.brute'
-  if (ahead(swarm.enemies.filter(e => e.kind === 'hexer'), 300)) return 'hint.hexer'
-  if (swarm.souls.length > 4 && swarm.isHeld) return 'hint.souls'
+  if (swarm.y < 240) return 'start'
+  if (ahead(swarm.cords.filter(cord => !cord.isCut), 230)) return 'cords'
+  if (swarm.blasts.length) return swarm.enemies.some(e => e.id === swarm.blasts[0].by && e.kind === 'brute') ? 'brute' : 'hexer'
+  if (swarm.souls.length > 4 && swarm.isHeld) return 'souls'
   return ''
+}
+function showHint() {
+  const now = findHint()
+  if (!now || save.hints.includes(now) || performance.now() < hintUntil) return
+  save.hints.push(now)
+  store()
+  hintUntil = performance.now() + 2600
+  const box = $('hint')
+  box.innerHTML = `<svg viewBox="0 0 64 74" role="img" aria-label="${text('hint.' + now)}">${SIGNS[HINTS[now]]}</svg>`
+  box.classList.remove('seen'); void box.offsetWidth; box.classList.add('seen')
 }
 
 // MARK: Screens
@@ -1957,9 +2529,16 @@ function fit() {
 }
 addEventListener('resize', fit)
 
+/// The loudest moments of a frame. `Sounds` plays only the first few of them.
+const LOUD = ['won', 'open', 'lost', 'wall', 'obelisk', 'shift', 'blast', 'cut', 'link', 'warn', 'tear', 'kill', 'born', 'soul', 'fade', 'hit']
+const heard = new Set()
 function hum() {
-  for (const { kind } of swarm.events) if (SOUNDS[kind]) sounds.play(kind)
+  for (const { kind } of swarm.events) heard.add(kind)
   if (save.hapticsOn && navigator.vibrate && swarm.events.some(e => e.kind === 'blast' || e.kind === 'shift' || e.kind === 'obelisk')) navigator.vibrate(18)
+}
+function playHeard() {
+  if (heard.size) sounds.playSome(LOUD.filter(kind => heard.has(kind)))
+  heard.clear()
 }
 function updateHud() {
   const set = (id, value) => { if ($(id).textContent !== String(value)) $(id).textContent = value }
@@ -1969,8 +2548,7 @@ function updateHud() {
   $('way').style.width = `${Math.min(1, swarm.y / swarm.arena) * 100}%`
   $('energy').style.width = `${swarm.energy * 100}%`
   $('link').classList.toggle('lit', swarm.isLinked)
-  const now = findHint()
-  if (now !== hint) { hint = now; $('hint').textContent = now ? text(now) : ''; $('hint').classList.toggle('seen', !!now) }
+  if (!screen) showHint()
 }
 function tick() {
   if (screen === 'menu') {
@@ -1998,13 +2576,15 @@ function loop(now) {
   let steps = 0
   while (spare >= CONFIG.step) {
     spare -= CONFIG.step
-    if (steps++ < 6 && wait <= 0) tick()
+    if (steps++ < 6 && wait <= 0 && !(view.stop > 0)) tick()
   }
   if (wait > 0 && !screen) {
     wait -= dt
     if (wait <= 0) swarm.phase === 'won' ? finish(true) : swarm.wasRevived ? finish(false) : show('revive')
   }
-  view.draw(swarm, screen && screen !== 'menu' && screen !== 'result' ? 0 : dt)
+  view.stop = Math.max(0, (view.stop ?? 0) - dt)
+  playHeard()
+  view.draw(swarm, view.stop > 0 ? dt * 0.2 : screen && screen !== 'menu' && screen !== 'result' ? 0 : dt)
   updateHud()
   requestAnimationFrame(loop)
 }

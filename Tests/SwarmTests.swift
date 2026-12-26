@@ -179,8 +179,45 @@ final class SwarmTests: XCTestCase {
         for stage in Stage.all { XCTAssertEqual(stage.ritual.count, GameConfig.Ritual.spots.count) }
     }
 
-    func testHintsHelpInTheFirstStagesOnly() {
-        XCTAssertEqual(Hint.find(Swarm(number: 1)), .start)
-        XCTAssertNil(Hint.find(Swarm(number: 3)))
+    @MainActor
+    func testEachHintShowsOnceAndFadesQuickly() {
+        var swarm = Swarm(number: 1)
+        let hud = HUD()
+        var saved: Set<Hint> = []
+        hud.onSign = { saved = $0 }
+        hud.show(swarm)
+        XCTAssertEqual(hud.sign, .start)
+        XCTAssertEqual(saved, [.start])
+        for _ in 0..<130 {
+            swarm.advance(dx: 0, dy: 0, isHeld: false)
+            hud.show(swarm)
+        }
+        XCTAssertNil(hud.sign, "Gone after two seconds")
+        hud.show(Swarm(number: 1))
+        XCTAssertNil(hud.sign, "The next run does not show it again")
+    }
+
+    func testHitsAreAddedUpToOneNumber() {
+        var swarm = Swarm(number: 1), watch = HitWatch()
+        XCTAssertTrue(watch.look(at: swarm, dt: 1.0 / 60).isEmpty)
+        swarm.walls[0].hp -= 4
+        let numbers = watch.look(at: swarm, dt: 1.0 / 60)
+        XCTAssertEqual(numbers.map(\.amount), [4])
+        XCTAssertGreaterThan(watch.glow(HitWatch.wall(0)), 0.5)
+        swarm.walls[0].hp -= 3
+        XCTAssertTrue(watch.look(at: swarm, dt: 1.0 / 60).isEmpty, "The next number waits a moment")
+        XCTAssertEqual(watch.look(at: swarm, dt: 0.4).map(\.amount), [3])
+    }
+
+    func testAHeavyHitHoldsTheGameOnlyForABlink() {
+        var effects = Effects()
+        effects.note([.wall(y: 0)], form: .fire)
+        XCTAssertGreaterThan(effects.pause, 0)
+        effects.wait(0.1)
+        XCTAssertEqual(effects.pause, 0)
+        effects.note([.wall(y: 0)], form: .fire)
+        XCTAssertEqual(effects.pause, 0, "Not twice in a row")
+        for _ in 0..<200 { effects.note([.blast(x: 0, y: 0, radius: 50)], form: nil) }
+        XCTAssertLessThanOrEqual(effects.flashes.count, 130)
     }
 }

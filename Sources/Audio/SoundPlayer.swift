@@ -11,6 +11,10 @@ final class SoundPlayer {
     private var buffers: [Sound: AVAudioPCMBuffer] = [:]
     private var last: [Sound: TimeInterval] = [:]
     private var nextVoice = 0
+    /// What happened since the last picture.
+    private var heard: Set<Sound> = []
+    /// New sounds in one frame.
+    private let most = 3
     private var lastStart = -Double.infinity
     private var isAwake = true
     /// The same sound needs a short pause, so a hundred hits do not become noise.
@@ -27,14 +31,32 @@ final class SoundPlayer {
         }
     }
 
-    func play(_ sound: Sound) {
+    /// Keeps a sound of the run until the next picture. However often it is told, it counts once.
+    func hear(_ sound: Sound) { heard.insert(sound) }
+
+    /// Plays the most important of the kept sounds. Call it once per frame.
+    func playHeard() {
+        guard !heard.isEmpty else { return }
+        var left = most
+        for sound in Sound.byWeight where left > 0 && heard.contains(sound) {
+            if play(sound) { left -= 1 }
+        }
+        heard.removeAll(keepingCapacity: true)
+    }
+
+    /// Tells whether it was played.
+    @discardableResult
+    func play(_ sound: Sound) -> Bool {
         let now = ProcessInfo.processInfo.systemUptime
-        guard isOn, now - (last[sound] ?? -1) >= pause, let buffer = buffers[sound], startIfNeeded() else { return }
+        guard isOn, now - (last[sound] ?? -1) >= (sound == .hit ? 0.09 : pause), let buffer = buffers[sound], startIfNeeded() else {
+            return false
+        }
         last[sound] = now
         let voice = voices[nextVoice]
         nextVoice = (nextVoice + 1) % voices.count
         voice.scheduleBuffer(buffer, at: nil, options: .interrupts)
         voice.play()
+        return true
     }
 
     /// Silent while the app is not in front or an ad covers the game.

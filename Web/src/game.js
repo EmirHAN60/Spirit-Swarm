@@ -18,7 +18,7 @@ const AD_RUNS = 2, AD_SECONDS = 180
 
 const fresh = () => ({
   essence: 0, gems: 0, bought: [], owned: [], skin: 'wisp', aura: 'mist', levels: { start: 0, harvest: 0, link: 0 },
-  best: {}, isSoundOn: true, hapticsOn: true, remind: false, wasAsked: false
+  best: {}, isSoundOn: true, hapticsOn: true, remind: false, wasAsked: false, hints: []
 })
 let save = fresh()
 try { save = { ...save, ...JSON.parse(localStorage.getItem('spirit-swarm') || '{}') } } catch { /* A private window plays without saving. */ }
@@ -27,7 +27,7 @@ function store() { try { localStorage.setItem('spirit-swarm', JSON.stringify(sav
 const $ = id => document.getElementById(id)
 const frame = $('frame'), view = new View($('game')), sounds = new Sounds()
 sounds.isOn = save.isSoundOn
-let screen = 'menu', back = 'menu', swarm, stage = 1, result = null, hint = '', tab = 'skins', note = ''
+let screen = 'menu', back = 'menu', swarm, stage = 1, result = null, hintUntil = 0, tab = 'skins', note = ''
 let runsSinceAd = 0, lastAd = performance.now(), afterAsk = null, pilot = new Pilot(1)
 
 const unlocked = () => 1 + Math.max(0, ...Object.keys(save.best).map(Number))
@@ -42,7 +42,8 @@ function newSwarm(number) {
   view.skin = save.skin
   view.aura = save.aura
   view.reset()
-  hint = ''
+  $('hint').classList.remove('seen')
+  hintUntil = 0
 }
 function begin(number) {
   stage = number
@@ -83,19 +84,34 @@ function pretendAd(seconds, canLeave, done) {
   $('ad-close').onclick = () => { clearInterval(timer); box.hidden = true; runsSinceAd = 0; lastAd = performance.now(); done(left <= 0) }
 }
 
-const HINT_KEYS = 2
+/// A sign shows how to move the finger. Each one appears once and fades quickly.
+const HAND = '<path d="M27 58V31a4 4 0 0 1 8 0v14l11 2.5a6 6 0 0 1 4.600 6.500l-1.800 12a6 6 0 0 1-6 5H31a7 7 0 0 1-5.500-2.700L16 57a3.800 3.800 0 0 1 5.700-5z" fill="#f4efd9" stroke="#0b0820" stroke-width="2.500"/>'
+const SIGNS = {
+  drag: `<path class="ink" d="M8 20h48M15 12l-8 8 8 8M49 12l8 8-8 8"/><g class="sway">${HAND}</g>`,
+  hold: `<circle class="ink ring in" cx="31" cy="30" r="22"/><circle class="ink" cx="31" cy="30" r="9"/>${HAND}`,
+  release: `<circle class="ink ring out" cx="31" cy="30" r="22"/><g class="rise">${HAND}</g>`,
+  circle: `<ellipse class="ink dash" cx="32" cy="50" rx="27" ry="12"/><path class="ink sway" d="M32 8v24M23 24l9 10 9-10"/>`,
+  up: '<path class="ink rise" d="M32 58V12M16 28l16-17 16 17"/>'
+}
+const HINTS = { start: 'drag', cords: 'hold', souls: 'release', brute: 'drag', hexer: 'drag', obelisk: 'circle', shrine: 'up' }
 function findHint() {
-  if (swarm.stage.number > HINT_KEYS) return ''
-  if (swarm.phase === 'ritual') return swarm.litObelisks === 3 ? 'hint.shrine' : 'hint.obelisk'
+  if (swarm.phase === 'ritual') return swarm.litObelisks === 3 ? 'shrine' : 'obelisk'
   const ahead = (list, far) => list.some(one => one.y > swarm.y && one.y - swarm.y < far)
-  if (swarm.stage.number === 1 && swarm.y < 240) return 'hint.start'
-  if (ahead(swarm.cords.filter(cord => !cord.isCut), 230)) return 'hint.cords'
-  if (ahead(swarm.gates, 230)) return 'hint.gate'
-  if (ahead(swarm.walls.filter(wall => wall.hp > 0), 200)) return 'hint.wall'
-  if (ahead(swarm.enemies.filter(e => e.kind === 'brute'), 190)) return 'hint.brute'
-  if (ahead(swarm.enemies.filter(e => e.kind === 'hexer'), 300)) return 'hint.hexer'
-  if (swarm.souls.length > 4 && swarm.isHeld) return 'hint.souls'
+  if (swarm.y < 240) return 'start'
+  if (ahead(swarm.cords.filter(cord => !cord.isCut), 230)) return 'cords'
+  if (swarm.blasts.length) return swarm.enemies.some(e => e.id === swarm.blasts[0].by && e.kind === 'brute') ? 'brute' : 'hexer'
+  if (swarm.souls.length > 4 && swarm.isHeld) return 'souls'
   return ''
+}
+function showHint() {
+  const now = findHint()
+  if (!now || save.hints.includes(now) || performance.now() < hintUntil) return
+  save.hints.push(now)
+  store()
+  hintUntil = performance.now() + 2600
+  const box = $('hint')
+  box.innerHTML = `<svg viewBox="0 0 64 74" role="img" aria-label="${text('hint.' + now)}">${SIGNS[HINTS[now]]}</svg>`
+  box.classList.remove('seen'); void box.offsetWidth; box.classList.add('seen')
 }
 
 // MARK: Screens
@@ -288,9 +304,16 @@ function fit() {
 }
 addEventListener('resize', fit)
 
+/// The loudest moments of a frame. `Sounds` plays only the first few of them.
+const LOUD = ['won', 'open', 'lost', 'wall', 'obelisk', 'shift', 'blast', 'cut', 'link', 'warn', 'tear', 'kill', 'born', 'soul', 'fade', 'hit']
+const heard = new Set()
 function hum() {
-  for (const { kind } of swarm.events) if (SOUNDS[kind]) sounds.play(kind)
+  for (const { kind } of swarm.events) heard.add(kind)
   if (save.hapticsOn && navigator.vibrate && swarm.events.some(e => e.kind === 'blast' || e.kind === 'shift' || e.kind === 'obelisk')) navigator.vibrate(18)
+}
+function playHeard() {
+  if (heard.size) sounds.playSome(LOUD.filter(kind => heard.has(kind)))
+  heard.clear()
 }
 function updateHud() {
   const set = (id, value) => { if ($(id).textContent !== String(value)) $(id).textContent = value }
@@ -300,8 +323,7 @@ function updateHud() {
   $('way').style.width = `${Math.min(1, swarm.y / swarm.arena) * 100}%`
   $('energy').style.width = `${swarm.energy * 100}%`
   $('link').classList.toggle('lit', swarm.isLinked)
-  const now = findHint()
-  if (now !== hint) { hint = now; $('hint').textContent = now ? text(now) : ''; $('hint').classList.toggle('seen', !!now) }
+  if (!screen) showHint()
 }
 function tick() {
   if (screen === 'menu') {
@@ -329,13 +351,15 @@ function loop(now) {
   let steps = 0
   while (spare >= CONFIG.step) {
     spare -= CONFIG.step
-    if (steps++ < 6 && wait <= 0) tick()
+    if (steps++ < 6 && wait <= 0 && !(view.stop > 0)) tick()
   }
   if (wait > 0 && !screen) {
     wait -= dt
     if (wait <= 0) swarm.phase === 'won' ? finish(true) : swarm.wasRevived ? finish(false) : show('revive')
   }
-  view.draw(swarm, screen && screen !== 'menu' && screen !== 'result' ? 0 : dt)
+  view.stop = Math.max(0, (view.stop ?? 0) - dt)
+  playHeard()
+  view.draw(swarm, view.stop > 0 ? dt * 0.2 : screen && screen !== 'menu' && screen !== 'result' ? 0 : dt)
   updateHud()
   requestAnimationFrame(loop)
 }

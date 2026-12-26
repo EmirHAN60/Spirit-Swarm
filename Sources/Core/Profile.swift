@@ -133,7 +133,7 @@ struct Profile: Codable, Equatable {
 
 /// Keeps the profile and the switches on this device.
 struct ProfileStore {
-    private static let key = "profile", soundKey = "sound.isOff", hapticsKey = "haptics.isOff"
+    private static let key = "profile", soundKey = "sound.isOff", hapticsKey = "haptics.isOff", hintsKey = "hints.seen"
     var defaults = UserDefaults.standard
 
     /// Data that cannot be read counts as a new player.
@@ -150,6 +150,12 @@ struct ProfileStore {
     var isSoundOn: Bool {
         get { !defaults.bool(forKey: Self.soundKey) }
         nonmutating set { defaults.set(!newValue, forKey: Self.soundKey) }
+    }
+
+    /// Every hint shows only once.
+    var seenHints: Set<Hint> {
+        get { Set((defaults.stringArray(forKey: Self.hintsKey) ?? []).compactMap(Hint.init)) }
+        nonmutating set { defaults.set(newValue.map(\.rawValue).sorted(), forKey: Self.hintsKey) }
     }
 
     var areHapticsOn: Bool {
