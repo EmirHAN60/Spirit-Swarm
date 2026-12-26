@@ -76,13 +76,11 @@ final class RingPool {
     }
 }
 
-/// Numbers that pop up, rise and fade. The labels are used again, and the oldest one makes room when all are busy.
+/// Numbers that pop up, rise and fade. The sprites are used again, and the oldest one makes room when all are busy.
 @MainActor
 final class WordPool {
     private struct Word {
-        /// The dark outline. The colored number lies on top of it, so a small one stays readable.
-        let label: SKLabelNode
-        let face: SKLabelNode
+        let sprite: SKSpriteNode
         var x = 0.0, y = 0.0
         var age = Double.infinity
     }
@@ -92,40 +90,55 @@ final class WordPool {
 
     init(parent: SKNode, level: CGFloat) {
         words = (0..<12).map { index in
-            let label = SKLabelNode()
-            label.isHidden = true
-            label.zPosition = level + CGFloat(index) * 0.1
-            let face = SKLabelNode()
-            face.zPosition = 0.05
-            label.addChild(face)
-            parent.addChild(label)
-            return Word(label: label, face: face)
+            let sprite = SKSpriteNode()
+            sprite.isHidden = true
+            sprite.zPosition = level + CGFloat(index) * 0.1
+            // About where the feet of the digits are.
+            sprite.anchorPoint = CGPoint(x: 0.5, y: 0.3)
+            parent.addChild(sprite)
+            return Word(sprite: sprite)
         }
     }
 
     func say(_ text: String, x: Double, y: Double, color: UIColor, size: CGFloat) {
         guard let index = words.indices.max(by: { words[$0].age < words[$1].age }) else { return }
-        let base = UIFont.systemFont(ofSize: size, weight: .heavy)
-        let font = base.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) } ?? base
-        // A negative width draws the outline and the inside.
-        words[index].label.attributedText = NSAttributedString(string: text, attributes: [
-            .font: font, .foregroundColor: Theme.night, .strokeColor: Theme.night, .strokeWidth: -18
-        ])
-        words[index].face.attributedText = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
+        let image = Self.picture(text, color: color, size: size), sprite = words[index].sprite
+        sprite.setScale(1)
+        sprite.texture = SKTexture(image: image)
+        sprite.size = image.size
         words[index].x = x
         words[index].y = y
         words[index].age = 0
     }
 
+    /// The color lies on top of the dark outline, so small numbers stay readable. A label node would draw the outline over it.
+    static func picture(_ text: String, color: UIColor, size: CGFloat) -> UIImage {
+        let base = UIFont.systemFont(ofSize: size, weight: .bold)
+        let font = base.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: size) } ?? base
+        let line = NSAttributedString(string: text, attributes: [
+            .font: font, .foregroundColor: Theme.night, .strokeColor: Theme.night, .strokeWidth: -18
+        ])
+        let face = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
+        let edge = (size * 0.12).rounded(.up), full = face.size()
+        let format = UIGraphicsImageRendererFormat()
+        // Numbers grow up to 1.5 times while they pop.
+        format.scale = 3
+        let whole = CGSize(width: full.width.rounded(.up) + edge * 2, height: full.height.rounded(.up) + edge * 2)
+        return UIGraphicsImageRenderer(size: whole, format: format).image { _ in
+            line.draw(at: CGPoint(x: edge, y: edge))
+            face.draw(at: CGPoint(x: edge, y: edge))
+        }
+    }
+
     func move(_ dt: Double, camera: PathCamera) {
         for index in words.indices {
             let word = words[index]
-            word.label.isHidden = word.age >= Self.life
+            word.sprite.isHidden = word.age >= Self.life
             guard word.age < Self.life else { continue }
             let seen = camera.see(word.x, word.y), pop = 1 + 0.5 * max(0, 1 - word.age * 8)
-            word.label.position = CGPoint(x: seen.point.x, y: seen.point.y + CGFloat(30 + word.age * 50) * seen.scale)
-            word.label.setScale(seen.scale * CGFloat(pop))
-            word.label.alpha = CGFloat(min(1, max(0, 2.6 - word.age * 3)))
+            word.sprite.position = CGPoint(x: seen.point.x, y: seen.point.y + CGFloat(30 + word.age * 50) * seen.scale)
+            word.sprite.setScale(seen.scale * CGFloat(pop))
+            word.sprite.alpha = CGFloat(min(1, max(0, 2.6 - word.age * 3)))
             words[index].age += dt
         }
     }
@@ -133,7 +146,7 @@ final class WordPool {
     func clear() {
         for index in words.indices {
             words[index].age = .infinity
-            words[index].label.isHidden = true
+            words[index].sprite.isHidden = true
         }
     }
 }
