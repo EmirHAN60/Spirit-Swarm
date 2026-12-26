@@ -110,7 +110,7 @@ private struct ReviveMenu: View {
     var body: some View {
         Sheet {
             SheetTitle("revive.title")
-            Text(L10n.text("revive.how")).multilineTextAlignment(.center)
+            Text(L10n.text(model.scene.swarm.count > 0 ? "revive.late" : "revive.how")).multilineTextAlignment(.center)
             Button(L10n.text("revive.yes")) { model.watchToRevive() }.buttonStyle(StoneButton(look: .main))
             Button(L10n.text("revive.no")) { model.answerRevive(false) }.buttonStyle(StoneButton())
         }
@@ -123,11 +123,12 @@ private struct ResultMenu: View {
     var body: some View {
         if let result = model.result {
             Sheet {
-                SheetTitle(result.isWon ? "won" : "lost")
+                SheetTitle(result.isWon ? "won" : result.isLate ? "late" : "lost")
                 if result.isWon { StarRow(count: result.stars) }
-                row("spirits.left", result.spirits)
-                row("spirits.most", result.peak)
-                row("harvested", result.harvested)
+                if let seal = result.seal { row("seal.broken", (Double(seal) / 100).formatted(.percent.precision(.fractionLength(0)))) }
+                row("spirits.left", "\(result.spirits)")
+                row("spirits.most", "\(result.peak)")
+                row("harvested", "\(result.harvested)")
                 Text(L10n.text("essence.earned", result.essence * (result.isDoubled ? 2 : 1)))
                     .font(.forest(25, .bold)).foregroundStyle(Color(uiColor: Theme.essence))
                 if result.isDoubled {
@@ -146,11 +147,11 @@ private struct ResultMenu: View {
         }
     }
 
-    private func row(_ key: String, _ value: Int) -> some View {
+    private func row(_ key: String, _ value: String) -> some View {
         HStack {
             Text(L10n.text(key)).foregroundStyle(Color.softText)
             Spacer()
-            Text("\(value)").monospacedDigit()
+            Text(value).monospacedDigit()
         }
         .accessibilityElement(children: .combine)
     }

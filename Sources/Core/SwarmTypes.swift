@@ -67,22 +67,21 @@ struct Cord {
     var isCut = false
 }
 
-struct Obelisk {
-    let x, y: Double
-    let form: Form
-    var charge = 0.0
-    var isLit = false
-}
-
+/// The corrupted shrine. `hp` is what is left of the seal in front of it.
 struct Shrine {
     let x, y: Double
     var hp: Double
     let maxHP: Double
 }
 
+/// What a spirit struck.
+enum Target: Equatable {
+    case foe(EnemyKind), wall, seal
+}
+
 /// What happened during one step, for pictures, sounds and vibrations.
 enum SwarmEvent {
-    case hit(x: Double, y: Double, fromX: Double, fromY: Double)
+    case hit(Target, x: Double, y: Double, fromX: Double, fromY: Double)
     case bolt(x: Double, y: Double, fromX: Double, fromY: Double)
     case kill(EnemyKind, x: Double, y: Double)
     case fade(x: Double, y: Double)
@@ -97,8 +96,10 @@ enum SwarmEvent {
     case soul
     case born(x: Double, y: Double)
     case ritual
-    case obelisk(Form, x: Double, y: Double)
-    case open(x: Double, y: Double)
+    /// A third of the seal broke.
+    case crack(y: Double)
+    /// The time ran out before the seal broke.
+    case late
     case won(x: Double, y: Double)
     case lost
 }

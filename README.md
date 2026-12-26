@@ -25,9 +25,9 @@ One finger does everything. **Dragging** steers. **Holding** gathers the swarm, 
 | Lightning | Strikes jump to other foes, a stronger link |
 | Soul Harvest | Fallen foes leave sparks. The swarm absorbs them in the middle of the fight and grows. A spread swarm reaches further. |
 | Spirit Link | A gathered swarm of 10 or more ties itself together while there is something to cut: it cuts roots and hurts every foe it touches. The link runs out and comes back faster while the swarm is spread. |
-| Ritual Assault | At the end, stand in the circles to light three obelisks. The matching form is twice as fast. Then the shield falls and the swarm can strike the shrine. |
+| Ritual Assault | The swarm charges the seal in front of the shrine by itself. One large bar shows the seal, one clock counts down 24 seconds. Every spirit strikes, fire strikes the seal 1.3 times as hard, and the Spirit Link tears at it. The player steers out of the shrine's rings. The seal cracks at each third, which clears the small foes around it and stops the shrine for a moment. It breaks and the shrine is free, or the time runs out and the run is lost. There is no third way. |
 
-A sign beside a strength bar shows the form that hurts it most. Barricades crack and burn as they lose strength. Two arrows over a gate mean that it raises the present form. Hints are signs without words. Each one shows once, for two seconds.
+A sign beside a strength bar shows the form that hurts it most. Barricades crack and burn as they lose strength. Once nothing is left on the path, the swarm runs to the shrine. Two arrows over a gate mean that it raises the present form. Hints are signs without words. Each one shows once, for two seconds.
 
 There are five stages. After them the path starts again with more corruption, without an end.
 
@@ -45,7 +45,7 @@ There are five stages. After them the path starts again with more corruption, wi
 
 **Pooling:** sprites and pop-up numbers come from pools that are used again in every frame. Pictures share one atlas, apart from the bridge, the mountains and the moon. The limits are 120 spirits, 130 short effects, 12 numbers and 12 sound voices, with at most 3 new sounds per frame.
 
-**Feedback never changes the rules.** `Effects`, `HitWatch` and `WorldNode` only look at the swarm. A heavy hit holds the game for up to 0.1 seconds between two steps of the rules, so the recorded runs stay the same.
+**Feedback never changes the rules.** `Effects`, `HitWatch` and `WorldNode` only look at the swarm. A heavy hit holds the game for up to 0.13 seconds between two steps of the rules, so the recorded runs stay the same.
 
 | File in `Sources/Rendering` | Draws |
 | --- | --- |

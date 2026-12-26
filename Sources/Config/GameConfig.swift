@@ -15,8 +15,9 @@ enum GameConfig {
         static let cap = 120
         static let walk = 100.0
         static let busyWalk = 0.55
+        /// While no foe is awake.
+        static let briskWalk = 1.25
         static let steer = 620.0
-        static let arenaSteer = 420.0
         static let follow = 11.0
         static let gathered = 7.6
         static let spread = 13.5
@@ -93,24 +94,29 @@ enum GameConfig {
         static let bite = 5
     }
 
-    /// The shrine at the end.
+    /// The last charge: one seal in front of the shrine, against the clock.
     enum Ritual {
-        static let depth = 330.0
-        static let shrineY = 430.0
-        static let shrineRadius = 62.0
+        static let shrineY = 300.0
+        static let sealY = 200.0
+        /// How fast the swarm runs there.
+        static let charge = 190.0
+        /// From how far the spirits strike the seal.
         static let leap = 130.0
-        static let circle = 50.0
-        static let need = 100.0
-        static let rate = 13.0
-        static let perSpirit = 0.42
-        static let match = 2.0
-        static let wave = 4.6
-        static let cast = 3.3
-        static let warn = 1.2
-        static let smash = 40.0
-        static let stun = 3.5
-        static let burst = 90.0
-        static let spots: [(x: Double, y: Double)] = [(-92, 95), (92, 165), (-30, 268)]
+        static let seconds = 24.0
+        /// At least this long after a second chance.
+        static let more = 10.0
+        static let cracks = 3
+        static let souls = 8
+        static let burst = 150.0
+        static let fire = 1.3
+        /// How much harder the Spirit Link burns the seal than a foe.
+        static let linked = 6.0
+        static let wave = 4.2
+        static let cast = 3.1
+        static let warn = 1.15
+        static let smash = 42.0
+        /// The shrine is silent for this long after a crack.
+        static let pause = 2.2
     }
 
     /// What a kind of foe can do. A foe that never strikes an area has no `smash`.

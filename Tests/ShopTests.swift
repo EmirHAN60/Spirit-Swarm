@@ -102,7 +102,10 @@ final class ShopTests: XCTestCase {
                 XCTAssertEqual(art.texture("spirit-\(skin.id)-\(form)").size().width, 48, accuracy: 0.5)
             }
         }
-        for name in ["wall0", "wall1", "wall2", "white-brute", "tether", "rope", "rail", "post", "lantern", "flame", "arc1", "rim-earth", "emblem-fire", "gate-lightning"] {
+        for name in [
+            "wall0", "wallbroken", "white-brute", "impcrooked", "seal0", "seal1", "seal2", "sealbroken", "shard", "shrinefree",
+            "white-seal2", "tether", "rope", "rail", "post", "lantern", "flame", "arc1", "rim-earth", "emblem-fire", "gate-lightning"
+        ] {
             XCTAssertGreaterThan(art.texture(name).size().height, 5, name)
         }
         XCTAssertEqual(art.bridgeStrip(at: 0, length: 8).size().width, 340, accuracy: 0.5)
@@ -236,7 +239,7 @@ final class ShopTests: XCTestCase {
         model.play(1)
         model.scene.arrange(size: CGSize(width: 390, height: 844), insets: UIEdgeInsets(top: 59, left: 0, bottom: 34, right: 0))
         model.scene.touch()
-        model.scene.pull(dx: 60, dy: 0)
+        model.scene.pull(60)
         for _ in 0..<30 { model.scene.advance(1.0 / 60) }
         XCTAssertGreaterThan(model.scene.swarm.x, 30)
         XCTAssertTrue(model.scene.swarm.isHeld)

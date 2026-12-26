@@ -8,7 +8,6 @@ extension Swarm {
         let pause = Config.cooldown * (form == .air ? GameConfig.Form.airCooldown : 1)
         let power = Config.damage * (1 + GameConfig.Form.power * Double(max(0, level - 1)))
         let wall = walls.firstIndex { $0.hp > 0 && $0.y > y - 40 }
-        let isOpen = phase == .ritual && isShrineOpen
         for index in spirits.indices {
             spirits[index].wait -= dt
             guard spirits[index].wait <= 0 else { continue }
@@ -18,18 +17,17 @@ extension Swarm {
                 spirits[index].wait = pause
             } else if let wall, walls[wall].y - spirit.y < Config.range + GameConfig.Wall.thick {
                 walls[wall].hp -= power * (form == .fire ? GameConfig.Form.fireWall : 1)
-                events.append(.hit(x: spirit.x, y: walls[wall].y - 8, fromX: spirit.x, fromY: spirit.y))
+                events.append(.hit(.wall, x: spirit.x, y: walls[wall].y - 8, fromX: spirit.x, fromY: spirit.y))
                 spirits[index].wait = pause
                 if walls[wall].hp <= 0 {
                     dropSouls(GameConfig.Wall.souls, x: x, y: walls[wall].y)
                     events.append(.wall(y: walls[wall].y))
                     return
                 }
-            } else if isOpen {
-                let dx = shrine.x - spirit.x, dy = shrine.y - spirit.y
-                guard (dx * dx + dy * dy).squareRoot() < GameConfig.Ritual.shrineRadius + GameConfig.Ritual.leap else { continue }
-                shrine.hp -= power
-                events.append(.hit(x: shrine.x - dx * 0.4, y: shrine.y - 20, fromX: spirit.x, fromY: spirit.y))
+            } else if phase == .ritual, sealY - spirit.y < GameConfig.Ritual.leap {
+                // Every spirit counts here, also the ones in the last row.
+                shrine.hp -= power * (form == .fire ? GameConfig.Ritual.fire : 1)
+                events.append(.hit(.seal, x: spirit.x, y: sealY - 6, fromX: spirit.x, fromY: spirit.y))
                 spirits[index].wait = pause
             }
         }
@@ -54,7 +52,7 @@ extension Swarm {
     private mutating func strike(_ target: Int, power: Double, by spirit: Spirit) {
         typealias Config = GameConfig.Form
         let isBrute = enemies[target].kind == .brute
-        events.append(.hit(x: enemies[target].x, y: enemies[target].y, fromX: spirit.x, fromY: spirit.y))
+        events.append(.hit(.foe(enemies[target].kind), x: enemies[target].x, y: enemies[target].y, fromX: spirit.x, fromY: spirit.y))
         enemies[target].hp -= power * (form == .earth && isBrute ? Config.earthBrute : 1)
         enemies[target].isAwake = true
         switch form {

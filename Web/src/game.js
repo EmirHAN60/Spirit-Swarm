@@ -89,13 +89,11 @@ const HAND = '<path d="M27 58V31a4 4 0 0 1 8 0v14l11 2.5a6 6 0 0 1 4.600 6.500l-
 const SIGNS = {
   drag: `<path class="ink" d="M8 20h48M15 12l-8 8 8 8M49 12l8 8-8 8"/><g class="sway">${HAND}</g>`,
   hold: `<circle class="ink ring in" cx="31" cy="30" r="22"/><circle class="ink" cx="31" cy="30" r="9"/>${HAND}`,
-  release: `<circle class="ink ring out" cx="31" cy="30" r="22"/><g class="rise">${HAND}</g>`,
-  circle: `<ellipse class="ink dash" cx="32" cy="50" rx="27" ry="12"/><path class="ink sway" d="M32 8v24M23 24l9 10 9-10"/>`,
-  up: '<path class="ink rise" d="M32 58V12M16 28l16-17 16 17"/>'
+  release: `<circle class="ink ring out" cx="31" cy="30" r="22"/><g class="rise">${HAND}</g>`
 }
-const HINTS = { start: 'drag', cords: 'hold', souls: 'release', brute: 'drag', hexer: 'drag', obelisk: 'circle', shrine: 'up' }
+const HINTS = { start: 'drag', cords: 'hold', souls: 'release', brute: 'drag', hexer: 'drag', seal: 'hold', strike: 'drag' }
 function findHint() {
-  if (swarm.phase === 'ritual') return swarm.litObelisks === 3 ? 'shrine' : 'obelisk'
+  if (swarm.phase === 'ritual') return swarm.blasts.length ? 'strike' : swarm.y > swarm.sealY - 110 && swarm.energy > 0.5 ? 'seal' : ''
   const ahead = (list, far) => list.some(one => one.y > swarm.y && one.y - swarm.y < far)
   if (swarm.y < 240) return 'start'
   if (ahead(swarm.cords.filter(cord => !cord.isCut), 230)) return 'cords'
@@ -132,10 +130,11 @@ const SCREENS = {
       <div class="row">${button(text('upgrades'), 'upgrades')}${button(text('shop'), 'shop')}${button(text('settings'), 'settings')}</div></div>`
   },
   pause: () => `<div class="sheet"><h2>${text('paused')}</h2>${button(text('resume'), 'resume', 'main')}${button(text('restart'), 'again')}${button(text('settings'), 'settings')}${button(text('menu'), 'leave')}</div>`,
-  revive: () => `<div class="sheet"><h2>${text('revive.title')}</h2><p>${text('revive.how')}</p>${button(text('revive.yes'), 'revive', 'main')}${button(text('revive.no'), 'end')}</div>`,
+  revive: () => `<div class="sheet"><h2>${text('revive.title')}</h2><p>${text(swarm.count > 0 ? 'revive.late' : 'revive.how')}</p>${button(text('revive.yes'), 'revive', 'main')}${button(text('revive.no'), 'end')}</div>`,
   result() {
     const rows = [['spirits.left', swarm.count], ['spirits.most', swarm.peak], ['harvested', swarm.harvested]]
-    return `<div class="sheet"><h2>${text(result.isWon ? 'won' : 'lost')}</h2>${result.isWon ? stars(result.stars) : ''}
+    if (!result.isWon && swarm.y >= swarm.arena) rows.unshift(['seal.broken', `${sealBroken()}%`])
+    return `<div class="sheet"><h2>${text(result.isWon ? 'won' : swarm.count > 0 ? 'late' : 'lost')}</h2>${result.isWon ? stars(result.stars) : ''}
       <dl>${rows.map(([key, value]) => `<dt>${text(key)}</dt><dd>${value}</dd>`).join('')}</dl>
       <p class="essence big">${text('essence.earned', result.essence * (result.isDoubled ? 2 : 1))}</p>
       ${result.isDoubled ? `<p>${text('essence.doubled')}</p>` : button(text('essence.double'), 'double')}
@@ -260,14 +259,13 @@ $('pause').onclick = () => { if (!screen) show('pause') }
 // MARK: One thumb
 
 const input = {
-  id: null, x: 0, y: 0, dx: 0, dy: 0, keys: new Set(),
-  clear() { this.id = null; this.dx = this.dy = 0 },
+  id: null, x: 0, dx: 0, keys: new Set(),
+  clear() { this.id = null; this.dx = 0 },
   take() {
-    const { dx, dy, keys } = this, unit = view.camera.unit * 0.8, speed = 5
-    this.dx = this.dy = 0
+    const { dx, keys } = this, unit = view.camera.unit * 0.8, speed = 5
+    this.dx = 0
     const side = (keys.has('ArrowRight') || keys.has('KeyD')) - (keys.has('ArrowLeft') || keys.has('KeyA'))
-    const up = (keys.has('ArrowUp') || keys.has('KeyW')) - (keys.has('ArrowDown') || keys.has('KeyS'))
-    return { dx: dx / unit + side * speed, dy: -dy / unit * 1.15 + up * speed, isHeld: this.id !== null || keys.has('Space') }
+    return { dx: dx / unit + side * speed, isHeld: this.id !== null || keys.has('Space') }
   }
 }
 view.canvas.addEventListener('pointerdown', event => {
@@ -275,15 +273,12 @@ view.canvas.addEventListener('pointerdown', event => {
   if (screen || input.id !== null) return
   input.id = event.pointerId
   input.x = event.clientX
-  input.y = event.clientY
   try { view.canvas.setPointerCapture(event.pointerId) } catch { /* The pointer is already gone. */ }
 })
 view.canvas.addEventListener('pointermove', event => {
   if (event.pointerId !== input.id) return
   input.dx += event.clientX - input.x
-  input.dy += event.clientY - input.y
   input.x = event.clientX
-  input.y = event.clientY
 })
 for (const kind of ['pointerup', 'pointercancel', 'lostpointercapture']) view.canvas.addEventListener(kind, event => { if (event.pointerId === input.id) input.id = null })
 addEventListener('keydown', event => {
@@ -305,17 +300,33 @@ function fit() {
 addEventListener('resize', fit)
 
 /// The loudest moments of a frame. `Sounds` plays only the first few of them.
-const LOUD = ['won', 'open', 'lost', 'wall', 'obelisk', 'shift', 'blast', 'cut', 'link', 'warn', 'tear', 'kill', 'born', 'soul', 'fade', 'hit']
+const LOUD = ['won', 'late', 'lost', 'crack', 'ritual', 'wall', 'shift', ...FORMS, 'blast', 'tick', 'cut', 'link', 'warn', 'tear', 'fell', 'kill', 'clank', 'born', 'soul', 'fade', 'hit']
 const heard = new Set()
 function hum() {
-  for (const { kind } of swarm.events) heard.add(kind)
-  if (save.hapticsOn && navigator.vibrate && swarm.events.some(e => e.kind === 'blast' || e.kind === 'shift' || e.kind === 'obelisk')) navigator.vibrate(18)
+  for (const event of swarm.events) {
+    if (event.kind === 'hit') heard.add(event.on === 'imp' || event.on === 'hexer' ? 'hit' : 'clank')
+    else heard.add(event.kind === 'kill' && event.enemy === 'brute' ? 'fell' : event.kind)
+    if (event.kind === 'shift') heard.add(event.form)
+  }
+  if (swarm.phase === 'ritual' && isLate() && Math.ceil(swarm.timeLeft) !== Math.ceil(swarm.timeLeft + CONFIG.step)) heard.add('tick')
+  if (save.hapticsOn && navigator.vibrate && swarm.events.some(e => ['blast', 'shift', 'crack', 'won'].includes(e.kind))) navigator.vibrate(18)
 }
 function playHeard() {
   if (heard.size) sounds.playSome(LOUD.filter(kind => heard.has(kind)))
   heard.clear()
 }
+/// The last seconds are red and tick.
+const isLate = () => swarm.timeLeft <= 8
+const sealBroken = () => Math.min(99, Math.floor(100 * (1 - swarm.shrine.hp / swarm.shrine.maxHp)))
 function updateHud() {
+  const isRitual = swarm.phase !== 'path' && swarm.y >= swarm.arena
+  $('seal').hidden = !isRitual || screen === 'menu'
+  $('path').hidden = isRitual
+  if (isRitual) {
+    $('strength').style.width = `${swarm.shrine.hp / swarm.shrine.maxHp * 100}%`
+    $('clock').textContent = Math.ceil(swarm.timeLeft)
+    $('seal').classList.toggle('late', isLate() && swarm.phase === 'ritual')
+  }
   const set = (id, value) => { if ($(id).textContent !== String(value)) $(id).textContent = value }
   set('count', swarm.count)
   set('form', swarm.form ? text('form.' + swarm.form) + ' ' + 'I'.repeat(swarm.level) : '')
@@ -325,22 +336,28 @@ function updateHud() {
   $('link').classList.toggle('lit', swarm.isLinked)
   if (!screen) showHint()
 }
+function sayBriefly(words) {
+  const box = $('gift')
+  box.textContent = words
+  box.classList.remove('seen'); void box.offsetWidth; box.classList.add('seen')
+}
 function tick() {
   if (screen === 'menu') {
     // Behind the menu the swarm walks by itself.
     const move = pilot.decide(swarm)
-    swarm.advance(move.dx, move.dy, move.isHeld)
+    swarm.advance(move.dx, move.isHeld)
     view.note(swarm.events, swarm)
     if (swarm.phase !== 'path') newSwarm(stage)
     return
   }
   if (screen) return
   const move = input.take(), hadForm = swarm.form, level = swarm.level
-  swarm.advance(move.dx, move.dy, move.isHeld)
+  swarm.advance(move.dx, move.isHeld)
   view.note(swarm.events, swarm)
   hum()
-  if (swarm.form && (swarm.form !== hadForm || swarm.level !== level)) { $('gift').textContent = text(`form.${swarm.form}.how`); $('gift').classList.remove('seen'); void $('gift').offsetWidth; $('gift').classList.add('seen') }
-  if (swarm.phase === 'lost') wait = 0.7
+  if (swarm.form && (swarm.form !== hadForm || swarm.level !== level)) sayBriefly(text(`form.${swarm.form}.how`))
+  if (swarm.events.some(event => event.kind === 'ritual')) sayBriefly(text('ritual'))
+  if (swarm.phase === 'lost') wait = swarm.count > 0 ? 1.1 : 0.7
   if (swarm.phase === 'won') wait = 1.6
 }
 let before = performance.now(), spare = 0, wait = 0

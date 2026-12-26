@@ -30,6 +30,8 @@ final class WorldNode: SKNode {
     private(set) var watch = HitWatch()
     private(set) var time = 0.0
     var linkGlow = 0.0, readyGlow = 0.0
+    /// Since the seal broke. The swarm bursts through it.
+    private(set) var wonFor = 0.0
     private var isNew = true
 
     init(art: Art) {
@@ -67,11 +69,12 @@ final class WorldNode: SKNode {
         words.clear()
         linkGlow = 0
         readyGlow = 0
+        wonFor = 0
         isNew = true
     }
 
     func note(_ swarm: Swarm) {
-        effects.note(swarm.events, form: swarm.form)
+        effects.note(swarm)
         watch.note(swarm.events)
         for case .shift(let form, let x, let y, let added) in swarm.events where added > 0 {
             words.say("+\(added)", x: x, y: y + 30, color: Theme.tint(form), size: 34)
@@ -79,13 +82,14 @@ final class WorldNode: SKNode {
     }
 
     /// True while a heavy hit holds the game for a blink.
-    var isPaused: Bool { effects.pause > 0 }
+    var isHolding: Bool { effects.pause > 0 }
     func wait(_ dt: Double) { effects.wait(dt) }
 
     // MARK: One frame
 
     func draw(_ swarm: Swarm, dt: Double) {
         time += dt
+        if swarm.phase == .won { wonFor += dt }
         camera.aim(at: swarm, dt: dt, isNew: isNew)
         isNew = false
         for number in watch.look(at: swarm, dt: dt) { show(number, form: swarm.form) }
@@ -94,6 +98,7 @@ final class WorldNode: SKNode {
         drawBridge()
         drawTrees()
         drawRailing()
+        drawShadows(swarm)
         drawRings(swarm)
         drawCords(swarm)
         drawGates(swarm)
@@ -101,9 +106,11 @@ final class WorldNode: SKNode {
         drawEnemies(swarm)
         drawRitual(swarm)
         drawSpirits(swarm)
-        drawFormLight(swarm)
-        drawLink(swarm, dt: dt)
-        drawSouls(swarm)
+        if swarm.phase != .won {
+            drawFormLight(swarm)
+            drawLink(swarm, dt: dt)
+            drawSouls(swarm)
+        }
         drawFlashes()
         effects.age(dt)
         words.move(dt, camera: camera)
@@ -143,8 +150,8 @@ final class WorldNode: SKNode {
 
     /// A picture that lies flat on the path. A color fills white pictures.
     func lay(
-        _ name: String, _ x: Double, _ y: Double, size: Double, color: UIColor? = nil, alpha: Double = 1, turn: Double = 0,
-        z: CGFloat = 0, isLight: Bool = false
+        _ name: String, _ x: Double, _ y: Double, size: Double, high: Double? = nil, color: UIColor? = nil, alpha: Double = 1,
+        turn: Double = 0, z: CGFloat = 0, isLight: Bool = false
     ) {
         guard camera.shows(y) else { return }
         let seen = camera.see(x, y), ring = rings.next(art.texture(name))
@@ -152,7 +159,7 @@ final class WorldNode: SKNode {
         ring.frame.xScale = seen.scale
         ring.frame.yScale = seen.scale * 0.62
         ring.frame.zPosition = Level.flat + z
-        ring.sprite.size = CGSize(width: size, height: size)
+        ring.sprite.size = CGSize(width: size, height: high ?? size)
         ring.sprite.zRotation = CGFloat(-turn)
         ring.sprite.color = color ?? .white
         ring.sprite.colorBlendFactor = color == nil ? 0 : 1
@@ -236,8 +243,17 @@ final class WorldNode: SKNode {
 
     // MARK: On the ground
 
+    /// What stands on the bridge throws a shadow towards the eye.
+    private func drawShadows(_ swarm: Swarm) {
+        for wall in swarm.walls where wall.hp > 0 { lay("shadow", 0, wall.y - 12, size: 350, high: 74, alpha: 0.9) }
+        for gate in swarm.gates where gate.taken == 0 {
+            for x in [-132.0, -24, 24, 132] { lay("shadow", x, gate.y - 8, size: 54, high: 40, alpha: 0.8) }
+        }
+        lay("shadow", 0, swarm.sealY - 12, size: 360, high: 70, alpha: 0.9)
+    }
+
     private func drawRings(_ swarm: Swarm) {
-        if swarm.count > 0 {
+        if swarm.count > 0, swarm.phase != .won {
             if let form = swarm.form {
                 let turn: Double
                 switch form {
@@ -253,16 +269,6 @@ final class WorldNode: SKNode {
                 "aura-" + aura, swarm.x, swarm.y, size: (swarm.radius + 12) * 2.1, color: Theme.tint(swarm.form),
                 alpha: swarm.isLinked ? 1 : 0.4, turn: time * (swarm.isLinked ? 1.6 : 0.3), z: 3
             )
-        }
-        if swarm.y > swarm.arena - 1300 {
-            for obelisk in swarm.obelisks {
-                let size = GameConfig.Ritual.circle * 2.15, color = Theme.tint(obelisk.form)
-                lay("circle", obelisk.x, obelisk.y, size: size, color: color, alpha: obelisk.isLit ? 0.3 : 0.8, turn: time * 0.3)
-                if obelisk.charge > 0, !obelisk.isLit {
-                    let full = size * (obelisk.charge / GameConfig.Ritual.need).squareRoot()
-                    lay("fill", obelisk.x, obelisk.y, size: full, color: color, alpha: 0.5, z: 1)
-                }
-            }
         }
         for blast in swarm.blasts {
             let size = blast.radius * 2.15, share = 1 - blast.left / blast.warn
@@ -353,7 +359,9 @@ final class WorldNode: SKNode {
             case .hexer: lift = 8 + sin(phase) * 4
             case .brute: lift = enemy.warn > 0 ? 10 : 0
             }
-            let name = enemy.kind.rawValue, full = art.texture(name).size(), glow = watch.glow(enemy.id)
+            // Every third small one has a crooked horn.
+            let name = enemy.kind == .imp && enemy.id % 3 == 0 ? "impcrooked" : enemy.kind.rawValue
+            let full = art.texture(name).size(), glow = watch.glow(enemy.id)
             let size = 1 + glow * 0.08, isFlipped = enemy.x <= swarm.x
             lay("shadow", enemy.x, enemy.y, size: Double(full.width), alpha: 0.8, z: 2)
             stand(name, enemy.x, enemy.y, size: size, lift: lift, flip: isFlipped)
@@ -369,17 +377,15 @@ final class WorldNode: SKNode {
 
     private func drawRitual(_ swarm: Swarm) {
         guard swarm.y > swarm.arena - 1400 else { return }
-        for obelisk in swarm.obelisks {
-            stand("obelisk-" + obelisk.form.rawValue + (obelisk.isLit ? "-lit" : ""), obelisk.x, obelisk.y + 8, size: 0.95)
+        let isWon = swarm.phase == .won
+        stand(isWon ? "shrinefree" : "shrine", 0, swarm.shrine.y, size: 1.1)
+        guard !isWon else {
+            stand("sealbroken", 0, swarm.sealY)
+            return
         }
-        let shrine = swarm.shrine, isWon = swarm.phase == .won, left = swarm.obelisks.count - swarm.litObelisks
-        stand(isWon ? "shrinebroken" : "shrine", sin(time * 90) * watch.glow(HitWatch.shrine) * 2, shrine.y, size: 1.1)
-        guard !isWon else { return }
-        if left > 0 {
-            stand("shield", 0, shrine.y, size: 1.1 + sin(time * 2) * 0.012, alpha: 0.35 + Double(left) * 0.21, over: 0.1)
-        } else {
-            bar(0, shrine.y, up: 210, width: 150, share: shrine.hp / shrine.maxHP)
-        }
+        let glow = watch.glow(HitWatch.seal), x = sin(time * 90) * glow * 2, name = "seal\(swarm.cracks)"
+        stand(name, x, swarm.sealY, alpha: 0.94 + 0.06 * sin(time * 4))
+        strikeLight(name, x, swarm.sealY, alpha: glow * 0.3)
     }
 
     // MARK: Short effects
@@ -399,6 +405,15 @@ final class WorldNode: SKNode {
                 glow("glow", at: spot(flash.x, flash.y, up: 12), wide: wide, color: flash.color, alpha: left * 0.9)
             case .ring:
                 lay("circle", flash.x, flash.y, size: flash.size * (0.2 + 0.8 * share), color: flash.color, alpha: left, z: 8, isLight: true)
+            case .shard:
+                let x = flash.x + (flash.toX - flash.x) * share, y = flash.y + (flash.toY - flash.y) * share
+                let sprite = solids.next(art.texture("shard")), wide = CGFloat(flash.size) * camera.see(x, y).scale
+                sprite.size = CGSize(width: wide, height: wide)
+                sprite.position = spot(x, y, up: CGFloat(20 + 4 * flash.lift * share * left))
+                sprite.zRotation = CGFloat(-flash.turn * flash.age)
+                if flash.color != Theme.lime { paint(sprite, flash.color) }
+                sprite.alpha = CGFloat(min(1, left * 2.5))
+                sprite.zPosition = Level.light - 1
             case .mote:
                 let out = 1 - left * left, x = flash.x + (flash.toX - flash.x) * out, y = flash.y + (flash.toY - flash.y) * out
                 let place = spot(x, y, up: CGFloat(12 + sin(share * .pi) * 20))

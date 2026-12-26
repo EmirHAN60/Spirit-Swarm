@@ -12,8 +12,12 @@ struct HUDView: View {
         if isShown {
             VStack(spacing: 0) {
                 top
-                track(Double(hud.values.way) / 100, color: .cream, height: 6).padding(.top, 8).accessibilityHidden(true)
-                if let form = hud.values.form { FormLine(form: form).id(hud.shifts).padding(.top, 12) }
+                if hud.values.isAtShrine {
+                    SealBar(values: hud.values).padding(.top, 8)
+                } else {
+                    track(Double(hud.values.way) / 100, color: .cream, height: 6).padding(.top, 8).accessibilityHidden(true)
+                }
+                if let line = hud.line { BriefLine(key: line, tint: tint).id(hud.lines).padding(.top, 12) }
                 Spacer()
                 hint
                 link.padding(.top, 12)
@@ -78,17 +82,60 @@ struct HUDView: View {
     }
 }
 
-/// What the new form does. It goes away by itself.
-private struct FormLine: View {
-    let form: Form
-    @State private var isSeen = true
+/// What is left of the seal, with a mark at each third, and the seconds that are left for it.
+private struct SealBar: View {
+    let values: HUD.Values
+    @Environment(\.accessibilityReduceMotion) private var isCalm
 
-    init(form: Form) { self.form = form }
+    init(values: HUD.Values) { self.values = values }
 
     var body: some View {
-        Text(L10n.text("form.\(form.rawValue).how"))
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L10n.text("seal")).font(.forest(16)).foregroundStyle(Color.cream).shadow(color: .night, radius: 3)
+                GeometryReader { space in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color(uiColor: Theme.lime)).frame(width: space.size.width * CGFloat(values.seal) / 200)
+                        ForEach(1..<3, id: \.self) { third in
+                            Color.night.frame(width: 3).offset(x: space.size.width * CGFloat(third) / 3 - 1.5)
+                        }
+                    }
+                }
+                .frame(height: 14)
+                .background { Capsule().fill(Color.night.opacity(0.8)) }
+                .clipShape(Capsule())
+                .overlay { Capsule().stroke(Color.night, lineWidth: 2) }
+            }
+            Text("\(values.seconds)")
+                .font(.forest(32, .bold)).monospacedDigit().foregroundStyle(Color.cream)
+                .frame(width: 58, height: 50)
+                .background(values.isLate ? Color(uiColor: Theme.deep(.fire)) : Color.night.opacity(0.8), in: RoundedRectangle(cornerRadius: 14))
+                .overlay { RoundedRectangle(cornerRadius: 14).stroke(Color.cream, lineWidth: 2) }
+                .scaleEffect(values.isLate && !isCalm && values.seconds % 2 == 0 ? 1.1 : 1)
+                .animation(.easeOut(duration: 0.25), value: values.seconds)
+        }
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L10n.text("seal"))
+        .accessibilityValue(Text(Double(values.seal) / 200, format: .percent.precision(.fractionLength(0))) + Text(verbatim: ", \(values.seconds)"))
+    }
+}
+
+/// What the new form does, or what the last charge is about. It goes away by itself.
+private struct BriefLine: View {
+    let key: String
+    let tint: Color
+    @State private var isSeen = true
+
+    init(key: String, tint: Color) {
+        self.key = key
+        self.tint = tint
+    }
+
+    var body: some View {
+        Text(L10n.text(key))
             .font(.forest(17)).multilineTextAlignment(.center)
-            .foregroundStyle(Color(uiColor: Theme.tint(form)))
+            .foregroundStyle(tint)
             .shadow(color: .night, radius: 3)
             .opacity(isSeen ? 1 : 0)
             .allowsHitTesting(false)
@@ -133,13 +180,6 @@ private struct SignView: View {
             hand.background(alignment: .top) { ring.scaleEffect(isMoved ? 0.5 : 1.2) }
         case .release:
             hand.offset(y: isMoved ? 10 : 0).background(alignment: .top) { ring.scaleEffect(isMoved ? 1.2 : 0.5) }
-        case .stand:
-            VStack(spacing: 2) {
-                symbol("arrow.down", 32, tint).offset(y: isMoved ? 4 : -5)
-                Ellipse().stroke(tint, style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [9, 8])).frame(width: 66, height: 28)
-            }
-        case .up:
-            symbol("arrow.up", 52, tint).offset(y: isMoved ? -6 : 8)
         }
     }
 

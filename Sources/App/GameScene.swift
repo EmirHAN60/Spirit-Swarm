@@ -22,7 +22,7 @@ final class GameScene: SKScene {
     var onEnd: (Swarm) -> Void = { _ in }
 
     /// How far the finger went since the last step, in points.
-    private var drag = CGVector.zero
+    private var drag = 0.0
     private(set) var isHeld = false
 
     private let world: WorldNode
@@ -72,19 +72,16 @@ final class GameScene: SKScene {
     // MARK: One finger
 
     func touch() {
-        drag = .zero
+        drag = 0
         isHeld = true
     }
 
-    /// `dy` is positive towards the shrine.
-    func pull(dx: CGFloat, dy: CGFloat) {
-        guard isHeld else { return }
-        drag.dx += dx
-        drag.dy += dy
+    func pull(_ dx: CGFloat) {
+        if isHeld { drag += Double(dx) }
     }
 
     func letGo() {
-        drag = .zero
+        drag = 0
         isHeld = false
     }
 
@@ -101,7 +98,7 @@ final class GameScene: SKScene {
     func advance(_ dt: Double) {
         guard mode != .held else { return }
         onFrame()
-        if world.isPaused {
+        if world.isHolding {
             // A heavy hit holds the rules for a blink. The picture almost stands still.
             world.wait(dt)
             world.draw(swarm, dt: dt * 0.2)
@@ -110,7 +107,7 @@ final class GameScene: SKScene {
         if mode != .rest {
             spare += dt
             var steps = 0
-            while spare >= GameConfig.step, mode != .held, mode != .rest, !world.isPaused {
+            while spare >= GameConfig.step, mode != .held, mode != .rest, !world.isHolding {
                 spare -= GameConfig.step
                 steps += 1
                 if steps <= 6 { step() }
@@ -124,7 +121,7 @@ final class GameScene: SKScene {
         guard ending == nil else { return }
         if mode == .parade {
             let move = Pilot.decide(swarm)
-            swarm.advance(dx: move.dx, dy: move.dy, isHeld: move.isHeld)
+            swarm.advance(dx: move.dx, isHeld: move.isHeld)
             world.note(swarm)
             if swarm.phase != .path {
                 swarm = Swarm(number: swarm.stage.number, levels: swarm.levels)
@@ -135,22 +132,21 @@ final class GameScene: SKScene {
         #if DEBUG
         if let demo = DebugDemo.shared {
             let move = Pilot.decide(swarm)
-            swarm.advance(dx: move.dx, dy: move.dy, isHeld: move.isHeld)
+            swarm.advance(dx: move.dx, isHeld: move.isHeld)
             finishStep()
             if demo.isReached(swarm) { mode = .held }
             return
         }
         #endif
-        let scale = world.camera.unit * 0.8
-        swarm.advance(dx: Double(drag.dx) / scale, dy: Double(drag.dy) / scale * 1.15, isHeld: isHeld)
-        drag = .zero
+        swarm.advance(dx: drag / (world.camera.unit * 0.8), isHeld: isHeld)
+        drag = 0
         finishStep()
     }
 
     private func finishStep() {
         world.note(swarm)
         onStep(swarm)
-        if swarm.isOver { ending = swarm.phase == .won ? 1.6 : 0.7 }
+        if swarm.isOver { ending = swarm.phase == .won ? 1.6 : swarm.count > 0 ? 1.1 : 0.7 }
     }
 
     private func countDown(_ dt: Double) {

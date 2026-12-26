@@ -15,7 +15,7 @@ struct Swarm {
     var phase = Phase.path
     var time = 0.0
     var x = 0.0, y = 0.0
-    var targetX = 0.0, targetY = 0.0
+    var targetX = 0.0
     /// A finger is down: the swarm gathers.
     var isHeld = false
     /// 0 is gathered, 1 is spread.
@@ -34,8 +34,13 @@ struct Swarm {
     var gates: [Gate] = []
     var walls: [Barricade] = []
     var cords: [Cord] = []
-    var obelisks: [Obelisk]
     var shrine: Shrine
+    /// The seal stands across the whole lane in front of the shrine.
+    let sealY: Double
+    /// Until the last charge has failed.
+    var timeLeft = GameConfig.Ritual.seconds
+    /// How many thirds of the seal are broken, up to 2.
+    var cracks = 0
     /// What happened in the last step.
     var events: [SwarmEvent] = []
 
@@ -44,7 +49,7 @@ struct Swarm {
 
     var soulBank = 0.0
     var mend = 0.0
-    var waveIn = 1.5, castIn = 2.2
+    var waveIn = 0.4, castIn = 2.4
     var waves = 0
     var random: SeededRandom
     private var lastID = 0
@@ -55,11 +60,9 @@ struct Swarm {
         self.levels = levels
         arena = stage.length
         random = SeededRandom(seed: UInt32(truncatingIfNeeded: number * 7919 + 17))
-        obelisks = zip(GameConfig.Ritual.spots, stage.ritual).map { spot, form in
-            Obelisk(x: spot.x, y: stage.length + spot.y, form: form)
-        }
-        let hp = stage.shrineHP * stage.corruption
+        let hp = stage.shrineHP * stage.corruption.squareRoot()
         shrine = Shrine(x: 0, y: stage.length + GameConfig.Ritual.shrineY, hp: hp, maxHP: hp)
+        sealY = stage.length + GameConfig.Ritual.sealY
         grow(GameConfig.Swarm.start + Int(Upgrade.start.step) * levels.start, x: 0, y: 0)
         for item in stage.items { place(item) }
     }
@@ -72,10 +75,16 @@ struct Swarm {
     var radius: Double { spacing * Double(count).squareRoot() + GameConfig.Swarm.bodies }
     var linkSeconds: Double { GameConfig.Link.seconds * (1 + Upgrade.link.step * Double(levels.link)) }
     var soulsPerSpirit: Double { GameConfig.Soul.perSpirit * (1 - Upgrade.harvest.step * Double(levels.harvest)) }
-    var litObelisks: Int { obelisks.reduce(0) { $0 + ($1.isLit ? 1 : 0) } }
-    var isShrineOpen: Bool { litObelisks == obelisks.count }
+    /// Where its first row ends, in front of `y`.
+    var front: Double { min(radius, 70) * 0.8 }
+    /// How much of the seal is broken, from 0 to 1.
+    var sealBroken: Double { 1 - max(0, shrine.hp) / shrine.maxHP }
     /// How much of the stage is done, from 0 to 1.
-    var share: Double { min(1, y / arena) * 0.7 + 0.1 * Double(litObelisks) }
+    var share: Double { min(1, y / arena) * 0.7 + 0.3 * sealBroken }
+    /// Nothing is left before the shrine, so the swarm hurries there.
+    var isPathClear: Bool {
+        enemies.isEmpty && walls.allSatisfy { $0.hp <= 0 } && gates.allSatisfy { $0.taken != 0 } && cords.allSatisfy(\.isCut)
+    }
     var stars: Int { phase == .won ? 1 + GameConfig.stars.filter { count >= $0 }.count : 0 }
 
     func isWithin(_ otherX: Double, _ otherY: Double, _ reach: Double) -> Bool {
@@ -135,8 +144,8 @@ struct Swarm {
 
     // MARK: One step
 
-    /// Moves on by `GameConfig.step`. `dx` and `dy` are how far the finger went since the last step, in path units.
-    mutating func advance(dx: Double, dy: Double, isHeld: Bool) {
+    /// Moves on by `GameConfig.step`. `dx` is how far the finger went sideways since the last step, in path units.
+    mutating func advance(dx: Double, isHeld: Bool) {
         events.removeAll(keepingCapacity: true)
         guard !isOver else { return }
         let dt = GameConfig.step
@@ -144,7 +153,7 @@ struct Swarm {
         calm = max(0, calm - dt)
         self.isHeld = isHeld
         spread = min(1, max(0, spread + (isHeld ? -1 : 1) * GameConfig.Swarm.change * dt))
-        move(dx: dx, dy: dy, dt: dt)
+        move(dx: dx, dt: dt)
         follow(dt)
         passGates()
         updateLink(dt)
@@ -171,6 +180,7 @@ struct Swarm {
         blasts = []
         calm = GameConfig.Swarm.reviveCalm
         energy = 1
+        timeLeft = max(timeLeft, GameConfig.Ritual.more)
         // Whatever stood closest is thrown away from the new swarm.
         for index in enemies.indices where enemies[index].kind == .imp && isWithin(enemies[index].x, enemies[index].y, 120) {
             enemies[index].hp = 0

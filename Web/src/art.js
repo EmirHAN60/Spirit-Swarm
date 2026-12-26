@@ -4,6 +4,7 @@ const TINT = { none: '#f4efd9', air: '#6fe4ff', fire: '#ff6250', earth: '#ffbb3d
 const DEEP = { none: '#a99f86', air: '#1f8fbd', fire: '#b3202a', earth: '#b8701a', lightning: '#6340c9' }
 const PALE = { none: '#ffffff', air: '#e6fbff', fire: '#ffe0c9', earth: '#fff0c4', lightning: '#f0e8ff' }
 const LIME = '#c3f53f', NIGHT = '#1b1226', BARK = '#33243f', BARKLIGHT = '#574067'
+const BONE = '#efe3c8', BONESHADE = '#b9a58c', LACQUER = '#8c2f45', LACQUERLIGHT = '#c4566a', RIM = '#8f72b8'
 const SKINS = ['wisp', 'leaf', 'lantern', 'fox', 'moon'], AURAS = ['mist', 'petal', 'rune', 'star']
 
 function shape(g, fill, stroke, width, path) {
@@ -27,78 +28,144 @@ function noise(seed) {
   return () => { a = (a * 16807 + 11) % 2147483647; return a / 2147483647 }
 }
 
+/// A small guardian: its look is the body, its form is the crest, and a pale mask with dark eyes makes each one readable in a crowd.
 function drawSpirit(g, skin, form) {
   const main = TINT[form], deep = DEEP[form], pale = PALE[form]
-  halo(g, 0, 2, 24, main, '88')
+  halo(g, 0, 2, 23, main, '3c')
+  // The shadow on the ground belongs to the picture, so a full swarm needs no second sprite for each spirit.
+  g.save(); g.translate(0, 13.5); g.scale(1, 0.36); halo(g, 0, 0, 13, '#07051a', 'd8'); g.restore()
+  drawCrest(g, form, main, deep, pale)
   const body = g.createLinearGradient(0, -14, 0, 15)
-  body.addColorStop(0, pale); body.addColorStop(0.55, main); body.addColorStop(1, deep)
+  body.addColorStop(0, pale); body.addColorStop(0.45, main); body.addColorStop(1, deep)
+  // A dark edge around each part keeps neighbours apart.
+  const part = (fill, path) => { shape(g, NIGHT, NIGHT, 3, path); shape(g, fill, null, 0, path) }
   let eyeY = 1
   if (skin === 'wisp') {
-    shape(g, body, null, 0, q => { q.moveTo(2, -18); q.bezierCurveTo(4, -10, 12, -6, 11, 4); q.bezierCurveTo(10, 13, -10, 13, -11, 4); q.bezierCurveTo(-12, -5, -3, -8, 2, -18) })
+    part(body, q => { q.moveTo(2, -18); q.bezierCurveTo(4, -10, 12, -6, 11, 4); q.bezierCurveTo(10, 13, -10, 13, -11, 4); q.bezierCurveTo(-12, -5, -3, -8, 2, -18) })
   } else if (skin === 'leaf') {
-    shape(g, body, null, 0, oval(0, 3, 11, 10))
-    shape(g, deep, null, 0, q => { q.moveTo(0, -6); q.quadraticCurveTo(-13, -9, -13, -18); q.quadraticCurveTo(-2, -17, 0, -6) })
-    shape(g, pale, null, 0, q => { q.moveTo(0, -6); q.quadraticCurveTo(12, -8, 14, -16); q.quadraticCurveTo(3, -17, 0, -6) })
+    part(deep, q => { q.moveTo(0, -6); q.quadraticCurveTo(-13, -9, -13, -18); q.quadraticCurveTo(-2, -17, 0, -6) })
+    part(pale, q => { q.moveTo(0, -6); q.quadraticCurveTo(12, -8, 14, -16); q.quadraticCurveTo(3, -17, 0, -6) })
+    part(body, oval(0, 3, 11, 10))
   } else if (skin === 'lantern') {
-    shape(g, body, null, 0, q => q.roundRect(-10, -9, 20, 20, 7))
-    shape(g, null, deep, 1.6, line([-9, -3], [9, -3]))
-    shape(g, null, deep, 1.6, line([-9, 7], [9, 7]))
-    shape(g, deep, null, 0, q => q.roundRect(-6, -13, 12, 5, 2))
+    part(deep, q => q.roundRect(-6, -13, 12, 5, 2))
+    part(body, q => q.roundRect(-10, -9, 20, 20, 7))
+    shape(g, null, deep, 1.6, line([-9, -5], [9, -5]))
+    shape(g, null, deep, 1.6, line([-9, 9], [9, 9]))
     shape(g, null, pale, 1.6, q => q.arc(0, -14, 4, Math.PI, 0))
-    shape(g, deep, null, 0, q => q.roundRect(-5, 10, 10, 3, 1.5))
     eyeY = 2
   } else if (skin === 'fox') {
-    shape(g, main, null, 0, q => { q.moveTo(5, 9); q.quadraticCurveTo(21, 10, 17, -8); q.quadraticCurveTo(12, 2, 3, 3) })
+    part(main, q => { q.moveTo(5, 9); q.quadraticCurveTo(21, 10, 17, -8); q.quadraticCurveTo(12, 2, 3, 3) })
     shape(g, pale, null, 0, oval(16.5, -5, 2.6, 4, 0.2))
-    shape(g, body, null, 0, q => { q.moveTo(-11, -16); q.lineTo(-3, -8); q.lineTo(3, -8); q.lineTo(11, -16); q.quadraticCurveTo(13, 2, 0, 13); q.quadraticCurveTo(-13, 2, -11, -16) })
-    shape(g, pale, null, 0, poly([-5, 6], [5, 6], [0, 13]))
+    part(body, q => { q.moveTo(-11, -16); q.lineTo(-3, -8); q.lineTo(3, -8); q.lineTo(11, -16); q.quadraticCurveTo(13, 2, 0, 13); q.quadraticCurveTo(-13, 2, -11, -16) })
     eyeY = 0
   } else {
-    shape(g, body, null, 0, oval(0, 4, 10, 9.5))
-    shape(g, pale, null, 0, q => { q.arc(0, -11, 8, 0.15, Math.PI - 0.15); q.quadraticCurveTo(0, -5, 7.9, -10) })
+    part(pale, q => { q.arc(0, -11, 8, 0.15, Math.PI - 0.15); q.quadraticCurveTo(0, -5, 7.9, -10) })
+    part(body, oval(0, 4, 10, 9.5))
     shape(g, pale, null, 0, oval(0, -14, 1.8, 1.8))
     eyeY = 3
   }
-  shape(g, NIGHT, null, 0, oval(-3.9, eyeY, 1.9, 2.7))
-  shape(g, NIGHT, null, 0, oval(3.9, eyeY, 1.9, 2.7))
-  shape(g, '#ffffff', null, 0, oval(-3.3, eyeY - 1, 0.7, 0.9))
-  shape(g, '#ffffff', null, 0, oval(4.5, eyeY - 1, 0.7, 0.9))
+  shape(g, '#fffaf0', null, 0, q => { q.moveTo(-8, eyeY - 4); q.quadraticCurveTo(0, eyeY - 7, 8, eyeY - 4); q.quadraticCurveTo(8.5, eyeY + 4, 0, eyeY + 7.5); q.quadraticCurveTo(-8.5, eyeY + 4, -8, eyeY - 4) })
+  shape(g, NIGHT, null, 0, poly([-6.8, eyeY - 2.4], [-1.4, eyeY + 0.4], [-2.6, eyeY + 2.6], [-6, eyeY + 1.4]))
+  shape(g, NIGHT, null, 0, poly([6.8, eyeY - 2.4], [1.4, eyeY + 0.4], [2.6, eyeY + 2.6], [6, eyeY + 1.4]))
+  shape(g, deep, null, 0, poly([0, eyeY - 5.6], [1.7, eyeY - 2.6], [0, eyeY - 0.8], [-1.7, eyeY - 2.6]))
 }
-
-function drawImp(g) {
-  shape(g, NIGHT, null, 0, poly([-15, 12], [-13, 0], [-18, -8], [-9, -8], [-8, -19], [0, -11], [8, -19], [9, -8], [18, -8], [13, 0], [15, 12], [8, 8], [4, 14], [0, 9], [-4, 14], [-8, 8]))
-  shape(g, BARK, null, 0, oval(0, -1, 9, 8))
-  shape(g, null, BARKLIGHT, 1.4, q => q.arc(0, -1, 9, Math.PI * 1.1, Math.PI * 1.7))
-  shape(g, LIME, null, 0, poly([-7, -5], [-1, -1], [-6, 1]))
-  shape(g, LIME, null, 0, poly([7, -5], [1, -1], [6, 1]))
-  shape(g, null, LIME, 1.3, line([-4, 5], [-2, 3.5], [0, 5], [2, 3.5], [4, 5]))
+/// What sticks out of the crowd: feathers, a burning crown, stone shoulders or jagged ears.
+function drawCrest(g, form, main, deep, pale) {
+  const part = (fill, path) => { shape(g, NIGHT, NIGHT, 3, path); shape(g, fill, null, 0, path) }
+  for (const side of [-1, 1]) {
+    if (form === 'air') {
+      part(main, q => { q.moveTo(side * 7, 4); q.quadraticCurveTo(side * 15, 3, side * 21, -8); q.quadraticCurveTo(side * 14, -7, side * 7, -4) })
+      part(pale, q => { q.moveTo(side * 7, 7); q.quadraticCurveTo(side * 14, 9, side * 20, 2); q.quadraticCurveTo(side * 13, 1, side * 7, 2) })
+    } else if (form === 'fire') {
+      part(deep, q => { q.moveTo(side * 12, 3); q.quadraticCurveTo(side * 16, -6, side * 12, -17); q.quadraticCurveTo(side * 7, -10, side * 3, -9) })
+      shape(g, '#ffd27a', null, 0, q => { q.moveTo(side * 10, -2); q.quadraticCurveTo(side * 13, -7, side * 11, -13); q.quadraticCurveTo(side * 8, -8, side * 5, -7) })
+    } else if (form === 'earth') {
+      part('#8f7a5c', poly([side * 6, -5], [side * 13, -9], [side * 18, -2], [side * 16, 7], [side * 8, 9]))
+      shape(g, '#cdb48a', null, 0, poly([side * 8, -5], [side * 13, -7.5], [side * 16, -2], [side * 10, -1]))
+    } else if (form === 'lightning') {
+      part(main, poly([side * 4, -7], [side * 10, -11], [side * 8, -15], [side * 17, -21], [side * 13, -13], [side * 17, -11], [side * 10, -1]))
+      shape(g, pale, null, 0, poly([side * 7, -7], [side * 12, -11], [side * 11, -14], [side * 14, -17], [side * 11.5, -12], [side * 14, -11]))
+    }
+  }
 }
-
+/// The smallest foe: a horned shadow behind a cracked bone mask. The second kind has one crooked horn.
+function drawImp(g, isCrooked) {
+  const body = poly([-15, 13], [-14, 1], [-18, -6], [-9, -8], [9, -8], [18, -6], [14, 1], [15, 13], [8, 9], [4, 15], [0, 10], [-4, 15], [-8, 9])
+  shape(g, RIM, RIM, 3.2, body)
+  shape(g, NIGHT, null, 0, body)
+  for (const side of isCrooked ? [1] : [-1, 1]) {
+    const horn = isCrooked
+      ? q => { q.moveTo(-4, -8); q.quadraticCurveTo(-3, -18, 7, -18); q.quadraticCurveTo(3, -13, 5, -8) }
+      : q => { q.moveTo(side * 3, -8); q.quadraticCurveTo(side * 13, -8, side * 11, -18); q.quadraticCurveTo(side * 17, -8, side * 9, -4) }
+    shape(g, NIGHT, NIGHT, 3, horn)
+    shape(g, BONE, null, 0, horn)
+  }
+  shape(g, isCrooked ? '#d8b9a4' : BONE, NIGHT, 1.6, q => { q.moveTo(-10, -7); q.quadraticCurveTo(0, -11, 10, -7); q.quadraticCurveTo(10, 3, 5, 8); q.lineTo(-5, 8); q.quadraticCurveTo(-10, 3, -10, -7) })
+  for (const side of [-1, 1]) {
+    shape(g, NIGHT, null, 0, poly([side * 8.4, -5.4], [side * 1, -1.6], [side * 3, 2.2], [side * 7.6, 0.6]))
+    shape(g, LIME, null, 0, oval(side * 5, -1.4, 1.9, 1.5))
+  }
+  shape(g, NIGHT, null, 0, poly([-4.5, 4], [4.5, 4], [3, 7.4], [1.4, 5.6], [0, 7.4], [-1.4, 5.6], [-3, 7.4]))
+  shape(g, null, BONESHADE, 1.2, line([1.5, -8.5], [3.4, -5], [1.6, -3]))
+}
+/// The heavy one: helmet with a wide crest, iron mask and shoulder plates tied with glowing cords.
 function drawBrute(g) {
-  shape(g, NIGHT, null, 0, poly([-40, 44], [-44, 10], [-52, 0], [-48, -22], [-30, -30], [-34, -54], [-18, -40], [18, -40], [34, -54], [30, -30], [48, -22], [52, 0], [44, 10], [40, 44], [16, 44], [12, 30], [-12, 30], [-16, 44]))
-  shape(g, BARK, null, 0, poly([-36, 14], [-40, -16], [-22, -30], [22, -30], [40, -16], [36, 14], [18, 26], [-18, 26]))
-  shape(g, BARKLIGHT, null, 0, poly([-40, -16], [-22, -30], [-6, -30], [-20, -16], [-24, 0], [-37, 6]))
-  shape(g, '#45324f', null, 0, poly([22, -30], [40, -16], [37, 6], [26, 0], [24, -14]))
-  shape(g, NIGHT, null, 0, poly([-17, -34], [17, -34], [15, -12], [0, -4], [-15, -12]))
-  shape(g, LIME, null, 0, poly([-12, -25], [-3, -20], [-11, -17]))
-  shape(g, LIME, null, 0, poly([12, -25], [3, -20], [11, -17]))
-  shape(g, null, LIME, 2.4, line([0, 2], [-5, 9], [3, 13], [-2, 22]))
-  shape(g, null, LIME, 1.6, line([3, 13], [12, 11], [16, 17]))
-  shape(g, null, LIME, 1.6, line([-28, -10], [-31, 0], [-26, 6]))
+  const body = poly([-38, 46], [-42, 12], [-50, 2], [-46, -20], [-26, -30], [26, -30], [46, -20], [50, 2], [42, 12], [38, 46], [15, 46], [11, 32], [-11, 32], [-15, 46])
+  shape(g, RIM, RIM, 4, body)
+  shape(g, NIGHT, null, 0, body)
+  shape(g, BARK, null, 0, poly([-32, 40], [-34, 8], [34, 8], [32, 40], [19, 40], [14, 28], [-14, 28], [-19, 40]))
+  // Breastplate in rows.
+  shape(g, LACQUER, null, 0, poly([-25, -20], [25, -20], [23, 22], [-23, 22]))
+  shape(g, LACQUERLIGHT, null, 0, poly([-25, -20], [-6, -20], [-8, 22], [-23, 22]))
+  for (const y of [-6, 4, 14]) { shape(g, null, NIGHT, 2.4, line([-24, y], [24, y])); shape(g, null, LIME, 1.6, line([-17, y + 5], [-12, y + 5])); shape(g, null, LIME, 1.6, line([12, y + 5], [17, y + 5])) }
+  for (const side of [-1, 1]) {
+    const plate = poly([side * 23, -27], [side * 45, -20], [side * 53, 4], [side * 31, 11])
+    shape(g, NIGHT, NIGHT, 3.4, plate)
+    shape(g, side < 0 ? LACQUERLIGHT : LACQUER, null, 0, plate)
+    shape(g, null, NIGHT, 2.4, line([side * 26, -15], [side * 48, -10]))
+    shape(g, null, NIGHT, 2.4, line([side * 28, -3], [side * 51, 0]))
+    shape(g, NIGHT, null, 0, oval(side * 44, 18, 9.5, 9))
+    shape(g, BARKLIGHT, null, 0, oval(side * 43, 16, 6.5, 6))
+    // The crest: two broad golden horns.
+    const horn = q => { q.moveTo(side * 5, -35); q.quadraticCurveTo(side * 28, -34, side * 34, -53); q.quadraticCurveTo(side * 37, -26, side * 9, -27) }
+    shape(g, NIGHT, NIGHT, 3.4, horn)
+    shape(g, '#e8b04b', null, 0, horn)
+  }
+  shape(g, NIGHT, NIGHT, 3, q => { q.moveTo(-23, -18); q.quadraticCurveTo(-21, -44, 0, -45); q.quadraticCurveTo(21, -44, 23, -18) })
+  shape(g, '#57415f', null, 0, q => { q.moveTo(-21, -21); q.quadraticCurveTo(-19, -42, 0, -43); q.quadraticCurveTo(19, -42, 21, -21) })
+  shape(g, '#7b6288', null, 0, q => { q.moveTo(-19, -22); q.quadraticCurveTo(-17, -39, -3, -42); q.quadraticCurveTo(-9, -32, -9, -22) })
+  shape(g, BONE, NIGHT, 2, q => { q.moveTo(-15, -25); q.lineTo(15, -25); q.lineTo(12, -8); q.lineTo(0, -1); q.lineTo(-12, -8); q.closePath() })
+  for (const side of [-1, 1]) {
+    shape(g, NIGHT, null, 0, poly([side * 13, -23], [side * 2, -18], [side * 4, -14], [side * 12, -16]))
+    shape(g, LIME, null, 0, poly([side * 11, -20.5], [side * 4, -17.6], [side * 9, -16.6]))
+    shape(g, BONE, NIGHT, 1.2, poly([side * 4, -8], [side * 7, -14], [side * 8.5, -7]))
+  }
+  shape(g, NIGHT, null, 0, poly([-7, -9], [7, -9], [4, -5], [-4, -5]))
 }
-
+/// The caster: a wide hat, one paper seal over the face and a staff with its orb.
 function drawHexer(g) {
-  halo(g, 0, 2, 26, LIME, '55')
-  shape(g, NIGHT, null, 0, q => { q.moveTo(0, -31); q.quadraticCurveTo(19, -16, 17, 12); q.lineTo(21, 28); q.lineTo(11, 23); q.lineTo(5, 31); q.lineTo(0, 23); q.lineTo(-5, 31); q.lineTo(-11, 23); q.lineTo(-21, 28); q.lineTo(-17, 12); q.quadraticCurveTo(-19, -16, 0, -31) })
-  shape(g, BARKLIGHT, null, 0, q => { q.moveTo(0, -27); q.quadraticCurveTo(-15, -14, -14, 8); q.quadraticCurveTo(-8, -14, 0, -27) })
-  shape(g, '#0e0815', null, 0, oval(0, -9, 8.5, 9))
-  shape(g, LIME, null, 0, oval(-3.2, -9, 1.7, 2.6))
-  shape(g, LIME, null, 0, oval(3.2, -9, 1.7, 2.6))
-  shape(g, LIME, null, 0, oval(0, 10, 5.5, 5.5))
-  shape(g, '#f4ffd0', null, 0, oval(-1.4, 8.6, 2.2, 2.2))
+  halo(g, 15, -15, 15, LIME, '66')
+  const robe = q => { q.moveTo(0, -20); q.quadraticCurveTo(15, -8, 15, 12); q.lineTo(20, 29); q.lineTo(11, 24); q.lineTo(5, 32); q.lineTo(0, 24); q.lineTo(-5, 32); q.lineTo(-11, 24); q.lineTo(-20, 29); q.lineTo(-15, 12); q.quadraticCurveTo(-15, -8, 0, -20) }
+  shape(g, RIM, RIM, 3.2, robe)
+  shape(g, '#251a4a', null, 0, robe)
+  shape(g, '#43317a', null, 0, q => { q.moveTo(-2, -16); q.quadraticCurveTo(-13, -4, -13, 12); q.lineTo(-16, 24); q.lineTo(-9, 20); q.quadraticCurveTo(-7, 0, -2, -16) })
+  shape(g, null, LIME, 1.8, line([-13, 13], [0, 17], [13, 13]))
+  shape(g, NIGHT, NIGHT, 5, line([17, 29], [17, -12]))
+  shape(g, null, '#9a7b52', 2.4, line([17, 29], [17, -10]))
+  shape(g, NIGHT, null, 0, oval(17, -15, 7.6, 7.6))
+  shape(g, LIME, null, 0, oval(17, -15, 5.4, 5.4))
+  shape(g, '#f8ffe0', null, 0, oval(15.6, -16.6, 2, 2))
+  shape(g, '#0e0815', null, 0, oval(-2, -10, 9, 9))
+  shape(g, LIME, null, 0, oval(-6.4, -10, 1.6, 2.4))
+  shape(g, LIME, null, 0, oval(4.6, -10, 1.6, 2.4))
+  shape(g, BONE, null, 0, poly([-4.4, -15], [2.4, -15], [2.8, 3], [-4, 4]))
+  shape(g, null, LACQUER, 1.5, line([-1, -12], [-1, -1]))
+  shape(g, null, LACQUER, 1.5, line([-3, -8], [1.2, -8]))
+  const hat = q => { q.moveTo(-25, -13); q.quadraticCurveTo(-9, -19, -2, -33); q.quadraticCurveTo(5, -19, 21, -13); q.quadraticCurveTo(-2, -20, -25, -13) }
+  shape(g, NIGHT, NIGHT, 3.4, hat)
+  shape(g, '#c79a55', null, 0, hat)
+  shape(g, '#edc98a', null, 0, q => { q.moveTo(-22, -14.6); q.quadraticCurveTo(-9, -19, -2, -32); q.quadraticCurveTo(-3, -22, -6, -17.6); q.quadraticCurveTo(-14, -17, -22, -14.6) })
 }
-
-/// `state` 0 is whole, 1 is cracked, 2 is about to fall, 3 has fallen.
 function drawWall(g, state) {
   const random = noise(9)
   if (state < 3) shape(g, '#0a0612aa', null, 0, oval(0, 33, 158, 9))
@@ -259,62 +326,76 @@ function drawGate(g, form) {
   g.save(); g.translate(0, 14); drawEmblem(g, form, 16, pale); g.restore()
 }
 
-function drawObelisk(g, form, isLit) {
-  const main = TINT[form]
-  if (isLit) halo(g, 0, -20, 60, main, 'aa')
-  shape(g, '#111827', null, 0, poly([-26, 52], [-20, 40], [-17, -40], [0, -60], [17, -40], [20, 40], [26, 52]))
-  shape(g, isLit ? '#8fa4b3' : '#5a7080', null, 0, poly([-16, 40], [-13, -38], [0, -54], [0, 40]))
-  shape(g, isLit ? '#64798a' : '#3d5060', null, 0, poly([16, 40], [13, -38], [0, -54], [0, 40]))
-  shape(g, '#46596a', null, 0, poly([-23, 50], [-18, 41], [18, 41], [23, 50]))
-  g.save()
-  g.translate(0, -10)
-  drawEmblem(g, form, 11, isLit ? PALE[form] : main)
-  g.restore()
-  for (const y of [14, 25]) shape(g, null, main + (isLit ? 'ff' : '88'), 2.2, line([-6, y], [0, y + 5], [6, y]))
-}
-
-function drawShrine(g, isBroken) {
-  if (!isBroken) halo(g, 0, -20, 118, LIME, '55')
-  const stone = '#4c3b5b', light = '#6e5880'
+/// Dark while it is corrupted. Once it is free, the same shrine stands in red and gold with a warm light inside.
+function drawShrine(g, isFree) {
+  halo(g, 0, -10, 118, isFree ? '#ffd98a' : LIME, isFree ? '99' : '55')
+  const wall = isFree ? '#a83248' : '#4c3b5b', light = isFree ? '#e2606a' : '#6e5880', roof = isFree ? '#2f6f7c' : '#4c3b5b', roofLight = isFree ? '#58a7ab' : '#6e5880'
   shape(g, NIGHT, null, 0, poly([-104, 84], [-92, 56], [92, 56], [104, 84]))
-  shape(g, stone, null, 0, poly([-97, 80], [-88, 60], [88, 60], [97, 80]))
+  shape(g, isFree ? '#8a7a94' : '#4c3b5b', null, 0, poly([-97, 80], [-88, 60], [88, 60], [97, 80]))
   for (const side of [-1, 1]) {
-    const top = isBroken && side > 0 ? 4 : -58
-    shape(g, NIGHT, null, 0, poly([side * 82, 62], [side * 78, top], [side * 48, top + (isBroken ? 12 : 0)], [side * 46, 62]))
-    shape(g, side < 0 ? light : stone, null, 0, poly([side * 77, 58], [side * 73, top + 6], [side * 53, top + (isBroken ? 16 : 6)], [side * 51, 58]))
-    for (const y of [18, 38]) shape(g, null, NIGHT, 2, line([side * 76, y], [side * 52, y + 2]))
+    shape(g, NIGHT, null, 0, poly([side * 82, 62], [side * 78, -58], [side * 48, -58], [side * 46, 62]))
+    shape(g, side < 0 ? light : wall, null, 0, poly([side * 77, 58], [side * 73, -52], [side * 53, -52], [side * 51, 58]))
+    for (const y of [18, 38]) shape(g, null, isFree ? '#ffd27a' : NIGHT, 2, line([side * 76, y], [side * 52, y + 2]))
   }
-  if (!isBroken) {
-    shape(g, NIGHT, null, 0, poly([-106, -54], [-88, -82], [-40, -72], [0, -96], [40, -72], [88, -82], [106, -54], [84, -46], [-84, -46]))
-    shape(g, light, null, 0, poly([-96, -57], [-84, -74], [-39, -64], [0, -86], [0, -53], [-82, -51]))
-    shape(g, stone, null, 0, poly([96, -57], [84, -74], [39, -64], [0, -86], [0, -53], [82, -51]))
-    shape(g, '#0d0714', null, 0, q => { q.moveTo(-42, 60); q.lineTo(-42, -10); q.quadraticCurveTo(0, -54, 42, -10); q.lineTo(42, 60) })
-    halo(g, 0, 8, 46, LIME, 'cc')
-    shape(g, NIGHT, LIME, 3, oval(0, 8, 21, 27))
-    shape(g, LIME, null, 0, oval(0, 8, 7, 21))
-    shape(g, '#f8ffe0', null, 0, oval(0, 4, 2.4, 9))
-  } else {
-    shape(g, stone, null, 0, poly([-30, 60], [-22, 34], [4, 28], [22, 44], [34, 60]))
-    shape(g, light, null, 0, poly([-22, 34], [4, 28], [-4, 48], [-26, 56]))
-    halo(g, 0, 20, 50, '#ffffff', '66')
+  shape(g, NIGHT, null, 0, poly([-106, -54], [-88, -82], [-40, -72], [0, -96], [40, -72], [88, -82], [106, -54], [84, -46], [-84, -46]))
+  shape(g, roofLight, null, 0, poly([-96, -57], [-84, -74], [-39, -64], [0, -86], [0, -53], [-82, -51]))
+  shape(g, roof, null, 0, poly([96, -57], [84, -74], [39, -64], [0, -86], [0, -53], [82, -51]))
+  if (isFree) shape(g, '#ffd27a', null, 0, poly([-84, -50], [84, -50], [80, -45], [-80, -45]))
+  shape(g, isFree ? '#ffc862' : '#0d0714', NIGHT, isFree ? 3 : 0.1, q => { q.moveTo(-42, 60); q.lineTo(-42, -10); q.quadraticCurveTo(0, -54, 42, -10); q.lineTo(42, 60) })
+  if (isFree) {
+    halo(g, 0, 14, 56, '#fffbe8', 'ff')
+    shape(g, '#ffffff', null, 0, poly([0, -16], [7, 5], [28, 12], [7, 19], [0, 42], [-7, 19], [-28, 12], [-7, 5]))
+    return
+  }
+  halo(g, 0, 8, 46, LIME, 'cc')
+  shape(g, NIGHT, LIME, 3, oval(0, 8, 21, 27))
+  shape(g, LIME, null, 0, oval(0, 8, 7, 21))
+  shape(g, '#f8ffe0', null, 0, oval(0, 4, 2.4, 9))
+}
+/// The one thing between the swarm and the shrine: a curtain of light on a holy rope. `state` 0 whole, 1 and 2 cracked, 3 gone.
+function drawSeal(g, state) {
+  const random = noise(77), hot = state === 0 ? LIME : state === 1 ? '#ffd35c' : '#ff8a5c'
+  if (state < 3) {
+    const veil = g.createLinearGradient(0, -66, 0, 74)
+    veil.addColorStop(0, hot + '30'); veil.addColorStop(0.5, hot + '66'); veil.addColorStop(1, hot + 'b0')
+    shape(g, veil, null, 0, q => { q.moveTo(-138, -60); q.quadraticCurveTo(0, -34, 138, -60); q.lineTo(138, 76); q.lineTo(-138, 76) })
+    for (let i = -4; i <= 4; i++) shape(g, null, hot + '55', 1.6, line([i * 30, -48 + Math.abs(i) * -2], [i * 30, 74]))
+    // The great sign in the middle.
+    shape(g, hot + '40', hot, 4, oval(0, 14, 46, 46))
+    shape(g, null, '#f8ffe0', 2, oval(0, 14, 37, 37))
+    for (let i = 0; i < 8; i++) { const turn = i * Math.PI / 4; shape(g, null, hot, 3, line([Math.cos(turn) * 15, 14 + Math.sin(turn) * 15], [Math.cos(turn) * 34, 14 + Math.sin(turn) * 34])) }
+    shape(g, '#f8ffe0', null, 0, oval(0, 14, 9, 9))
+    // Cracks run out from the middle, twice as many in the second state.
+    for (let i = 0; i < state * 7; i++) {
+      const turn = i * Math.PI * 2 / (state * 7) + random() * 0.4, points = [[0, 14]]
+      for (let far = 18; far < 74 + state * 34; far += 17) points.push([clampTo(Math.cos(turn + (random() - 0.5) * 0.5) * far * 1.3, 134), Math.max(-36, clampTo(14 + Math.sin(turn + (random() - 0.5) * 0.5) * far * 0.8, 72))])
+      shape(g, null, NIGHT, 5, line(...points))
+      shape(g, null, '#ffffff', 2.2, line(...points))
+    }
+    if (state === 2) for (const [x, y] of [[-88, -8], [74, 36], [98, -20], [-54, 52]]) shape(g, NIGHT + 'd0', '#ffffff', 2, poly([x - 13, y - 5], [x + 3, y - 15], [x + 15, y + 2], [x - 1, y + 14]))
+  }
+  for (const side of [-1, 1]) {
+    shape(g, NIGHT, null, 0, poly([side * 156, 82], [side * 153, -76], [side * 131, -76], [side * 128, 82]))
+    shape(g, side < 0 ? LACQUERLIGHT : LACQUER, null, 0, poly([side * 151, 78], [side * 149, -71], [side * 135, -71], [side * 133, 78]))
+    shape(g, NIGHT, null, 0, poly([side * 162, -72], [side * 158, -88], [side * 126, -88], [side * 122, -72]))
+    shape(g, '#e8b04b', null, 0, poly([side * 157, -76], [side * 154, -84], [side * 130, -84], [side * 127, -76]))
+    shape(g, NIGHT, null, 0, poly([side * 160, 84], [side * 157, 62], [side * 127, 62], [side * 124, 84]))
+    shape(g, '#4c3b5b', null, 0, poly([side * 156, 81], [side * 154, 66], [side * 130, 66], [side * 128, 81]))
+  }
+  const rope = state < 3 ? [q => { q.moveTo(-138, -62); q.quadraticCurveTo(0, -34, 138, -62) }] : [q => { q.moveTo(-138, -62); q.quadraticCurveTo(-112, -30, -114, 14) }, q => { q.moveTo(138, -62); q.quadraticCurveTo(116, -34, 119, -2) }]
+  for (const path of rope) { shape(g, null, NIGHT, 15, path); shape(g, null, '#e6cf9c', 10, path); g.setLineDash([3, 8]); shape(g, null, '#a07f4c', 10, path); g.setLineDash([]) }
+  if (state < 3) for (let i = 0; i < 6; i++) {
+    if (state > 0 && i === 1 || state > 1 && i === 4) continue
+    const x = -95 + i * 38, y = -50 + 14 * (1 - (x / 138) ** 2)
+    shape(g, '#fff8ea', NIGHT, 1.4, poly([x - 6, y], [x + 6, y], [x + 6, y + 11], [x + 11, y + 11], [x + 11, y + 25], [x, y + 25], [x, y + 14], [x - 6, y + 14]))
   }
 }
-
-function drawShield(g) {
-  const dome = g.createRadialGradient(0, 10, 60, 0, 0, 128)
-  dome.addColorStop(0, LIME + '00'); dome.addColorStop(0.8, LIME + '3a'); dome.addColorStop(0.97, LIME + 'c8'); dome.addColorStop(1, LIME + '00')
-  g.fillStyle = dome
-  g.beginPath(); g.arc(0, 0, 128, 0, Math.PI * 2); g.fill()
-  for (let i = 0; i < 6; i++) {
-    const turn = i * Math.PI / 3
-    shape(g, null, LIME + '50', 1.6, line([Math.cos(turn) * 36, Math.sin(turn) * 36], [Math.cos(turn) * 120, Math.sin(turn) * 120]))
-    shape(g, null, LIME + '50', 1.6, line([Math.cos(turn) * 78, Math.sin(turn) * 78], [Math.cos(turn + Math.PI / 3) * 78, Math.sin(turn + Math.PI / 3) * 78]))
-  }
+const clampTo = (value, most) => Math.max(-most, Math.min(most, value))
+function drawShard(g) {
+  const glass = poly([-10, -5], [2, -13], [12, 1], [-2, 13])
+  shape(g, '#ffffff', NIGHT, 2, glass)
+  shape(g, LIME, null, 0, poly([-8, -4], [2, -11], [1, 10]))
 }
-
-// MARK: The bridge
-
-/// Four rows of worn slabs, one above the other. The view cuts the picture into strips that follow the path.
 function drawBridge(g) {
   const random = noise(77), tones = ['#5d5f80', '#666789', '#56597a', '#6d6c8c', '#605a7c']
   g.fillStyle = '#20203a'
@@ -514,9 +595,10 @@ function drawArc(g, variant) {
 }
 
 const ART = {
-  imp: [40, 38, 0.86, drawImp],
-  brute: [112, 108, 0.9, drawBrute],
-  hexer: [56, 70, 0.92, drawHexer],
+  imp: [44, 42, 0.84, g => drawImp(g, false)],
+  impcrooked: [44, 42, 0.84, g => drawImp(g, true)],
+  brute: [116, 112, 0.9, drawBrute],
+  hexer: [60, 74, 0.92, drawHexer],
   wall0: [330, 130, 0.75, g => drawWall(g, 0)],
   wall1: [330, 130, 0.75, g => drawWall(g, 1)],
   wall2: [330, 130, 0.75, g => drawWall(g, 2)],
@@ -524,8 +606,12 @@ const ART = {
   cord: [330, 36, 0.5, g => drawCord(g, false)],
   cordcut: [330, 36, 0.5, g => drawCord(g, true)],
   shrine: [240, 210, 0.86, g => drawShrine(g, false)],
-  shrinebroken: [240, 210, 0.86, g => drawShrine(g, true)],
-  shield: [260, 260, 0.62, drawShield],
+  shrinefree: [240, 210, 0.86, g => drawShrine(g, true)],
+  seal0: [330, 184, 0.94, g => drawSeal(g, 0)],
+  seal1: [330, 184, 0.94, g => drawSeal(g, 1)],
+  seal2: [330, 184, 0.94, g => drawSeal(g, 2)],
+  sealbroken: [330, 184, 0.94, g => drawSeal(g, 3)],
+  shard: [28, 30, 0.5, drawShard],
   bridge: [340, 256, 0.5, drawBridge],
   post: [22, 62, 0.95, drawPost],
   lantern: [70, 70, 0.5, drawLantern],
@@ -559,15 +645,13 @@ const ART = {
 for (const form of FORMS) {
   ART['gate-' + form] = [184, 172, 0.92, g => { g.translate(0, 10); drawGate(g, form) }]
   ART['rim-' + form] = [220, 220, 0.5, g => drawRim(g, form)]
-  ART['obelisk-' + form] = [124, 126, 0.9, g => drawObelisk(g, form, false)]
-  ART['obelisk-' + form + '-lit'] = [124, 126, 0.9, g => drawObelisk(g, form, true)]
   ART['emblem-' + form] = [44, 44, 0.5, g => drawEmblem(g, form, 19, TINT[form])]
 }
 for (const skin of SKINS) for (const form of ['none', ...FORMS]) ART[`spirit-${skin}-${form}`] = [48, 48, 0.76, g => drawSpirit(g, skin, form)]
 for (const aura of AURAS) ART['aura-' + aura] = [200, 200, 0.5, g => drawAura(g, aura)]
 
 /// White shapes that light up for a moment when something is hit.
-for (const name of ['imp', 'brute', 'hexer', 'wall0', 'wall1', 'wall2']) {
+for (const name of ['imp', 'impcrooked', 'brute', 'hexer', 'wall0', 'wall1', 'wall2', 'seal0', 'seal1', 'seal2']) {
   const [width, height, foot, draw] = ART[name]
   ART['white-' + name] = [width, height, foot, g => {
     draw(g)

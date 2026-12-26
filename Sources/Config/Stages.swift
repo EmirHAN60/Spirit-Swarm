@@ -16,10 +16,10 @@ struct Stage {
     var number: Int
     let place: Int
     let length: Double
+    /// The strength of the seal.
     let shrineHP: Double
     /// Imps in each wave of the ritual.
     let wave: Int
-    let ritual: [Form]
     let items: [PathItem]
     /// Multiplies foes and their strength after the last shrine.
     var corruption = 1.0
@@ -36,7 +36,7 @@ struct Stage {
 
     static let all: [Stage] = [
         Stage(
-            number: 1, place: 1, length: 2500, shrineHP: 260, wave: 3, ritual: [.fire, .air, .earth],
+            number: 1, place: 1, length: 2360, shrineHP: 1250, wave: 3,
             items: [
                 .imps(at: 260, count: 6, x: 0),
                 .gate(at: 520, left: .air, right: .fire),
@@ -51,7 +51,7 @@ struct Stage {
             ]
         ),
         Stage(
-            number: 2, place: 2, length: 2900, shrineHP: 400, wave: 4, ritual: [.earth, .fire, .lightning],
+            number: 2, place: 2, length: 2730, shrineHP: 1700, wave: 4,
             items: [
                 .imps(at: 260, count: 9, x: 0),
                 .gate(at: 500, left: .earth, right: .lightning),
@@ -67,7 +67,7 @@ struct Stage {
             ]
         ),
         Stage(
-            number: 3, place: 3, length: 3200, shrineHP: 550, wave: 4, ritual: [.lightning, .air, .fire],
+            number: 3, place: 3, length: 3040, shrineHP: 2400, wave: 4,
             items: [
                 .imps(at: 250, count: 12, x: 0),
                 .gate(at: 480, left: .fire, right: .air),
@@ -85,7 +85,7 @@ struct Stage {
             ]
         ),
         Stage(
-            number: 4, place: 4, length: 3500, shrineHP: 600, wave: 4, ritual: [.air, .earth, .lightning],
+            number: 4, place: 4, length: 3300, shrineHP: 2700, wave: 4,
             items: [
                 .imps(at: 250, count: 14, x: -30),
                 .gate(at: 470, left: .lightning, right: .earth),
@@ -105,7 +105,7 @@ struct Stage {
             ]
         ),
         Stage(
-            number: 5, place: 5, length: 3900, shrineHP: 720, wave: 4, ritual: [.fire, .lightning, .earth],
+            number: 5, place: 5, length: 3720, shrineHP: 2700, wave: 4,
             items: [
                 .imps(at: 250, count: 16, x: 0),
                 .gate(at: 460, left: .air, right: .earth),

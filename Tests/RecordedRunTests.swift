@@ -27,7 +27,7 @@ final class RecordedRunTests: XCTestCase {
                 while step < point.step {
                     if swarm.phase == .lost { swarm.revive() }
                     let move = Pilot.decide(swarm)
-                    swarm.advance(dx: move.dx, dy: move.dy, isHeld: move.isHeld)
+                    swarm.advance(dx: move.dx, isHeld: move.isHeld)
                     step += 1
                 }
                 let place = "stage \(run.stage), upgrades \(run.level), step \(step)"
@@ -54,7 +54,7 @@ final class RecordedRunTests: XCTestCase {
         swarm.grow(200, x: 0, y: 0)
         XCTAssertEqual(swarm.count, GameConfig.Swarm.cap)
         measure {
-            for _ in 0..<120 { swarm.advance(dx: 0, dy: 0, isHeld: false) }
+            for _ in 0..<120 { swarm.advance(dx: 0, isHeld: false) }
         }
     }
 }

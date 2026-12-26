@@ -14,7 +14,7 @@ for (const [stage, level] of cases) {
   })
   while (swarm.phase !== 'won' && step < 60 * 200) {
     const move = pilot.decide(swarm)
-    swarm.advance(move.dx, move.dy, move.isHeld)
+    swarm.advance(move.dx, move.isHeld)
     step++
     if (step % 300 === 0) note()
     if (swarm.phase === 'lost') {

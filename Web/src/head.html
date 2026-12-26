@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Spirit Swarm: Elemental Harvest</title>
-<meta name="claude:search" content="A portrait browser game: steer a swarm of glowing forest spirits up a stone path with one finger or the arrow keys. Gates change the swarm into air, fire, earth or lightning, fallen foes release sparks that grow it, a gathered swarm links up and cuts roots, and three obelisks break the shield of a corrupted shrine. A crowd runner with tactics.">
+<meta name="claude:search" content="A portrait browser game: steer a swarm of glowing forest spirits up a stone path with one finger or the arrow keys. Gates change the swarm into air, fire, earth or lightning, fallen foes release sparks that grow it, a gathered swarm links up and cuts roots, and at the end the swarm charges the seal of a corrupted shrine against the clock. A crowd runner with tactics.">
 <style>
 :root { --night: #0b0820; --panel: #1d1a40; --edge: #5a4a86; --cream: #f4efd9; --soft: #b7c7d2; --essence: #8df0dc; --gems: #ff9ec7; --main: #ffbb3d; color-scheme: dark }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
@@ -24,6 +24,13 @@ body { display: grid; place-items: center; color: var(--cream); font: 600 17px/1
 #space { width: 48px }
 .track { height: 6px; border-radius: 3px; background: #0b0820c0; overflow: hidden; margin-top: 8px }
 .track i { display: block; height: 100%; background: var(--cream) }
+#seal { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; margin-top: 8px; text-shadow: 0 1px 3px var(--night) }
+#seal span { font-size: 16px }
+#seal .track { grid-column: 1; position: relative; height: 16px; border-radius: 8px; margin-top: 2px; border: 2px solid var(--night); background: #0b0820d0 }
+#seal .track i { background: linear-gradient(#e6ff9a, #a8dc2c) }
+#seal .track::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0000 calc(33.3% - 1px), var(--night) 0 calc(33.3% + 2px), #0000 0 calc(66.6% - 1px), var(--night) 0 calc(66.6% + 2px), #0000 0) }
+#clock { grid-row: 1 / 3; grid-column: 2; min-width: 58px; height: 52px; line-height: 48px; text-align: center; font-size: 32px; font-variant-numeric: tabular-nums; background: #0b0820c8; border: 2px solid var(--cream); border-radius: 14px }
+#seal.late #clock { background: #b3202a; animation: late 1s infinite } @keyframes late { 0% { transform: scale(1.14) } 40%, 100% { transform: none } }
 #gift, #hint { align-self: center; text-align: center; max-width: 320px; text-wrap: balance; opacity: 0; text-shadow: 0 1px 0 var(--night), 0 0 10px var(--night), 0 0 4px var(--night) }
 #gift { margin-top: 12px; color: var(--tint) }
 #gift.seen { animation: gift 2s both }
@@ -33,7 +40,6 @@ body { display: grid; place-items: center; color: var(--cream); font: 600 17px/1
 #hint.seen { animation: hint 2.2s both }
 @keyframes hint { 0%, 100% { opacity: 0 } 10%, 72% { opacity: .95 } }
 .ink { fill: none; stroke: var(--tint, #f4efd9); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round }
-.dash { stroke-dasharray: 9 8 }
 .sway { animation: sway 1.1s ease-in-out infinite alternate } @keyframes sway { from { transform: translateX(-9px) } to { transform: translateX(9px) } }
 .rise { animation: rise .9s ease-out infinite } @keyframes rise { from { transform: translateY(6px) } to { transform: translateY(-5px) } }
 .ring { transform-origin: 31px 30px; animation: ring .9s ease-in-out infinite } .out { animation-direction: reverse } @keyframes ring { from { transform: scale(1.15) } to { transform: scale(.45); opacity: .4 } }
@@ -82,7 +88,7 @@ li canvas { width: 48px; height: 48px }
 nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px } nav button { padding: 6px 2px; font-size: 15px; min-height: 44px }
 .say { color: var(--main); min-height: 0; font-size: 15px }
 #ad { position: absolute; inset: 0; background: #05080f; display: grid; place-content: center; gap: 18px; text-align: center; font-size: 26px }
-@media (prefers-reduced-motion: reduce) { #gift.seen { animation-timing-function: step-end } }
+@media (prefers-reduced-motion: reduce) { #gift.seen { animation-timing-function: step-end } #seal.late #clock { animation: none } }
 </style>
 </head>
 <body>
@@ -90,7 +96,8 @@ nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px } nav butto
   <canvas id="game" aria-label="Spirit Swarm"></canvas>
   <div id="hud">
     <div id="top"><button id="pause"></button><div id="number"><b id="count"></b><span id="form"></span></div><div id="space"></div></div>
-    <div class="track"><i id="way"></i></div>
+    <div class="track" id="path"><i id="way"></i></div>
+    <div id="seal" hidden><span data-text="seal"></span><div class="track"><i id="strength"></i></div><b id="clock"></b></div>
     <p id="gift" role="status"></p>
     <div id="hint" role="status"></div>
     <div id="link"><span data-text="link"></span><div class="track"><i id="energy"></i></div></div>

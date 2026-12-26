@@ -43,8 +43,8 @@ struct DebugDemo {
         case .link: swarm.isLinked && swarm.cords.contains(where: \.isCut)
         case .fight: swarm.y > 700 && swarm.enemies.filter { swarm.isWithin($0.x, $0.y, swarm.radius + 60) }.count > 5
         case .wall: swarm.walls.contains { $0.hp > 0 && $0.hp < $0.maxHP * 0.7 }
-        case .ritual: swarm.litObelisks == 1 && !swarm.blasts.isEmpty
-        case .open: swarm.isShrineOpen && swarm.shrine.hp < swarm.shrine.maxHP * 0.6
+        case .ritual: swarm.phase == .ritual && swarm.isLinked && !swarm.blasts.isEmpty
+        case .open: swarm.cracks == 2 && swarm.enemies.count > 1
         // The run goes on to its result.
         case .won, nil: false
         }

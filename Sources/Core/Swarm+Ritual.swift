@@ -3,9 +3,24 @@ import Foundation
 extension Swarm {
     // MARK: Ritual Assault
 
+    /// One seal, one bar, one clock: it breaks before the time is up, or the run is lost.
     mutating func updateRitual(_ dt: Double) {
         typealias Config = GameConfig.Ritual
-        let wasOpen = isShrineOpen
+        timeLeft = max(0, timeLeft - dt)
+        if shrine.hp <= 0 {
+            shrine.hp = 0
+            phase = .won
+            blasts = []
+            events.append(.won(x: shrine.x, y: shrine.y))
+            return
+        }
+        if timeLeft <= 0 {
+            phase = .lost
+            blasts = []
+            events.append(.late)
+            return
+        }
+        crackSeal()
         waveIn -= dt
         if waveIn <= 0 {
             waveIn = Config.wave
@@ -13,20 +28,13 @@ extension Swarm {
             sendWave()
         }
         castIn -= dt
-        if castIn <= 0 {
-            castIn = Config.cast
-            cast(x: x, y: y, radius: Config.smash, warn: Config.warn, by: 0)
-            if stage.number > 4, waves % 2 == 0 {
-                let castX = min(120, max(-120, x + (random.next() - 0.5) * 170))
-                let castY = y + (random.next() - 0.5) * 120
-                cast(x: castX, y: castY, radius: Config.smash, warn: Config.warn + 0.25, by: 0)
-            }
-        }
-        if !wasOpen { chargeObelisks(dt) }
-        if shrine.hp <= 0 {
-            phase = .won
-            blasts = []
-            events.append(.won(x: shrine.x, y: shrine.y))
+        guard castIn <= 0 else { return }
+        castIn = Config.cast
+        cast(x: x, y: y, radius: Config.smash, warn: Config.warn, by: 0)
+        if stage.number > 4, waves % 2 == 0 {
+            let castX = min(120, max(-120, x + (random.next() - 0.5) * 170))
+            let castY = y + (random.next() - 0.5) * 60
+            cast(x: castX, y: castY, radius: Config.smash, warn: Config.warn + 0.25, by: 0)
         }
     }
 
@@ -34,33 +42,25 @@ extension Swarm {
         let size = Double(stage.wave + waves / 3) * stage.corruption.squareRoot()
         for index in 0..<Int((size + 0.5).rounded(.down)) {
             let side = index % 2 == 0 ? -1.0 : 1.0
-            let impX = side * (70 + random.next() * 60)
-            let impY = shrine.y - 30 + random.next() * 40
+            let impX = side * (60 + random.next() * 70)
+            let impY = sealY + random.next() * 40
             addEnemy(.imp, x: impX, y: impY, isAwake: true)
         }
     }
 
-    /// More spirits charge faster, and the matching form twice as fast. The last light breaks the shield.
-    private mutating func chargeObelisks(_ dt: Double) {
+    /// Every third of the seal that breaks throws back the shadows, frees sparks and silences the shrine for a moment.
+    private mutating func crackSeal() {
         typealias Config = GameConfig.Ritual
-        for index in obelisks.indices where !obelisks[index].isLit && isWithin(obelisks[index].x, obelisks[index].y, Config.circle) {
-            let match = obelisks[index].form == form ? Config.match : 1
-            obelisks[index].charge += (Config.rate + Config.perSpirit * Double(count)) * match * dt
-            guard obelisks[index].charge >= Config.need else { continue }
-            obelisks[index].charge = Config.need
-            obelisks[index].isLit = true
-            let obelisk = obelisks[index]
-            events.append(.obelisk(obelisk.form, x: obelisk.x, y: obelisk.y))
-            for foe in enemies.indices {
-                let dx = enemies[foe].x - obelisk.x, dy = enemies[foe].y - obelisk.y
-                if dx * dx + dy * dy < Config.burst * Config.burst { enemies[foe].hp -= 6 }
-            }
-            if isShrineOpen {
-                castIn = Config.stun
-                events.append(.open(x: shrine.x, y: shrine.y))
-            }
-            return
+        let broken = 1 - shrine.hp / shrine.maxHP
+        guard cracks < Config.cracks - 1, broken * Double(Config.cracks) >= Double(cracks + 1) else { return }
+        cracks += 1
+        castIn = max(castIn, Config.pause)
+        blasts.removeAll { $0.caster == 0 }
+        for index in enemies.indices where enemies[index].kind == .imp && abs(enemies[index].y - sealY) < Config.burst {
+            enemies[index].hp = 0
         }
+        dropSouls(Config.souls, x: x, y: sealY - 30)
+        events.append(.crack(y: sealY))
     }
 
     // MARK: Soul Harvest

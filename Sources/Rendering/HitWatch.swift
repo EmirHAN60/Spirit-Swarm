@@ -22,13 +22,13 @@ struct HitWatch {
         var glow = 0.0
     }
 
-    static let shrine = -1000
+    static let seal = -1000
     static func wall(_ index: Int) -> Int { -1 - index }
 
     private var marks: [Int: Mark] = [:]
     private var won = 0, lost = 0, wait = 0.0
 
-    /// How brightly the enemy with this ID, a wall or the shrine lights up, from 0 to 1.
+    /// How brightly the enemy with this ID, a wall or the seal lights up, from 0 to 1.
     func glow(_ key: Int) -> Double { marks[key]?.glow ?? 0 }
 
     mutating func note(_ events: [SwarmEvent]) {
@@ -65,7 +65,7 @@ struct HitWatch {
         for (index, wall) in swarm.walls.enumerated() where wall.hp > 0 {
             check(Self.wall(index), hp: wall.hp, x: swarm.x, y: wall.y + 30, isBig: true)
         }
-        if swarm.phase == .ritual { check(Self.shrine, hp: swarm.shrine.hp, x: 0, y: swarm.shrine.y + 20, isBig: true) }
+        if swarm.phase == .ritual { check(Self.seal, hp: swarm.shrine.hp, x: swarm.x, y: swarm.sealY + 10, isBig: true) }
         marks = now
         wait -= dt
         if wait <= 0, won + lost > 0 {

@@ -15,28 +15,26 @@ extension Swarm {
         }
     }()
 
-    mutating func move(dx: Double, dy: Double, dt: Double) {
+    mutating func move(dx: Double, dt: Double) {
         typealias Config = GameConfig.Swarm
-        let edge = GameConfig.lane - Config.edge
+        let edge = GameConfig.lane - Config.edge, most = Config.steer * dt
         targetX = min(edge, max(-edge, targetX + dx))
-        let most = (phase == .ritual ? Config.arenaSteer : Config.steer) * dt
         x += min(most, max(-most, targetX - x))
         if phase == .ritual {
-            targetY = min(arena + GameConfig.Ritual.depth, max(arena, targetY + dy))
-            y += min(most, max(-most, targetY - y))
+            // Nothing stops the last charge before the seal.
+            y = max(y, min(y + GameConfig.Ritual.charge * dt, sealY - front))
             return
         }
         walk(dt)
         guard y >= arena else { return }
         phase = .ritual
         y = arena
-        targetY = arena + 20
         events.append(.ritual)
     }
 
     /// Barricades and brutes stop the swarm, and close foes slow it down.
     private mutating func walk(_ dt: Double) {
-        let front = min(radius, 70) * 0.8
+        let front = self.front
         var speed = GameConfig.Swarm.walk * (form == .air ? GameConfig.Form.airWalk : 1)
         var limit = Double.infinity
         var isBusy = false
@@ -49,7 +47,12 @@ extension Swarm {
             if enemy.isAwake, enemy.y - y < front + 70 { isBusy = true }
             if enemy.kind == .brute, abs(enemy.x - x) < width { limit = min(limit, enemy.y - bruteRadius - front * 0.8) }
         }
-        if isBusy { speed *= GameConfig.Swarm.busyWalk }
+        if isBusy {
+            speed *= GameConfig.Swarm.busyWalk
+        } else if !enemies.contains(where: \.isAwake) {
+            speed *= GameConfig.Swarm.briskWalk
+        }
+        if isPathClear { speed = GameConfig.Ritual.charge }
         y = max(y, min(y + speed * dt, limit))
     }
 
@@ -94,6 +97,8 @@ extension Swarm {
         if !isNear {
             isNear = enemies.contains { $0.isAwake && isWithin($0.x, $0.y, radius + Config.reach + GameConfig.foe($0.kind).radius) }
         }
+        let isAtSeal = phase == .ritual && sealY - y < radius + Config.sight
+        if isAtSeal { isNear = true }
         let isReady = isHeld && spread < 0.4 && count >= Config.least && energy > (isLinked ? 0 : Config.ignite)
         let was = isLinked
         isLinked = isNear && isReady
@@ -109,6 +114,7 @@ extension Swarm {
             let reach = radius + Config.reach + GameConfig.foe(enemies[index].kind).radius
             if isWithin(enemies[index].x, enemies[index].y, reach) { enemies[index].hp -= damage }
         }
+        if isAtSeal { shrine.hp -= damage * GameConfig.Ritual.linked }
     }
 
     /// A linked swarm cuts the roots. Any other swarm pays with spirits until the root tears.

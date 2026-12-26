@@ -8,7 +8,9 @@ final class SoundPlayer {
 
     private let engine = AVAudioEngine()
     private var voices: [AVAudioPlayerNode] = []
-    private var buffers: [Sound: AVAudioPCMBuffer] = [:]
+    /// Each sound in all of its pitches.
+    private var buffers: [Sound: [AVAudioPCMBuffer]] = [:]
+    private var turns: [Sound: Int] = [:]
     private var last: [Sound: TimeInterval] = [:]
     private var nextVoice = 0
     /// What happened since the last picture.
@@ -25,7 +27,7 @@ final class SoundPlayer {
     func prepare() {
         Task {
             let samples = await Task.detached(priority: .userInitiated) {
-                Dictionary(uniqueKeysWithValues: Sound.allCases.map { ($0, SoundSynth.samples(for: $0)) })
+                Dictionary(uniqueKeysWithValues: Sound.allCases.map { sound in (sound, sound.pitches.map { SoundSynth.samples(for: sound, pitch: $0) }) })
             }.value
             connect(samples)
         }
@@ -48,13 +50,16 @@ final class SoundPlayer {
     @discardableResult
     func play(_ sound: Sound) -> Bool {
         let now = ProcessInfo.processInfo.systemUptime
-        guard isOn, now - (last[sound] ?? -1) >= (sound == .hit ? 0.09 : pause), let buffer = buffers[sound], startIfNeeded() else {
+        guard isOn, now - (last[sound] ?? -1) >= (sound == .hit || sound == .clank ? 0.09 : pause),
+              let choice = buffers[sound], !choice.isEmpty, startIfNeeded() else {
             return false
         }
         last[sound] = now
+        let turn = turns[sound, default: 0]
+        turns[sound] = turn + 1
         let voice = voices[nextVoice]
         nextVoice = (nextVoice + 1) % voices.count
-        voice.scheduleBuffer(buffer, at: nil, options: .interrupts)
+        voice.scheduleBuffer(choice[turn % choice.count], at: nil, options: .interrupts)
         voice.play()
         return true
     }
@@ -69,7 +74,7 @@ final class SoundPlayer {
         }
     }
 
-    private func connect(_ samples: [Sound: [Float]]) {
+    private func connect(_ samples: [Sound: [[Float]]]) {
         // Ambient follows the silent switch and leaves the player's own music running.
         do {
             try AVAudioSession.sharedInstance().setCategory(.ambient)
@@ -88,7 +93,7 @@ final class SoundPlayer {
             engine.connect(voice, to: engine.mainMixerNode, format: format)
             return voice
         }
-        buffers = samples.compactMapValues { makeBuffer($0, format: format) }
+        buffers = samples.mapValues { $0.compactMap { makeBuffer($0, format: format) } }
         _ = startIfNeeded()
     }
 

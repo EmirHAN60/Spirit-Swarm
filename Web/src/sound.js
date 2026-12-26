@@ -1,37 +1,49 @@
 // Every sound is computed. Sources/Audio/SoundRecipe.swift holds the same recipes.
-// A layer: wave, pitch from, pitch to (or brightness of noise), delay, seconds, decay, level.
+// A sound: loudness, how hard it is driven, its layers.
+// A layer: wave, pitch from, pitch to, delay, seconds, decay, level. For noise the pitch is its brightness, for hiss how much of the deep part is left out.
 const SOUNDS = {
-  hit: [0.07, [['triangle', 520, 300, 0, 0.06, 0.02, 1], ['noise', 0.7, 0.3, 0, 0.04, 0.012, 0.5]]],
-  kill: [0.13, [['triangle', 340, 90, 0, 0.16, 0.05, 1], ['noise', 0.5, 0.1, 0, 0.12, 0.04, 0.8]]],
-  soul: [0.09, [['sine', 1046.5, 1318.51, 0, 0.13, 0.05, 1]]],
-  born: [0.11, [['sine', 783.99, 1174.66, 0, 0.16, 0.06, 1], ['sine', 1567.98, 1567.98, 0.05, 0.14, 0.04, 0.4]]],
-  fade: [0.08, [['sine', 420, 180, 0, 0.18, 0.07, 1]]],
-  shift: [0.26, [['sine', 392, 784, 0, 0.35, 0.16, 1], ['sine', 587.33, 1174.66, 0.08, 0.4, 0.15, 0.7], ['noise', 0.15, 0.6, 0, 0.3, 0.12, 0.4]]],
-  link: [0.16, [['triangle', 196, 392, 0, 0.3, 0.14, 1], ['sine', 1174.66, 1567.98, 0.05, 0.25, 0.08, 0.5]]],
-  cut: [0.2, [['noise', 0.9, 0.2, 0, 0.14, 0.04, 1], ['triangle', 880, 220, 0, 0.16, 0.05, 0.7]]],
-  tear: [0.2, [['noise', 0.4, 0.05, 0, 0.25, 0.08, 1], ['triangle', 160, 70, 0, 0.25, 0.09, 0.8]]],
-  warn: [0.09, [['sine', 233.08, 311.13, 0, 0.3, 0.15, 1], ['sine', 246.94, 329.63, 0, 0.3, 0.15, 0.6]]],
-  blast: [0.3, [['sine', 130, 42, 0, 0.45, 0.14, 1], ['noise', 0.45, 0.04, 0, 0.4, 0.1, 0.9]]],
-  wall: [0.32, [['noise', 0.6, 0.05, 0, 0.6, 0.15, 1], ['triangle', 120, 50, 0, 0.5, 0.15, 0.9], ['noise', 0.8, 0.3, 0.12, 0.2, 0.05, 0.5]]],
-  obelisk: [0.3, [['sine', 293.66, 293.66, 0, 0.9, 0.35, 1], ['sine', 440, 440, 0.08, 0.9, 0.3, 0.8], ['sine', 880, 880, 0.16, 0.7, 0.2, 0.5]]],
-  open: [0.34, [['noise', 0.9, 0.1, 0, 0.7, 0.2, 0.8], ['sine', 293.66, 587.33, 0, 0.9, 0.4, 1], ['sine', 1174.66, 880, 0.1, 0.6, 0.2, 0.5]]],
-  won: [0.32, [['sine', 293.66, 293.66, 0, 1, 0.4, 1], ['sine', 369.99, 369.99, 0.14, 1, 0.4, 0.9], ['sine', 440, 440, 0.28, 1, 0.4, 0.9], ['sine', 587.33, 587.33, 0.42, 1.3, 0.5, 1]]],
-  lost: [0.26, [['sine', 293.66, 277.18, 0, 0.6, 0.3, 1], ['sine', 233.08, 220, 0.25, 0.9, 0.4, 1]]],
-  press: [0.12, [['sine', 440, 660, 0, 0.08, 0.03, 1]]],
-  buy: [0.2, [['sine', 587.33, 587.33, 0, 0.2, 0.07, 1], ['sine', 880, 880, 0.07, 0.3, 0.1, 0.9]]]
+  hit: [0.09, 2.2, [['hiss', 0.55, 0.8, 0, 0.035, 0.008, 1], ['triangle', 760, 240, 0, 0.055, 0.016, 0.9], ['sine', 210, 90, 0, 0.05, 0.02, 0.6]]],
+  clank: [0.12, 2.4, [['hiss', 0.4, 0.7, 0, 0.03, 0.007, 1], ['triangle', 1340, 1290, 0, 0.12, 0.03, 0.5], ['triangle', 2170, 2110, 0, 0.09, 0.02, 0.35], ['sine', 170, 70, 0, 0.09, 0.03, 1]]],
+  kill: [0.14, 2, [['hiss', 0.3, 0.6, 0, 0.05, 0.014, 0.8], ['triangle', 420, 80, 0, 0.15, 0.04, 1], ['noise', 0.6, 0.1, 0.02, 0.12, 0.035, 0.7]]],
+  fell: [0.34, 2.6, [['hiss', 0.3, 0.6, 0, 0.06, 0.015, 0.8], ['sine', 150, 38, 0, 0.5, 0.15, 1.2], ['triangle', 620, 590, 0, 0.3, 0.07, 0.35], ['noise', 0.5, 0.05, 0.05, 0.4, 0.1, 0.8]]],
+  soul: [0.09, 1, [['sine', 1046.5, 1318.51, 0, 0.13, 0.05, 1], ['sine', 2637, 2637, 0.03, 0.08, 0.025, 0.25]]],
+  born: [0.11, 1, [['sine', 783.99, 1174.66, 0, 0.16, 0.06, 1], ['sine', 1567.98, 1567.98, 0.05, 0.14, 0.04, 0.4]]],
+  fade: [0.08, 1, [['sine', 420, 180, 0, 0.18, 0.07, 1]]],
+  shift: [0.28, 1.8, [['sine', 120, 52, 0, 0.22, 0.07, 1.1], ['hiss', 0.2, 0.7, 0, 0.05, 0.014, 0.7], ['triangle', 392, 784, 0.02, 0.32, 0.13, 0.6], ['sine', 587.33, 1174.66, 0.07, 0.38, 0.14, 0.6]]],
+  air: [0.16, 1, [['noise', 0.08, 0.75, 0, 0.32, 0.18, 1], ['hiss', 0.7, 0.3, 0.08, 0.3, 0.09, 0.5]]],
+  fire: [0.2, 2.2, [['noise', 0.5, 0.06, 0, 0.45, 0.14, 1], ['hiss', 0.3, 0.5, 0.05, 0.05, 0.012, 0.8], ['hiss', 0.3, 0.5, 0.14, 0.04, 0.01, 0.6], ['hiss', 0.3, 0.5, 0.19, 0.04, 0.01, 0.5]]],
+  earth: [0.3, 2.6, [['sine', 95, 36, 0, 0.4, 0.12, 1.2], ['noise', 0.3, 0.04, 0, 0.3, 0.07, 0.9], ['triangle', 210, 120, 0.09, 0.12, 0.03, 0.5]]],
+  lightning: [0.17, 2.8, [['hiss', 0.15, 0.8, 0, 0.09, 0.03, 1], ['triangle', 2400, 300, 0, 0.14, 0.05, 0.7], ['hiss', 0.4, 0.8, 0.11, 0.06, 0.015, 0.7]]],
+  link: [0.17, 1.6, [['triangle', 196, 392, 0, 0.3, 0.14, 1], ['sine', 1174.66, 1567.98, 0.05, 0.25, 0.08, 0.5], ['hiss', 0.7, 0.4, 0, 0.12, 0.03, 0.4]]],
+  cut: [0.22, 2, [['hiss', 0.5, 0.9, 0, 0.09, 0.022, 1], ['triangle', 1100, 200, 0, 0.15, 0.04, 0.8], ['sine', 140, 60, 0.02, 0.12, 0.04, 0.8]]],
+  tear: [0.2, 1.6, [['noise', 0.4, 0.05, 0, 0.25, 0.08, 1], ['triangle', 160, 70, 0, 0.25, 0.09, 0.8]]],
+  warn: [0.09, 1, [['sine', 233.08, 311.13, 0, 0.3, 0.15, 1], ['sine', 246.94, 329.63, 0, 0.3, 0.15, 0.6]]],
+  blast: [0.32, 2.6, [['hiss', 0.25, 0.5, 0, 0.05, 0.012, 0.8], ['sine', 150, 36, 0, 0.5, 0.14, 1.2], ['noise', 0.5, 0.04, 0, 0.4, 0.09, 0.9]]],
+  wall: [0.34, 2.4, [['hiss', 0.3, 0.6, 0, 0.07, 0.016, 0.9], ['sine', 130, 40, 0, 0.45, 0.13, 1.1], ['noise', 0.7, 0.05, 0, 0.55, 0.13, 1], ['triangle', 330, 150, 0.09, 0.09, 0.02, 0.6], ['triangle', 270, 120, 0.17, 0.09, 0.02, 0.5]]],
+  ritual: [0.34, 2, [['sine', 110, 52, 0, 0.5, 0.16, 1.2], ['noise', 0.35, 0.05, 0, 0.09, 0.025, 0.8], ['sine', 110, 48, 0.26, 0.7, 0.2, 1.3], ['noise', 0.35, 0.05, 0.26, 0.09, 0.025, 0.8]]],
+  tick: [0.15, 1.6, [['triangle', 880, 860, 0, 0.07, 0.018, 1], ['hiss', 0.5, 0.8, 0, 0.02, 0.005, 0.6]]],
+  crack: [0.34, 2.6, [['hiss', 0.35, 0.85, 0, 0.12, 0.022, 1.1], ['sine', 160, 45, 0, 0.35, 0.1, 1], ['triangle', 2093, 1980, 0, 0.4, 0.09, 0.4], ['triangle', 3322, 3150, 0.02, 0.3, 0.06, 0.3], ['hiss', 0.6, 0.9, 0.09, 0.06, 0.012, 0.7], ['hiss', 0.6, 0.9, 0.16, 0.05, 0.01, 0.5]]],
+  won: [0.4, 2.4, [['hiss', 0.3, 0.9, 0, 0.35, 0.07, 1], ['sine', 170, 32, 0, 0.9, 0.26, 1.4], ['noise', 0.8, 0.05, 0, 0.8, 0.2, 0.8], ['triangle', 3136, 2700, 0.05, 0.4, 0.08, 0.3], ['triangle', 2489, 2200, 0.13, 0.4, 0.08, 0.3], ['triangle', 3729, 3300, 0.2, 0.35, 0.07, 0.25],
+    ['sine', 293.66, 293.66, 0.34, 1.4, 0.5, 0.7], ['sine', 369.99, 369.99, 0.46, 1.3, 0.5, 0.6], ['sine', 440, 440, 0.58, 1.3, 0.5, 0.6], ['sine', 587.33, 587.33, 0.7, 1.4, 0.55, 0.8]]],
+  late: [0.34, 1.8, [['sine', 98, 92, 0, 1.6, 0.6, 1.2], ['sine', 138.6, 130, 0, 1.4, 0.5, 0.7], ['sine', 233.08, 220, 0.02, 1, 0.3, 0.4], ['noise', 0.2, 0.03, 0, 0.5, 0.15, 0.8]]],
+  lost: [0.26, 1, [['sine', 293.66, 277.18, 0, 0.6, 0.3, 1], ['sine', 233.08, 220, 0.25, 0.9, 0.4, 1]]],
+  press: [0.12, 1, [['sine', 440, 660, 0, 0.08, 0.03, 1]]],
+  buy: [0.2, 1, [['sine', 587.33, 587.33, 0, 0.2, 0.07, 1], ['sine', 880, 880, 0.07, 0.3, 0.1, 0.9]]]
 }
+/// What is heard often exists in three pitches that take turns, so a fight does not sound like one drill.
+const OFTEN = ['hit', 'clank', 'kill', 'soul'], PITCHES = [1, 1.09, 0.93]
 
 class Sounds {
-  constructor() { this.isOn = true; this.buffers = {}; this.last = {}; this.voices = 0 }
+  constructor() { this.isOn = true; this.buffers = {}; this.last = {}; this.turns = {}; this.voices = 0 }
   /// Browsers allow sound only after a touch.
   wake() {
     if (this.context) { if (this.context.state === 'suspended') this.context.resume(); return }
     const Context = window.AudioContext || window.webkitAudioContext
     if (!Context) return
     this.context = new Context()
-    for (const name in SOUNDS) this.buffers[name] = this.render(...SOUNDS[name])
+    for (const name in SOUNDS) this.buffers[name] = (OFTEN.includes(name) ? PITCHES : [1]).map(pitch => this.render(...SOUNDS[name], pitch))
   }
-  render(peak, layers) {
+  render(peak, drive, layers, pitch) {
     const rate = this.context.sampleRate, total = Math.max(...layers.map(l => l[3] + l[4])), mix = new Float32Array(Math.floor(total * rate))
     for (const [wave, start, end, delay, seconds, decay, level] of layers) {
       const first = Math.floor(delay * rate)
@@ -39,17 +51,22 @@ class Sounds {
       for (let i = 0; i < Math.floor(seconds * rate) && first + i < mix.length; i++) {
         const time = i / rate, glide = start + (end - start) * time / seconds
         let value
-        if (wave === 'noise') { smooth += (Math.random() * 2 - 1 - smooth) * glide; value = smooth } else {
-          turn = (turn + glide / rate) % 1
+        if (wave === 'noise' || wave === 'hiss') {
+          const now = Math.random() * 2 - 1
+          smooth += (now - smooth) * glide
+          value = wave === 'noise' ? smooth : now - smooth
+        } else {
+          turn = (turn + glide * pitch / rate) % 1
           value = wave === 'sine' ? Math.sin(2 * Math.PI * turn) : 4 * Math.abs(turn - 0.5) - 1
         }
         mix[first + i] += value * level * Math.exp(-time / decay) * Math.min(time / 0.002, 1) * Math.min((seconds - time) / 0.006, 1)
       }
     }
+    // Driving it into the limit makes the first blow dense and short.
     let loudest = 0
     for (const sample of mix) loudest = Math.max(loudest, Math.abs(sample))
     const buffer = this.context.createBuffer(1, mix.length, rate), channel = buffer.getChannelData(0)
-    for (let i = 0; i < mix.length; i++) channel[i] = mix[i] / loudest * peak
+    for (let i = 0; i < mix.length; i++) channel[i] = Math.tanh(mix[i] / loudest * drive) / Math.tanh(drive) * peak
     return buffer
   }
   /// At most three new sounds in a frame, the most important ones first.
@@ -61,10 +78,11 @@ class Sounds {
   play(name) {
     if (!this.isOn || !this.context || this.context.state !== 'running' || !this.buffers[name]) return false
     const now = this.context.currentTime
-    if (now - (this.last[name] ?? -1) < (name === 'hit' ? 0.09 : 0.055) || this.voices >= 12) return false
+    if (now - (this.last[name] ?? -1) < (name === 'hit' || name === 'clank' ? 0.09 : 0.055) || this.voices >= 12) return false
     this.last[name] = now
     const source = this.context.createBufferSource()
-    source.buffer = this.buffers[name]
+    const turn = this.turns[name] = ((this.turns[name] ?? -1) + 1) % this.buffers[name].length
+    source.buffer = this.buffers[name][turn]
     source.connect(this.context.destination)
     this.voices++
     source.onended = () => this.voices--

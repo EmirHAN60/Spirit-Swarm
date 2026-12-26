@@ -13,6 +13,9 @@ final class GameModel: ObservableObject {
     struct Result {
         let isWon: Bool
         let stars, spirits, peak, harvested, essence: Int
+        /// In hundredths, if the swarm reached the seal and could not break it.
+        var seal: Int?
+        var isLate = false
         var isDoubled = false
     }
 
@@ -69,7 +72,8 @@ final class GameModel: ObservableObject {
         scene.onStep = { [weak self] swarm in
             guard let self else { return }
             hud.show(swarm)
-            for event in swarm.events { if let sound = Self.sound(of: event) { sounds.hear(sound) } }
+            for event in swarm.events { for sound in Self.sounds(of: event) { sounds.hear(sound) } }
+            if hud.isTicking { sounds.hear(.tick) }
             haptics.feel(swarm.events)
         }
         scene.onFrame = { [weak self] in self?.sounds.playHeard() }
@@ -85,25 +89,27 @@ final class GameModel: ObservableObject {
         notifications.words = { [weak self] in self?.reminderWords($0) ?? ("", "") }
     }
 
-    private static func sound(of event: SwarmEvent) -> Sound? {
+    private static func sounds(of event: SwarmEvent) -> [Sound] {
         switch event {
-        case .hit: .hit
-        case .kill: .kill
-        case .fade: .fade
-        case .warn: .warn
-        case .blast: .blast
-        case .shift: .shift
-        case .link: .link
-        case .cut: .cut
-        case .tear: .tear
-        case .wall: .wall
-        case .soul: .soul
-        case .born: .born
-        case .obelisk: .obelisk
-        case .open: .open
-        case .won: .won
-        case .lost: .lost
-        case .bolt, .block, .ritual: nil
+        case .hit(.foe(.brute), _, _, _, _), .hit(.wall, _, _, _, _), .hit(.seal, _, _, _, _): [.clank]
+        case .hit: [.hit]
+        case .kill(let kind, _, _): [kind == .brute ? .fell : .kill]
+        case .fade: [.fade]
+        case .warn: [.warn]
+        case .blast: [.blast]
+        case .shift(let form, _, _, _): [.shift, form.sound]
+        case .link: [.link]
+        case .cut: [.cut]
+        case .tear: [.tear]
+        case .wall: [.wall]
+        case .soul: [.soul]
+        case .born: [.born]
+        case .ritual: [.ritual]
+        case .crack: [.crack]
+        case .won: [.won]
+        case .late: [.late]
+        case .lost: [.lost]
+        case .bolt, .block: []
         }
     }
 
@@ -195,7 +201,8 @@ final class GameModel: ObservableObject {
         let isWon = swarm.phase == .won
         let essence = profile.finish(stage: swarm.stage.number, isWon: isWon, stars: swarm.stars, spirits: swarm.count, share: swarm.share)
         result = Result(
-            isWon: isWon, stars: swarm.stars, spirits: swarm.count, peak: swarm.peak, harvested: swarm.harvested, essence: essence
+            isWon: isWon, stars: swarm.stars, spirits: swarm.count, peak: swarm.peak, harvested: swarm.harvested, essence: essence,
+            seal: isWon || swarm.y < swarm.arena ? nil : min(99, Int(swarm.sealBroken * 100)), isLate: !isWon && swarm.count > 0
         )
         ads.runEnded()
         screen = .result

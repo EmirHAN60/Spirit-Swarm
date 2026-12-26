@@ -107,7 +107,7 @@ final class Backdrop {
     }
 
     /// A number from 0 to 1 that always belongs to the same thing.
-    static func number(_ index: Int, _ salt: Int) -> Double {
+    nonisolated static func number(_ index: Int, _ salt: Int) -> Double {
         let value = UInt32(truncatingIfNeeded: index * 73 + salt * 151 + 7) &* 2_654_435_761
         return Double((value ^ (value >> 15)) % 1000) / 1000
     }

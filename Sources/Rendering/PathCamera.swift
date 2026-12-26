@@ -15,6 +15,8 @@ struct PathCamera {
     private(set) var horizon = 0.0
     /// The place on the path at the lower edge.
     private(set) var y = -128.0
+    /// The eye leans a little to the side of the swarm, so near things slide past far ones.
+    private var side = 0.0
     private var base = 0.0
     /// Up to this height the path is drawn without the bend.
     private var straight = 0.0
@@ -28,8 +30,9 @@ struct PathCamera {
     }
 
     mutating func aim(at swarm: Swarm, dt: Double, isNew: Bool) {
-        let goal = swarm.phase == .path || swarm.y < swarm.arena ? swarm.y - 128 : swarm.arena - 84
-        y += (goal - y) * (isNew ? 1 : min(1, dt * 5))
+        let goal = swarm.phase == .path ? swarm.y - 128 : min(swarm.y - 128, swarm.sealY - 208), pull = isNew ? 1 : min(1, dt * 5)
+        y += (goal - y) * pull
+        side += (swarm.x * 0.1 - side) * pull
     }
 
     func see(_ x: Double, _ placeY: Double) -> (point: CGPoint, scale: CGFloat) {
@@ -42,7 +45,7 @@ struct PathCamera {
             scale *= exp(-0.5 * over * over / (1 + over))
         }
         scale *= unit
-        let screenX = Double(size.width) / 2 + x * scale, screenY = base + up * unit
+        let screenX = Double(size.width) / 2 + (x - side) * scale, screenY = base + up * unit
         return (CGPoint(x: screenX, y: screenY), CGFloat(scale))
     }
 

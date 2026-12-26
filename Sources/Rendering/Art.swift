@@ -35,15 +35,15 @@ final class Art {
         // White shapes stand exactly where the pictures do that they light up.
         let name = name.hasPrefix("white-") ? String(name.dropFirst(6)) : name
         switch name {
-        case "imp", "shrine", "shrinebroken": return 0.14
+        case "imp", "impcrooked": return 0.16
+        case "shrine", "shrinefree": return 0.14
         case "wall0", "wall1", "wall2", "wallbroken": return 0.25
-        case "shield": return 0.38
         case "pine", "cherry", "post": return 0.05
         case "hexer": return 0.08
         case "brute", "flame": return 0.1
         default:
             if name.hasPrefix("gate-") { return 0.08 }
-            if name.hasPrefix("obelisk-") { return 0.1 }
+            if name.hasPrefix("seal") { return 0.06 }
             return name.hasPrefix("spirit-") ? 0.24 : 0.5
         }
     }

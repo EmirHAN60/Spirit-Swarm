@@ -5,17 +5,20 @@ extension WorldNode {
     func drawSpirits(_ swarm: Swarm) {
         let name = "spirit-\(skin)-\(swarm.form?.rawValue ?? "none")"
         let alpha = swarm.calm > 0 && sin(time * 24) > 0.3 ? 0.4 : 1
+        // After the seal is gone the whole swarm bursts through.
+        let slow = 1 - min(1, wonFor / 1.1), rush = 190 * (1 - slow * slow)
         for (index, spirit) in swarm.spirits.enumerated() {
-            let lift = 4 + sin(time * 5 + Double(spirit.id) * 2.1) * 3
-            stand(name, spirit.x, spirit.y, alpha: alpha, lift: lift)
+            let y = spirit.y + rush, size = 0.86 + Double(spirit.id % 5) * 0.055
+            let lift = (rush > 0 ? 12 : 3) + sin(time * 5 + Double(spirit.id) * 2.1) * 2.5
+            stand(name, spirit.x, y, size: size, alpha: alpha, lift: lift)
             if spirit.armor > 0 {
-                stand(spirit.armor > 1 ? "armor2" : "armor1", spirit.x, spirit.y, alpha: 0.9, lift: 13 + lift, over: 0.05)
+                stand(spirit.armor > 1 ? "armor2" : "armor1", spirit.x, y, size: size, alpha: 0.9, lift: 13 + lift, over: 0.05)
             }
-            drawTrail(of: spirit, index: index, swarm: swarm)
+            if rush == 0 { drawTrail(of: spirit, index: index, swarm: swarm) }
         }
     }
 
-    /// Air leaves streaks behind each spirit. Fire leaves tongues of flame that rise.
+    /// Air leaves streaks behind each spirit, fire leaves tongues of flame that rise, and earth kicks up dust.
     private func drawTrail(of spirit: Spirit, index: Int, swarm: Swarm) {
         if swarm.form == .air {
             let long = 56 + 16 * sin(time * 13 + Double(index) * 2), scale = camera.see(spirit.x, spirit.y).scale
@@ -23,6 +26,12 @@ extension WorldNode {
             line(
                 "streak", from: spot(spirit.x, spirit.y, up: 11), to: end, wide: 13 * scale, color: Theme.tint(.air), alpha: 0.75,
                 z: camera.depth(spirit.y) - 0.04, isLight: false
+            )
+        } else if swarm.form == .earth, index % 3 == 0 {
+            let way = time * 1.7 + Double(index) * 0.37, age = way - way.rounded(.down)
+            lay(
+                "glow", spirit.x + sin(Double(index) * 2.4) * 8, spirit.y - 8 - age * 22, size: 12 + age * 20,
+                color: Theme.dust, alpha: 0.6 * (1 - age), z: 4
             )
         } else if swarm.form == .fire, index % 2 == 0 {
             let size = 0.75 + 0.2 * sin(time * 17 + Double(index)), isFlipped = (Int(time * 9) + index) % 2 == 0
@@ -72,9 +81,9 @@ extension WorldNode {
             .sorted { atan2($0.dy, $0.dx) < atan2($1.dy, $1.dx) }
         let scale = camera.see(swarm.x, swarm.y).scale
         let places = knots.map { spot(swarm.x + $0.dx * 1.16, swarm.y + $0.dy * 1.16, up: 22) }
-        for (step, wide) in [(5, CGFloat(4)), (1, 6.5)] {
+        for (step, wide) in [(5, CGFloat(3)), (1, 6.5)] {
             for index in places.indices {
-                let alpha = strength * (0.8 + 0.2 * sin(time * 16 + Double(index) * 1.3))
+                let alpha = strength * (step == 1 ? 1 : 0.4) * (0.8 + 0.2 * sin(time * 16 + Double(index) * 1.3))
                 tie(places[index], places[(index + step) % places.count], wide: wide * scale, form: swarm.form, alpha: alpha)
             }
         }
@@ -86,6 +95,13 @@ extension WorldNode {
 
     /// Threads to whatever the link burns.
     private func reach(for swarm: Swarm, from places: [CGPoint], scale: CGFloat) {
+        if swarm.phase == .ritual, swarm.sealY - swarm.y < swarm.radius + GameConfig.Link.sight {
+            for (index, from) in places.sorted(by: { $0.y > $1.y }).prefix(5).enumerated() {
+                let x = swarm.x + Double(index - 2) * 34 + sin(time * 9 + Double(index)) * 10
+                let goal = spot(x, swarm.sealY, up: CGFloat(46 + index % 2 * 30))
+                tie(from, goal, wide: 8 * scale, form: swarm.form, alpha: linkGlow * (0.75 + 0.25 * sin(time * 24 + Double(index) * 2)))
+            }
+        }
         var left = 9
         for enemy in swarm.enemies where left > 0 && enemy.isAwake {
             guard swarm.isWithin(enemy.x, enemy.y, swarm.radius + GameConfig.Link.reach + GameConfig.foe(enemy.kind).radius) else { continue }

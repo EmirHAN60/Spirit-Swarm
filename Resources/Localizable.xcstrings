@@ -494,36 +494,19 @@
         }
       }
     },
-    "hint.obelisk": {
+    "hint.seal": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stand in each circle to light its obelisk. The matching form is twice as fast."
+            "value": "Hold! The Spirit Link tears at the seal."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dikilitaşı yakmak için halkasında dur. Aynı form iki kat hızlıdır."
-          }
-        }
-      }
-    },
-    "hint.shrine": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The shield is down. Go up to the shrine!"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kalkan düştü. Tapınağa yüklen!"
+            "value": "Basılı tut! Ruh Bağı mührü parçalar."
           }
         }
       }
@@ -558,6 +541,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sürükleyerek yönlendir. Basılı tutunca sürü toplanır, bırakınca yayılır."
+          }
+        }
+      }
+    },
+    "hint.strike": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shrine strikes at the swarm. Slip out of the ring!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tapınak sürüye vurur. Halkadan sıyrıl!"
+          }
+        }
+      }
+    },
+    "late": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The seal held"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mühür dayandı"
           }
         }
       }
@@ -1208,6 +1225,23 @@
         }
       }
     },
+    "revive.late": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch a video and go on with 24 more spirits and 10 more seconds. Once per run."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video izle, 24 ruh ve 10 saniye daha kazan. Tur başına bir kez."
+          }
+        }
+      }
+    },
     "revive.no": {
       "extractionState": "manual",
       "localizations": {
@@ -1255,6 +1289,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video izle"
+          }
+        }
+      }
+    },
+    "ritual": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break the seal before time runs out!"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süre dolmadan mührü kır!"
+          }
+        }
+      }
+    },
+    "seal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrine seal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tapınağın mührü"
+          }
+        }
+      }
+    },
+    "seal.broken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seal broken"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kırılan mühür"
           }
         }
       }

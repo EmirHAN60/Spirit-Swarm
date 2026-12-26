@@ -48,7 +48,7 @@ final class GameSKView: SKView {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let finger, touches.contains(finger) else { return }
         let now = finger.location(in: self), before = finger.previousLocation(in: self)
-        model.scene.pull(dx: now.x - before.x, dy: before.y - now.y)
+        model.scene.pull(now.x - before.x)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { lift(touches) }

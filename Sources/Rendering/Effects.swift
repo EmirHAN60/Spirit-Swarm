@@ -13,6 +13,8 @@ struct Flash {
         case mote
         /// A tongue of flame.
         case flame
+        /// A piece that flies up, turns and falls down again.
+        case shard
     }
 
     let kind: Kind
@@ -21,6 +23,7 @@ struct Flash {
     var size = 0.0
     let color: UIColor
     let seconds: Double
+    var lift = 0.0, turn = 0.0
     var age = 0.0
 
     var share: Double { min(1, age / seconds) }
@@ -36,14 +39,22 @@ struct Effects {
     var isCalm = false
     private var time = 0.0
     private var lastPause = -1.0
+    /// Blows against the seal so far.
+    private var blows = 0
     private let most = 130
 
-    mutating func note(_ events: [SwarmEvent], form: Form?) {
-        let color = Theme.tint(form)
-        for event in events {
+    mutating func note(_ swarm: Swarm) {
+        let form = swarm.form, color = Theme.tint(form)
+        for event in swarm.events {
             switch event {
-            case .hit(let x, let y, let fromX, let fromY):
+            case .hit(let target, let x, let y, let fromX, let fromY):
                 guard flashes.count < 60 else { continue }
+                if target == .seal {
+                    // The whole swarm strikes here, so only every third blow is shown: the spirits have to stay visible.
+                    blows += 1
+                    guard blows % 3 == 0 else { continue }
+                    add(Flash(kind: .pop, x: x, y: y, size: 26, color: .white, seconds: 0.16))
+                }
                 add(Flash(kind: .slash, x: fromX, y: fromY, toX: x, toY: y, size: 6, color: color, seconds: 0.14))
                 switch form {
                 case .fire: add(Flash(kind: .flame, x: x + (fromX - x) * 0.3, y: y, toX: fromX, size: 0.9, color: .white, seconds: 0.34))
@@ -71,11 +82,14 @@ struct Effects {
             case .shift(let form, let x, let y, _):
                 add(Flash(kind: .ring, x: x, y: y, size: 300, color: Theme.tint(form), seconds: 0.6))
                 scatter(x, y, count: 16, color: Theme.tint(form))
-            case .obelisk(let form, let x, let y):
-                add(Flash(kind: .ring, x: x, y: y, size: 320, color: Theme.tint(form), seconds: 0.8))
-                scatter(x, y, count: 12, color: Theme.tint(form))
-                stop(0.06)
-                jolt(0.7)
+            case .crack(let y):
+                stop(0.08)
+                jolt(1.3)
+                shatter(y, count: 10)
+                add(Flash(kind: .ring, x: 0, y: y, size: 420, color: .white, seconds: 0.6))
+            case .late:
+                jolt(1.6)
+                for size in [360.0, 620] { add(Flash(kind: .ring, x: swarm.x, y: swarm.y, size: size, color: Theme.loss, seconds: 0.8)) }
             case .cut(let x, let y):
                 add(Flash(kind: .slash, x: -150, y: y, toX: 150, toY: y, size: 16, color: Theme.pale(form), seconds: 0.3))
                 scatter(x, y, count: 9, color: color)
@@ -89,13 +103,17 @@ struct Effects {
                     add(Flash(kind: .pop, x: x, y: y, size: 90, color: Theme.tint(.fire), seconds: 0.5))
                     scatter(x, y, count: 4, color: Theme.ember)
                 }
+                shatter(y, count: 8, color: Theme.dust)
             case .born(let x, let y):
                 add(Flash(kind: .pop, x: x, y: y, size: 34, color: color, seconds: 0.3))
-            case .open(let x, let y), .won(let x, let y):
-                stop(0.1)
-                jolt(1.6)
-                scatter(x, y, count: 20, color: .white)
-                add(Flash(kind: .ring, x: x, y: y, size: 460, color: .white, seconds: 1))
+            case .won(let x, let y):
+                stop(0.13)
+                jolt(2.2)
+                shatter(swarm.sealY, count: 26)
+                for place in [swarm.sealY, y] {
+                    scatter(x, place, count: 18, color: .white)
+                    add(Flash(kind: .ring, x: x, y: place, size: 560, color: Theme.pale(form), seconds: 1.1))
+                }
             case .warn, .link, .soul, .ritual, .lost:
                 break
             }
@@ -112,6 +130,17 @@ struct Effects {
             add(Flash(
                 kind: .mote, x: x, y: y, toX: x + cos(turn) * far, toY: y + sin(turn) * far * 0.7,
                 size: 11, color: color, seconds: 0.35 + Double(index % 4) * 0.07
+            ))
+        }
+    }
+
+    /// Pieces along the whole width of the path. Without a color they are glass of the seal.
+    private mutating func shatter(_ y: Double, count: Int, color: UIColor = Theme.lime) {
+        for index in 0..<count {
+            let x = (Double(index) / Double(count - 1) - 0.5) * 250, turn = Backdrop.number(index, 61)
+            add(Flash(
+                kind: .shard, x: x, y: y, toX: x * 1.35 + (turn - 0.5) * 70, toY: y - 40 + Backdrop.number(index, 62) * 150,
+                size: 16 + Backdrop.number(index, 63) * 22, color: color, seconds: 0.6 + turn * 0.5, lift: 60 + turn * 110, turn: (turn - 0.5) * 14
             ))
         }
     }

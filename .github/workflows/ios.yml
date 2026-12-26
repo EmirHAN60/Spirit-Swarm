@@ -71,7 +71,7 @@ jobs:
             shot menu 15
             shot start 8 -demo start
             shot link 25 -demo link
-            shot ritual 60 -demo ritual
+            shot ritual 70 -demo ritual
             shot shop 8 -screen shop
             shot settings-turkish 8 -screen settings -AppleLanguages "(tr)" -AppleLocale tr_TR
             if [ "$kind" = iPhone-17-Pro-Max ]; then
@@ -79,8 +79,8 @@ jobs:
               shot gate 15 -demo gate -stage 4
               shot earth 25 -demo fight -stage 5
               shot fight 30 -demo fight -stage 2
-              shot open 70 -demo open -stage 2
-              shot result 80 -demo won
+              shot open 90 -demo open -stage 5
+              shot result 90 -demo won
               shot upgrades 8 -screen upgrades
               shot reminders 8 -screen remind
               shot menu-turkish 10 -AppleLanguages "(tr)" -AppleLocale tr_TR
