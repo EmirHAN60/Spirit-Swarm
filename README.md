@@ -27,6 +27,8 @@ One finger does everything. **Dragging** steers. **Holding** gathers the swarm, 
 | Spirit Link | A gathered swarm of 10 or more ties itself together while there is something to cut: it cuts roots and hurts every foe it touches. The link runs out and comes back faster while the swarm is spread. |
 | Ritual Assault | At the end, stand in the circles to light three obelisks. The matching form is twice as fast. Then the shield falls and the swarm can strike the shrine. |
 
+A sign beside a strength bar shows the form that hurts it most. Barricades crack and burn as they lose strength. Two arrows over a gate mean that it raises the present form. Hints are signs without words. Each one shows once, for two seconds.
+
 There are five stages. After them the path starts again with more corruption, without an end.
 
 ## Where things are
@@ -41,7 +43,17 @@ There are five stages. After them the path starts again with more corruption, wi
 | `Sources/Audio` | Sounds, computed at the start |
 | `Web/src`, `Tools` | The browser version and the scripts that make the files below |
 
-**Pooling:** all sprites come from pools that are filled at the start and used again in every frame, and all pictures share one atlas. The swarm is limited to 120 spirits and the effects to 90.
+**Pooling:** sprites and pop-up numbers come from pools that are used again in every frame. Pictures share one atlas, apart from the bridge, the mountains and the moon. The limits are 120 spirits, 130 short effects, 12 numbers and 12 sound voices, with at most 3 new sounds per frame.
+
+**Feedback never changes the rules.** `Effects`, `HitWatch` and `WorldNode` only look at the swarm. A heavy hit holds the game for up to 0.1 seconds between two steps of the rules, so the recorded runs stay the same.
+
+| File in `Sources/Rendering` | Draws |
+| --- | --- |
+| `Backdrop` | Sky, moon, three lines of mountains, mist, petals, embers, dark edges |
+| `WorldNode+Bridge` | Slabs, railing, lanterns, trees |
+| `WorldNode+Swarm` | Spirits, trails and light of each form, Spirit Link, flying sparks |
+| `WorldNode` | Gates, barricades, foes, ritual, short effects |
+| `HitWatch` | What lights up when it is hit, and the numbers |
 
 After a change in `Web/src`, run what applies: `python3 Tools/build-web.py` (browser page), `python3 Tools/make-strings.py` (words), `node Tools/export-art.js` (pictures), `node Tools/record-runs.js` (runs for the tests). Rules and numbers must be changed in Swift and in `Web/src/rules.js` alike.
 
