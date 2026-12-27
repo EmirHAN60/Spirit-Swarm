@@ -126,9 +126,10 @@ private struct DangerEdge: View {
     }
 
     var body: some View {
-        edge
+        let steady: Double? = isCalm ? 0.5 : nil, strength = isLast ? 1 : 0.6
+        return edge
             .keyframeAnimator(initialValue: 0.2, trigger: seconds) { edge, light in
-                edge.opacity(isCalm ? 0.5 : light * (isLast ? 1 : 0.6))
+                edge.opacity(steady ?? light * strength)
             } keyframes: { _ in
                 CubicKeyframe(1, duration: 0.08)
                 CubicKeyframe(0.2, duration: 0.85)
@@ -168,7 +169,9 @@ private struct SealBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        // How far the clock jumps with each of the last seconds. The last three jump higher.
+        let high = !values.isInDanger || isCalm ? 0 : values.isLast ? 0.35 : 0.14
+        return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(L10n.text("seal")).font(.forest(16)).foregroundStyle(Color.cream).shadow(color: .night, radius: 3)
                 GeometryReader { space in
@@ -190,9 +193,8 @@ private struct SealBar: View {
                 .frame(width: 58, height: 50)
                 .background(clockColor, in: RoundedRectangle(cornerRadius: 14))
                 .overlay { RoundedRectangle(cornerRadius: 14).stroke(Color.cream, lineWidth: 2) }
-                // With each of the last seconds the clock jumps, the last three times higher.
                 .keyframeAnimator(initialValue: 0.0, trigger: values.seconds) { clock, jump in
-                    clock.scaleEffect(values.isInDanger && !isCalm ? 1 + jump * (values.isLast ? 0.35 : 0.14) : 1)
+                    clock.scaleEffect(1 + jump * high)
                 } keyframes: { _ in
                     CubicKeyframe(1, duration: 0.08)
                     CubicKeyframe(0, duration: 0.4)

@@ -1,7 +1,7 @@
 import XCTest
 @testable import SpiritSwarm
 
-/// Sixteen whole runs from the browser version. The Swift rules must reach the same places at the same times.
+/// Sixteen runs from the browser version. The Swift rules must reach the same places at the same times.
 /// After any change of rules or numbers: node Tools/record-runs.js
 final class RecordedRunTests: XCTestCase {
     private struct Run: Decodable {

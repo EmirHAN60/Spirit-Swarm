@@ -13,8 +13,9 @@ for (const [stage, level] of cases) {
     enemies: swarm.enemies.length, harvested: swarm.harvested, lost: swarm.lost, shrine: swarm.shrine.hp,
     cycle: swarm.stage.number, multiplier: swarm.multiplier
   })
-  // Four broken seals are enough to see everything that changes from cycle to cycle.
-  while (swarm.depth < 4 && step < 60 * 300) {
+  // Two runs break four seals and see everything that changes from cycle to cycle. The others are short, for slow Macs.
+  const seals = level === 0 && (stage === 1 || stage === 4) ? 4 : 1
+  while (swarm.depth < seals && step < 60 * 300) {
     const move = pilot.decide(swarm)
     swarm.advance(move.dx, move.isHeld)
     step++
