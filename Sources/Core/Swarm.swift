@@ -77,6 +77,10 @@ struct Swarm {
     var rush = 0.0, rushBy = 1.0
     /// For so long a barricade or a brute has held the swarm.
     var blocked = 0.0
+    /// How fast the swarm runs without its gates, in units a second.
+    var flow = GameConfig.Swarm.travel
+    /// So long the first contact with samurai or a crowd still holds the swarm.
+    var hold = 0.0
     var waveIn = 0.4, castIn = 2.4
     var waves = 0
     var random: SeededRandom
@@ -119,10 +123,6 @@ struct Swarm {
     var sealBroken: Double { 1 - max(0, shrine.hp) / shrine.maxHP }
     /// How much of the path and its seal is done, from 0 to 1.
     var share: Double { way * 0.7 + 0.3 * sealBroken }
-    /// Nothing is left before the shrine, so the swarm hurries there.
-    var isPathClear: Bool {
-        enemies.isEmpty && walls.allSatisfy { $0.hp <= 0 } && gates.allSatisfy { $0.taken != 0 } && cords.allSatisfy(\.isCut)
-    }
     /// What the seal is worth if it breaks now.
     var stars: Int { 1 + GameConfig.stars.filter { count >= $0 }.count }
 
@@ -144,7 +144,7 @@ struct Swarm {
         gates = []
         cords = []
         walls = []
-        arena = origin + stage.length
+        arena = origin + stage.length * GameConfig.Swarm.stretch
         let hp = stage.shrineHP * hard.squareRoot()
         shrine = Shrine(x: 0, y: arena + GameConfig.Ritual.shrineY, hp: hp, maxHP: hp)
         sealY = arena + GameConfig.Ritual.sealY
@@ -158,28 +158,29 @@ struct Swarm {
 
     private mutating func place(_ item: PathItem) {
         typealias Config = GameConfig.Cycle
+        let stretch = GameConfig.Swarm.stretch
         switch item {
         case .gate(let at, let left, let right):
-            gates.append(gate(at: origin + at, left, right))
+            gates.append(gate(at: origin + at * stretch, left, right))
         case .wall(let at, let base):
             let hp = base * hard.squareRoot()
-            walls.append(Barricade(y: origin + at, hp: hp, maxHP: hp))
+            walls.append(Barricade(y: origin + at * stretch, hp: hp, maxHP: hp))
         case .cords(let at, let count):
             let bite = min(Config.mostBite, GameConfig.Cord.bite + Config.bite * heat)
-            for index in 0..<count { cords.append(Cord(y: origin + at + Double(index) * GameConfig.Cord.gap, bite: bite)) }
+            for index in 0..<count { cords.append(Cord(y: origin + at * stretch + Double(index) * GameConfig.Cord.gap, bite: bite)) }
         case .imps(let at, let count, let x):
             for index in 0..<Int((Double(count) * min(Config.crowd, hard) + 0.5).rounded(.down)) {
                 let column = Double(index % 6) - 2.5, row = Double(index / 6)
                 let impX = min(135, max(-135, x + column * 26 + (random.next() - 0.5) * 12))
-                let impY = origin + at + row * 24 + random.next() * 10
+                let impY = origin + at * stretch + row * 24 + random.next() * 10
                 addEnemy(.imp, x: impX, y: impY)
             }
         case .brutes(let at, let places):
             var xs = places
             if heat >= Config.thirdBrute, xs.count < 3 { xs.append(xs.count == 2 ? 0 : xs[0] < 0 ? 75 : -75) }
-            for x in xs { addEnemy(.brute, x: x, y: origin + at) }
+            for x in xs { addEnemy(.brute, x: x, y: origin + at * stretch) }
         case .hexers(let at, let xs):
-            for x in xs { addEnemy(.hexer, x: x, y: origin + at) }
+            for x in xs { addEnemy(.hexer, x: x, y: origin + at * stretch) }
         }
     }
 
@@ -210,6 +211,7 @@ struct Swarm {
         rushBy = 1
         powerIn = GameConfig.firstPower
         blocked = 0
+        hold = 0
         passed = (sealY, shrine.y)
         multiplier = min(Config.mostMultiplier, multiplier + Config.multiplier)
         energy = 1
@@ -227,6 +229,7 @@ struct Swarm {
     mutating func endBurst() {
         phase = .path
         passed = nil
+        flow = GameConfig.Swarm.mostTravel
     }
 
     mutating func addEnemy(_ kind: EnemyKind, x: Double, y: Double, isAwake: Bool = false) {

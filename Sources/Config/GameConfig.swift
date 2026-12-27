@@ -50,8 +50,24 @@ enum GameConfig {
         static let cap = 120
         static let walk = 100.0
         static let busyWalk = 0.55
-        /// While no foe is awake.
-        static let briskWalk = 1.25
+        /// The pace with nothing close ahead. `walk` is only the pace of a fight, so the bridge can rush by without rushing the fights.
+        static let travel = 195.0
+        static let mostTravel = 250.0
+        /// How fast it gets there.
+        static let thrust = 420.0
+        /// From `far` to `near` before the next foe, barricade or root the swarm slows down to the pace of a fight.
+        static let near = 60.0
+        static let far = 170.0
+        /// Foes that are this far behind it still count as close.
+        static let behind = 120.0
+        /// The paths are this many times as long as their plans, so the fights are as far apart in time as before.
+        static let stretch = 1.5
+        /// Samurai and crowds hold the swarm for a moment, and meanwhile the spirits in the last row reach them too.
+        static let hold = 0.9
+        static let holdCrowd = 0.4
+        static let crowd = 6
+        static let meet = 60.0
+        static let holdReach = 40.0
         static let steer = 620.0
         static let follow = 11.0
         static let gathered = 7.6
@@ -118,7 +134,7 @@ enum GameConfig {
         var push = 0.0, side = 0.0
         var damage = 0.0, wall = 0.0
 
-        static let reach = 360.0
+        static let reach = 440.0
         /// What is left of a throw after each step.
         static let keep = 0.9
         /// Brutes and hexers are thrown only this much.

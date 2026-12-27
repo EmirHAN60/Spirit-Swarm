@@ -114,6 +114,7 @@ final class GameModel: ObservableObject {
         case .born: [.born]
         case .ritual: [.ritual]
         case .crack: [.crack]
+        case .clash: [.clank]
         case .won: [.won]
         case .late: [.late]
         case .lost: [.lost]

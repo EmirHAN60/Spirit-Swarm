@@ -40,7 +40,7 @@ struct Stage {
             items: [
                 // The first gate comes within two seconds, and its answer hits the first shadows.
                 .gate(at: 190, left: .lightning, right: .fire),
-                .imps(at: 430, count: 8, x: 0),
+                .imps(at: 370, count: 8, x: 0),
                 .imps(at: 760, count: 8, x: -50),
                 .imps(at: 900, count: 8, x: 60),
                 .cords(at: 1130, count: 3),

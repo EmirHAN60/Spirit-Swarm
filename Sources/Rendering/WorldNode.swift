@@ -30,6 +30,8 @@ final class WorldNode: SKNode {
     private(set) var watch = HitWatch()
     private(set) var time = 0.0
     var linkGlow = 0.0, readyGlow = 0.0
+    /// How fast the bridge rushes by, in units a second.
+    private(set) var speed = 0.0
     private var isNew = true
     private let price = SKTexture(image: WordPool.picture("−\(Int(GameConfig.Cycle.toll * 100))%", color: Theme.loss, size: 27))
 
@@ -68,6 +70,7 @@ final class WorldNode: SKNode {
         words.clear()
         linkGlow = 0
         readyGlow = 0
+        speed = 0
         isNew = true
     }
 
@@ -110,13 +113,16 @@ final class WorldNode: SKNode {
 
     func draw(_ swarm: Swarm, dt: Double) {
         time += dt
+        let before = camera.y
         camera.aim(at: swarm, dt: dt, isNew: isNew)
+        if !isNew, dt > 0 { speed += ((camera.y - before) / dt - speed) * min(1, dt * 6) }
         isNew = false
         watch.look(at: swarm, dt: dt) { show($0, form: swarm.form) }
         stage.position = CGPoint(x: sin(time * 71) * effects.shake * 3, y: cos(time * 83) * effects.shake * 2.2)
         backdrop.draw(camera, swarmX: swarm.x, time: time)
         drawBridge()
         drawRailing()
+        drawStreaks()
         drawShadows(swarm)
         drawRings(swarm)
         drawPowers(swarm)

@@ -323,7 +323,8 @@ const LOUD = ['won', 'late', 'lost', 'crack', 'alarm', 'ritual', 'wall', 'shift'
 const heard = new Set()
 function hum() {
   for (const event of swarm.events) {
-    if (event.kind === 'hit') heard.add(event.on === 'imp' || event.on === 'hexer' ? 'hit' : 'clank')
+    if (event.kind === 'clash') heard.add('clank')
+    else if (event.kind === 'hit') heard.add(event.on === 'imp' || event.on === 'hexer' ? 'hit' : 'clank')
     else heard.add(event.kind === 'kill' && event.enemy === 'brute' ? 'fell' : event.kind)
     if (event.kind === 'shift') heard.add(event.form)
   }

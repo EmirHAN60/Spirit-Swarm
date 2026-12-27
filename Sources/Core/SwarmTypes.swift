@@ -31,6 +31,8 @@ struct Enemy {
     /// How fast it slides after a gate threw it.
     var slideX = 0.0, slideY = 0.0
     var isAwake = false
+    /// The swarm has already stopped for it once.
+    var isMet = false
 }
 
 /// A ring on the ground that shows where a strike will land.
@@ -146,6 +148,8 @@ enum SwarmEvent {
     case soul
     case born(x: Double, y: Double)
     case ritual
+    /// The first contact with samurai or a crowd.
+    case clash(x: Double, y: Double)
     /// A third of the seal broke.
     case crack(y: Double)
     /// The time ran out before the seal broke.

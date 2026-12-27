@@ -135,6 +135,12 @@ struct Effects {
                 enter(form, x: x, y: y, swarm: swarm)
                 add(Flash(kind: .ring, x: x, y: y, size: 300, color: Theme.tint(form), seconds: 0.6))
                 scatter(x, y, count: 16, color: Theme.tint(form))
+            case .clash(let x, let y):
+                // First contact: the swarm braces itself and strikes.
+                hit(.crack)
+                stop(0.05)
+                jolt(0.7)
+                add(Flash(kind: .ring, x: x, y: y, size: 260, color: .white, seconds: 0.35))
             case .crack(let y):
                 hit(.crack)
                 stop(0.08)

@@ -23,7 +23,7 @@ final class Haptics {
             switch event {
             case .won: strength = max(strength, 3)
             case .blast, .wall, .crack, .late, .lost: strength = max(strength, 2)
-            case .shift, .cut, .tear, .pulse: strength = max(strength, 1)
+            case .shift, .cut, .tear, .pulse, .clash: strength = max(strength, 1)
             default: break
             }
         }

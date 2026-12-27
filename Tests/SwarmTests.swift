@@ -523,12 +523,48 @@ final class SwarmTests: XCTestCase {
         XCTAssertLessThan(held.shrine.hp, loose.shrine.hp)
     }
 
-    /// Nothing is left on the path, so nobody walks through an empty stretch.
-    func testTheSwarmHurriesToTheShrine() {
+    /// The bridge rushes by on the way to a fight, but not through it.
+    func testTheWayIsFastAndTheFightIsNot() {
         var swarm = emptySwarm()
-        let before = swarm.y
         run(&swarm, seconds: 1)
-        XCTAssertEqual(swarm.y - before, GameConfig.Ritual.charge, accuracy: 1)
+        XCTAssertEqual(swarm.y, GameConfig.Swarm.travel, accuracy: 1)
+        swarm.enemies = [Enemy(id: 900, kind: .hexer, x: 0, y: swarm.y + swarm.front + 30, hp: 1e6, maxHP: 1e6, wait: 1e6, isAwake: true)]
+        let before = swarm.y
+        swarm.advance(dx: 0, isHeld: false)
+        XCTAssertEqual((swarm.y - before) / GameConfig.step, GameConfig.Swarm.walk * GameConfig.Swarm.busyWalk, accuracy: 0.01)
+        swarm.enemies = []
+        swarm.advance(dx: 0, isHeld: false)
+        XCTAssertLessThan(swarm.flow, GameConfig.Swarm.walk, "It picks up speed again bit by bit")
+        run(&swarm, seconds: 1)
+        XCTAssertEqual(swarm.flow, GameConfig.Swarm.travel)
+    }
+
+    /// A samurai at the side of the bridge is not passed without a fight either, and all rows strike.
+    func testSamuraiHoldTheSwarmForAMoment() {
+        var swarm = emptySwarm()
+        swarm.enemies = [Enemy(id: 900, kind: .brute, x: 100, y: 200, hp: 1e6, maxHP: 1e6, wait: 1e6)]
+        var clashes = 0, still = 0
+        for _ in 0..<360 {
+            let before = swarm.y
+            swarm.advance(dx: 0, isHeld: false)
+            if swarm.y == before { still += 1 }
+            for case .clash in swarm.events { clashes += 1 }
+        }
+        XCTAssertEqual(clashes, 1, "Only once for each")
+        XCTAssertEqual(Double(still) * GameConfig.step, GameConfig.Swarm.hold, accuracy: 0.05)
+        XCTAssertLessThan(swarm.enemies[0].hp, 1e6 - 10)
+        // Once the foe has fallen, nothing holds the swarm.
+        var short = emptySwarm()
+        short.enemies = [Enemy(id: 900, kind: .brute, x: 0, y: 200, hp: 500, maxHP: 500, wait: 1e6)]
+        while short.hold <= 0, short.time < 5 { short.advance(dx: 0, isHeld: false) }
+        XCTAssertGreaterThan(short.hold, 0)
+        short.enemies = []
+        short.advance(dx: 0, isHeld: false)
+        XCTAssertEqual(short.hold, 0)
+    }
+
+    /// Nothing is left on the path, so nobody walks through an empty stretch.
+    func testNoPathEndsWithALongWalk() {
         for stage in Stage.all {
             let last = stage.items.map { item in
                 switch item {

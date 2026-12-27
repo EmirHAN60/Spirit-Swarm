@@ -6,8 +6,11 @@ const CONFIG = {
   step: 1 / 60,
   lane: 150,
   swarm: {
-    start: 20, cap: 120, walk: 100, busyWalk: 0.55, briskWalk: 1.25, steer: 620, follow: 11,
+    // `walk` is the pace of a fight. With nothing close ahead the swarm runs at `travel`, and the paths are `stretch` times as long as their plans.
+    start: 20, cap: 120, walk: 100, busyWalk: 0.55, travel: 195, mostTravel: 250, thrust: 420, near: 60, far: 170, behind: 120, stretch: 1.5, steer: 620, follow: 11,
     gathered: 7.6, spread: 13.5, change: 4.5, bodies: 7, edge: 14,
+    // Samurai and crowds hold the swarm for a moment, and meanwhile the spirits in the last row reach them too.
+    hold: 0.9, holdCrowd: 0.4, crowd: 6, meet: 60, holdReach: 40,
     range: 46, cooldown: 0.55, damage: 1, patience: 4, fury: 0.3, revive: 24, reviveCalm: 2.5
   },
   form: {
@@ -31,7 +34,7 @@ const CONFIG = {
   // What a gate does at once, to the swarm and to everything up to `reach` ahead. `rush` seconds at `speed` times the pace;
   // `wide` and `long` throw the spirits apart or together before they find their places again.
   answer: {
-    reach: 360, keep: 0.9, heavy: 0.3,
+    reach: 440, keep: 0.9, heavy: 0.3,
     // Air: the swarm shoots ahead in a long arrow and blows the shadows back and aside.
     air: { rush: 0.45, speed: 2.2, wide: 0.65, long: 1.7, push: 460, side: 260, wall: 4 },
     // Fire: the swarm bursts apart and throws three embers.
@@ -81,7 +84,7 @@ const STAGES = [
     items: [
       // The first gate comes within two seconds, and its answer hits the first shadows.
       { at: 190, kind: 'gate', left: 'lightning', right: 'fire' },
-      { at: 430, kind: 'imps', count: 8, x: 0 },
+      { at: 370, kind: 'imps', count: 8, x: 0 },
       { at: 760, kind: 'imps', count: 8, x: -50 },
       { at: 900, kind: 'imps', count: 8, x: 60 },
       { at: 1130, kind: 'cords', count: 3 },
@@ -226,6 +229,8 @@ class Swarm {
     this.rush = 0
     this.rushBy = 1
     this.blocked = 0
+    this.flow = CONFIG.swarm.travel
+    this.hold = 0
     this.harvested = 0
     this.lost = 0
     this.peak = 0
@@ -251,7 +256,7 @@ class Swarm {
     this.gates = []
     this.cords = []
     this.walls = []
-    this.arena = this.origin + this.stage.length
+    this.arena = this.origin + this.stage.length * CONFIG.swarm.stretch
     const shrineHp = this.stage.shrine * Math.sqrt(this.hard)
     this.shrine = { x: 0, y: this.arena + r.shrineY, hp: shrineHp, maxHp: shrineHp }
     this.sealY = this.arena + r.sealY
@@ -275,7 +280,7 @@ class Swarm {
   tell(kind, x, y, extra) { this.events.push({ kind, x, y, ...extra }) }
 
   place(item) {
-    const c = CONFIG.cycle, hard = this.hard, y = this.origin + item.at
+    const c = CONFIG.cycle, hard = this.hard, y = this.origin + item.at * CONFIG.swarm.stretch
     if (item.kind === 'gate') {
       let { left, right } = item, risk = 0
       if (this.heat > 0) {
@@ -307,7 +312,7 @@ class Swarm {
 
   addEnemy(kind, x, y) {
     const hp = CONFIG[kind].hp * this.hard
-    this.enemies.push({ id: this.nextId++, kind, x, y, hp, maxHp: hp, wait: CONFIG[kind].cooldown * (0.4 + 0.6 * this.random()), warn: 0, held: 0, slideX: 0, slideY: 0, isAwake: false })
+    this.enemies.push({ id: this.nextId++, kind, x, y, hp, maxHp: hp, wait: CONFIG[kind].cooldown * (0.4 + 0.6 * this.random()), warn: 0, held: 0, slideX: 0, slideY: 0, isAwake: false, isMet: false })
   }
 
   get count() { return this.spirits.length }
@@ -318,10 +323,6 @@ class Swarm {
   get soulsPerSpirit() {
     const c = CONFIG.cycle, large = Math.max(0, this.count - c.large) / c.largeStep
     return CONFIG.soul.perSpirit * (1 - UPGRADES.harvest.step * this.levels.harvest) * (1 + c.souls * this.heat + large)
-  }
-  /// Nothing is left before the shrine, so the swarm hurries there.
-  get isPathClear() {
-    return this.enemies.length === 0 && this.walls.every(wall => wall.hp <= 0) && this.gates.every(gate => gate.taken !== 0) && this.cords.every(cord => cord.isCut)
   }
   get front() { return Math.min(this.radius, 70) * 0.8 }
   get way() { return clamp((this.y - this.origin) / (this.arena - this.origin), 0, 1) }
@@ -380,6 +381,7 @@ class Swarm {
       if (this.burstLeft <= 0) {
         this.phase = 'path'
         this.passed = null
+        this.flow = CONFIG.swarm.mostTravel
       }
       return
     }
@@ -388,18 +390,31 @@ class Swarm {
       this.y = Math.max(this.y, Math.min(this.y + CONFIG.ritual.charge * dt, this.sealY - front))
       return
     }
-    let speed = c.walk * this.pace * (this.form === 'air' ? CONFIG.form.airWalk : 1)
-    let limit = Infinity, isBusy = false
-    for (const wall of this.walls) if (wall.hp > 0 && wall.y > this.y) limit = Math.min(limit, wall.y - CONFIG.wall.thick - front)
+    const pace = this.pace * (this.form === 'air' ? CONFIG.form.airWalk : 1)
+    let speed = c.walk * pace, limit = Infinity, isBusy = false, gap = Infinity
+    for (const wall of this.walls) {
+      if (wall.hp <= 0 || wall.y <= this.y) continue
+      limit = Math.min(limit, wall.y - CONFIG.wall.thick - front)
+      gap = Math.min(gap, wall.y - this.y - front)
+    }
+    for (const cord of this.cords) if (!cord.isCut) gap = Math.min(gap, cord.y - this.y - front)
     for (const enemy of this.enemies) {
+      // Whoever is beside the swarm or just behind it is still in the fight.
+      if (enemy.y > this.y - c.behind) gap = Math.min(gap, enemy.y - this.y - front)
       if (enemy.y > this.y && enemy.y - this.y < front + 70 && enemy.isAwake) isBusy = true
       if (enemy.kind === 'brute' && enemy.y > this.y && Math.abs(enemy.x - this.x) < Math.min(this.radius, 80) * 0.6 + CONFIG.brute.radius) {
         limit = Math.min(limit, enemy.y - CONFIG.brute.radius - front * 0.8)
       }
     }
     if (isBusy) speed *= c.busyWalk
-    else if (!this.enemies.some(enemy => enemy.isAwake)) speed *= c.briskWalk
-    if (this.isPathClear) speed = CONFIG.ritual.charge
+    // The bridge rushes by while nothing is close, and the pace of a fight stays what it is.
+    speed += Math.max(0, Math.min(c.mostTravel, c.travel * pace) - speed) * clamp((gap - c.near) / (c.far - c.near), 0, 1)
+    this.flow = speed = Math.min(speed, this.flow + c.thrust * dt)
+    this.meet(front)
+    if (this.hold > 0) {
+      this.hold -= dt
+      speed = 0
+    }
     if (this.rush > 0) speed *= this.rushBy
     this.rush = Math.max(0, this.rush - dt)
     const before = this.y
@@ -409,8 +424,26 @@ class Swarm {
       this.phase = 'ritual'
       this.y = this.arena
       this.blocked = 0
+      this.hold = 0
       this.tell('ritual', 0, this.arena)
     }
+  }
+
+  /// The first contact with samurai or a crowd holds the swarm for a moment, so nobody is passed without a fight.
+  meet(front) {
+    const c = CONFIG.swarm
+    const isAhead = (enemy, far) => enemy.isAwake && enemy.y > this.y && enemy.y - this.y < front + far
+    if (this.hold > 0) {
+      // Nobody is left to fight, so nothing holds it any longer.
+      if (!this.enemies.some(enemy => isAhead(enemy, c.meet * 2))) this.hold = 0
+      return
+    }
+    const close = this.enemies.filter(enemy => !enemy.isMet && isAhead(enemy, c.meet))
+    const isBrute = close.some(enemy => enemy.kind === 'brute')
+    if (!isBrute && close.length < c.crowd) return
+    this.hold = isBrute ? c.hold : c.holdCrowd
+    for (const enemy of this.enemies) if (isAhead(enemy, c.meet * 2)) enemy.isMet = true
+    this.tell('clash', this.x, this.y + front)
   }
 
   follow(dt) {
@@ -568,7 +601,7 @@ class Swarm {
     for (const spirit of this.spirits) {
       spirit.wait -= dt
       if (spirit.wait > 0) continue
-      let best = null, near = c.range
+      let best = null, near = c.range + (this.hold > 0 ? c.holdReach : 0)
       for (const enemy of this.enemies) {
         if (enemy.hp <= 0) continue
         const dx = enemy.x - spirit.x, dy = enemy.y - spirit.y
@@ -914,6 +947,7 @@ class Swarm {
     this.calm = c.burst + c.calm
     this.phase = 'burst'
     this.blocked = 0
+    this.hold = 0
     this.burstLeft = c.burst
     this.origin = this.shrine.y + c.beyond
     this.burstSpeed = (this.origin - this.y) / c.burst

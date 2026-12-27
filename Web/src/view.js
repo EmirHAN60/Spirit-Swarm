@@ -138,7 +138,7 @@ class View {
     this.edge = edge
   }
 
-  reset() { this.flashes = []; this.words = []; this.seen.clear(); this.sums = { won: 0, lost: 0, wait: 0 }; this.linkGlow = this.readyGlow = 0; this.stop = 0; this.bump = null; this.isNew = true }
+  reset() { this.flashes = []; this.words = []; this.seen.clear(); this.sums = { won: 0, lost: 0, wait: 0 }; this.linkGlow = this.readyGlow = 0; this.stop = 0; this.bump = null; this.speed = 0; this.isNew = true }
 
   /// Turns what happened in the rules into short effects. They never change the rules.
   note(events, swarm) {
@@ -201,6 +201,13 @@ class View {
       }
       if (kind === 'born') { this.sums.won++; this.flash('pop', x, y, 0.3, { color, size: 34 }) }
       if (kind === 'soul') this.flash('pop', x, y, 0.22, { color: '#fff3b8', size: 40 })
+      if (kind === 'clash') {
+        // First contact: the swarm braces itself and strikes.
+        this.bump = { kind, age: 0 }
+        this.hold(0.05)
+        this.jolt(0.7)
+        this.flash('ring', x, y, 0.35, { color: '#ffffff', size: 260 })
+      }
       if (kind === 'crack') {
         this.bump = { kind, age: 0 }
         this.hold(0.08)
@@ -359,7 +366,9 @@ class View {
     const g = this.g, camera = this.camera
     this.time += dt
     if (this.bump) this.bump.age += dt
+    const before = camera.y
     camera.aim(swarm, dt, this.isNew)
+    if (!this.isNew && dt > 0) this.speed += ((camera.y - before) / dt - this.speed) * Math.min(1, dt * 6)
     this.isNew = false
     g.setTransform(this.density, 0, 0, this.density, 0, 0)
     g.globalAlpha = 1
@@ -370,6 +379,7 @@ class View {
     g.globalAlpha = 1
     g.fillStyle = this.mist
     g.fillRect(-9, 0, camera.width + 18, camera.height)
+    this.drawStreaks()
     this.drawFlat(swarm)
     this.drawStanding(swarm)
     this.drawEffects(swarm, dt)
@@ -403,6 +413,19 @@ class View {
       g.drawImage(tint('cloud', '#a99ad2', 1), camera.width * (0.5 + side * (0.2 + loop * 0.42)) + Math.sin(this.time * 0.13 + i) * 9 - size / 2, horizon + (camera.height - horizon) * loop * 0.8, size, size * 0.27)
     }
     g.globalAlpha = 1
+  }
+
+  /// Wind along both railings. It shows only at high speed and runs faster than the floor, so a fight is calm and the way to it is not.
+  drawStreaks() {
+    const rush = clamp((this.speed - 120) / 90, 0, 1), camera = this.camera
+    if (this.isCalm || rush === 0) return
+    const image = tint('tether', '#ffffff', 2)
+    for (let i = 0; i < 16; i++) {
+      const loop = (camera.y * 0.0022 + placeNumber(i, 101)) % 1, far = 760 * (1 - ((loop + 1) % 1)) - 150, side = i % 2 ? 1 : -1
+      const x = side * (RAIL - 12 + placeNumber(i, 102) * 46), up = 4 + placeNumber(i, 103) * 58
+      const [from, to] = [far, far + 110 + placeNumber(i, 104) * 90].map(ahead => { const at = camera.see(x, camera.y + ahead); return { x: at.x, y: at.y - up * at.scale, scale: at.scale } })
+      this.between(image, from, to, 11 * from.scale, rush * 0.8 * Math.sin(((loop + 1) % 1) * Math.PI))
+    }
   }
 
   /// Petals fall in front of everything, and embers rise between them.

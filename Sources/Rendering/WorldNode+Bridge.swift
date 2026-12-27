@@ -26,6 +26,22 @@ extension WorldNode {
         }
     }
 
+    /// Wind along both railings. It shows only at high speed and runs faster than the floor, so a fight is calm and the way to it is not.
+    func drawStreaks() {
+        let rush = min(1, max(0, (speed - 120) / 90))
+        guard rush > 0, !effects.isCalm else { return }
+        for index in 0..<16 {
+            let turn = camera.y * 0.0022 + Backdrop.number(index, 101), loop = turn - turn.rounded(.down)
+            let far = camera.y + 760 * (1 - loop) - 150, side = index % 2 == 0 ? -1.0 : 1
+            let x = side * (Self.rail - 12 + Backdrop.number(index, 102) * 46), up = CGFloat(4 + Backdrop.number(index, 103) * 58)
+            let long = 110 + Backdrop.number(index, 104) * 90
+            line(
+                "tether", from: spot(x, far, up: up), to: spot(x, far + long, up: up), wide: 11 * camera.see(x, far).scale,
+                color: .white, alpha: rush * 0.8 * sin(loop * .pi), z: Level.mist + 1
+            )
+        }
+    }
+
     /// Posts, rails and paper lanterns along both sides. Far away only every third post is left, the one with the lantern.
     func drawRailing() {
         let gap = 72.0

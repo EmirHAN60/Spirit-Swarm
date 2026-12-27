@@ -9,12 +9,13 @@ extension Swarm {
         // Whoever is held up for long strikes harder and harder, so even a tiny swarm gets on.
         let fury = 1 + Config.fury * max(0, blocked - Config.patience)
         let power = Config.damage * (1 + GameConfig.Form.power * Double(max(0, level - 1))) * fury
+        let range = Config.range + (hold > 0 ? Config.holdReach : 0)
         let wall = walls.firstIndex { $0.hp > 0 && $0.y > y - 40 }
         for index in spirits.indices {
             spirits[index].wait -= dt
             guard spirits[index].wait <= 0 else { continue }
             let spirit = spirits[index]
-            if let target = closestEnemy(to: spirit) {
+            if let target = closestEnemy(to: spirit, within: range) {
                 strike(target, power: power, by: spirit)
                 spirits[index].wait = pause
             } else if let wall, walls[wall].y - spirit.y < Config.range + GameConfig.Wall.thick {
@@ -35,9 +36,9 @@ extension Swarm {
         }
     }
 
-    private func closestEnemy(to spirit: Spirit) -> Int? {
+    private func closestEnemy(to spirit: Spirit, within range: Double) -> Int? {
         var best: Int?
-        var near = GameConfig.Swarm.range
+        var near = range
         for index in enemies.indices where enemies[index].hp > 0 {
             let radius = GameConfig.foe(enemies[index].kind).radius, reach = near + radius
             let dx = enemies[index].x - spirit.x, dy = enemies[index].y - spirit.y
