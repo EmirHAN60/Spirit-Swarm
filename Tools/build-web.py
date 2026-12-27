@@ -8,8 +8,8 @@ read = lambda name: (web / "src" / name).read_text(encoding="utf-8")
 # A smaller copy of Resources/Assets.xcassets/bridge.imageset/bridge.png.
 stones = base64.b64encode((web / "src" / "bridge.jpg").read_bytes()).decode()
 parts = [f"const BRIDGE = 'data:image/jpeg;base64,{stones}'"]
-layers = {one.stem: "data:image/webp;base64," + base64.b64encode(one.read_bytes()).decode() for one in sorted((web / "src" / "backdrop").glob("*.webp"))}
-parts += [f"const BACKDROP = {json.dumps(layers)}"]
+pictures = lambda folder: {one.stem: "data:image/webp;base64," + base64.b64encode(one.read_bytes()).decode() for one in sorted((web / "src" / folder).glob("*.webp"))}
+parts += [f"const BACKDROP = {json.dumps(pictures('backdrop'))}", f"const GATES = {json.dumps(pictures('gates'))}"]
 parts += [read(f"{name}.js") for name in ("rules", "art", "view", "sound")]
 parts += [f"const STRINGS = {read('strings.json')}", read("game.js")]
 (web / "index.html").write_text(read("head.html") + "\n".join(parts) + "</script>\n</body>\n</html>\n", encoding="utf-8")

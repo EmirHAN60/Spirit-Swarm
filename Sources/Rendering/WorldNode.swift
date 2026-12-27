@@ -198,6 +198,16 @@ final class WorldNode: SKNode {
         sprite.zPosition = z
     }
 
+    /// A small round picture at a place on the screen.
+    private func hang(_ name: String, at place: CGPoint, wide: CGFloat, color: UIColor? = nil, alpha: Double, z: CGFloat) {
+        let sprite = solids.next(art.texture(name))
+        sprite.size = CGSize(width: wide, height: wide)
+        sprite.position = place
+        paint(sprite, color)
+        sprite.alpha = CGFloat(alpha)
+        sprite.zPosition = z
+    }
+
     private func paint(_ sprite: SKSpriteNode, _ color: UIColor?) {
         guard let color else { return }
         sprite.color = color
@@ -292,16 +302,25 @@ final class WorldNode: SKNode {
 
     // MARK: What stands on the path
 
+    /// How large a gate is shown, and where its seal hangs. `sign` is for the painted gates: there the sign of the attack hangs on the beam.
+    private func look(of form: Form) -> (size: Double, sealUp: CGFloat, sealWide: Double, sign: CGFloat?) {
+        switch form {
+        case .air, .earth: (0.92, 44, 56, 92)
+        case .fire: (0.92, 51, 56, 92)
+        case .lightning: (0.88, 41, 70, nil)
+        }
+    }
+
     private func drawGates(_ swarm: Swarm) {
         for gate in swarm.gates where camera.shows(gate.y) {
             for (side, form) in [(-1, gate.left), (1, gate.right)] {
                 let x = Double(side) * 78
                 guard gate.taken == 0 else {
                     let left = 0.45 * min(1, max(0, 1 - (swarm.y - gate.y) / 60))
-                    if left > 0 { stand("gate-" + form.rawValue, x, gate.y, size: 0.88, alpha: left) }
+                    if left > 0 { stand("gate-" + form.rawValue, x, gate.y, size: look(of: form).size, alpha: left) }
                     continue
                 }
-                stand("gate-" + form.rawValue, x, gate.y, size: 0.88)
+                stand("gate-" + form.rawValue, x, gate.y, size: look(of: form).size)
                 gateLight(form, x, gate.y, isStronger: swarm.form == form && swarm.level < GameConfig.Form.maxLevel)
             }
         }
@@ -310,11 +329,16 @@ final class WorldNode: SKNode {
     /// A pulsing ring and rising sparks. Two arrows mean that this gate makes the present form stronger.
     private func gateLight(_ form: Form, _ x: Double, _ y: Double, isStronger: Bool) {
         let scale = camera.see(x, y).scale, beat = 0.5 + 0.5 * sin(time * 3 + x), clear = Double(camera.clear(y)), z = camera.depth(y) + 0.03
-        glow("circle", at: spot(x, y, up: 41), wide: CGFloat(70 + beat * 14) * scale, color: Theme.tint(form), alpha: (0.35 + beat * 0.3) * clear, z: z)
+        let look = self.look(of: form), wide = CGFloat(look.sealWide * (1 + beat * 0.2)) * scale
+        glow("circle", at: spot(x, y, up: look.sealUp), wide: wide, color: Theme.tint(form), alpha: (0.35 + beat * 0.3) * clear, z: z)
         for index in 0..<6 {
             let turn = time * 0.7 + Double(index) / 6, rise = turn - turn.rounded(.down)
             let place = spot(x + (Backdrop.number(index, 41) - 0.5) * 84, y, up: CGFloat(rise * 100))
             glow("spark", at: place, wide: 13 * scale, color: Theme.pale(form), alpha: sin(rise * .pi) * clear, z: z)
+        }
+        if let sign = look.sign {
+            hang("fill", at: spot(x, y, up: sign), wide: 34 * scale, color: Theme.night, alpha: clear, z: z + 0.01)
+            hang("emblem-" + form.rawValue, at: spot(x, y, up: sign), wide: 27 * scale, alpha: clear, z: z + 0.02)
         }
         guard isStronger else { return }
         for up in [140.0, 151] {

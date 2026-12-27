@@ -41,6 +41,8 @@ function picture(name, density) {
   const key = name + '@' + density
   return pictures[key] ??= paint(name, density)
 }
+/// A picture that came in later is drawn again.
+function forget(name) { for (const key of Object.keys(pictures)) if (key.startsWith(name + '@')) delete pictures[key] }
 const tinted = {}
 function tint(name, color, density) {
   const key = name + color
@@ -88,6 +90,10 @@ const layers = [
   image.src = BACKDROP[name] ?? ''
   return { image, x, y, share, move, sway }
 })
+
+/// How large each gate is shown, and where its seal hangs.
+const GATE = { air: { size: 0.92, up: 44, wide: 56 }, fire: { size: 0.92, up: 51, wide: 56 }, earth: { size: 0.92, up: 44, wide: 56 }, lightning: { size: 0.88, up: 41, wide: 70 } }
+for (const form of Object.keys(PAINTED)) PAINTED[form].onload = () => forget('gate-' + form)
 
 class View {
   constructor(canvas) {
@@ -438,7 +444,7 @@ class View {
       for (const side of [-1, 1]) add(gate.y, () => {
         const form = side < 0 ? gate.left : gate.right, share = gate.taken === 0 ? 1 : 0.45 * clamp(1 - (swarm.y - gate.y) / 60, 0, 1)
         if (share === 0) return
-        this.stand('gate-' + form, side * 78, gate.y, 0.88, share)
+        this.stand('gate-' + form, side * 78, gate.y, GATE[form].size, share)
         if (gate.taken === 0) this.gateLight(form, side * 78, gate.y, swarm.form === form && swarm.level < CONFIG.form.maxLevel)
       })
     }
@@ -510,17 +516,21 @@ class View {
   gateLight(form, x, y, isStronger) {
     const g = this.g, at = this.camera.see(x, y), beat = 0.5 + 0.5 * Math.sin(this.time * 3 + x), clear = this.camera.clear(y)
     g.globalCompositeOperation = 'lighter'
-    const size = (70 + beat * 14) * at.scale
+    const seal = GATE[form], size = (seal.wide + beat * seal.wide * 0.2) * at.scale
     g.globalAlpha = (0.35 + beat * 0.3) * clear
-    g.drawImage(tint('circle', TINT[form], 2), at.x - size / 2, at.y - 41 * at.scale - size / 2, size, size)
+    g.drawImage(tint('circle', TINT[form], 2), at.x - size / 2, at.y - seal.up * at.scale - size / 2, size, size)
     for (let i = 0; i < 6; i++) {
       const rise = (this.time * 0.7 + i / 6) % 1, wide = 13 * at.scale
       g.globalAlpha = Math.sin(rise * Math.PI) * clear
       g.drawImage(tint('spark', PALE[form], 3), at.x + (placeNumber(i, 41) - 0.5) * 84 * at.scale - wide / 2, at.y - rise * 100 * at.scale, wide, wide)
     }
     g.globalCompositeOperation = 'source-over'
-    if (!isStronger) return
     g.globalAlpha = clear
+    if (PAINTED[form]) {
+      // The sign of the attack hangs on the beam.
+      for (const [image, wide] of [[tint('fill', NIGHT, 2), 34], [picture('emblem-' + form, 3), 27]]) g.drawImage(image, at.x - wide / 2 * at.scale, at.y - (92 + wide / 2) * at.scale, wide * at.scale, wide * at.scale)
+    }
+    if (!isStronger) return
     g.strokeStyle = PALE[form]
     g.lineCap = g.lineJoin = 'round'
     g.lineWidth = 4 * at.scale

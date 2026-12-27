@@ -280,77 +280,28 @@ function drawPillar(g, x, top, wide, dark, light, glow) {
   shape(g, '#6d6b8a', null, 0, q => q.roundRect(x - wide - 4, 58, wide * 2 + 8, 5, 2))
 }
 
-/// Each element has a torii of its own shape, so its outline alone tells which one it is.
+/// The gate of lightning. The other three are EmirHAN's paintings, see PAINTED.
 function drawGate(g, form) {
   const main = TINT[form], pale = PALE[form]
   halo(g, 0, 10, 78, main, '4c')
   drawVeil(g, main, pale)
-  if (form === 'air') {
-    // Slender, with a wide roof like open wings and ribbons in the wind.
-    for (const side of [-1, 1]) drawPillar(g, side * 57, -44, 5.5, '#7fa9bd', '#dff4fa', main)
-    for (const [color, grow] of [[NIGHT, 4], ['#e9fbff', 0]]) shape(g, color, null, 0, q => {
-      q.moveTo(-84 - grow, -76 - grow); q.quadraticCurveTo(-46, -46 - grow, 0, -50 - grow); q.quadraticCurveTo(46, -46 - grow, 84 + grow, -76 - grow)
-      q.quadraticCurveTo(58, -38 + grow, 0, -38 + grow); q.quadraticCurveTo(-58, -38 + grow, -84 - grow, -76 - grow)
-    })
-    shape(g, null, main, 3, q => { q.moveTo(-70, -60); q.quadraticCurveTo(-36, -44, 0, -44); q.quadraticCurveTo(36, -44, 70, -60) })
-    for (const side of [-1, 1]) for (const [low, wide] of [[-30, 17], [-16, 12]]) {
-      shape(g, null, pale + 'e0', 3, q => { q.moveTo(side * 60, low); q.bezierCurveTo(side * 74, low - 8, side * 68, low + 14, side * (62 + wide), low + 6) })
-    }
-    for (const [y, wide] of [[4, 34], [24, 40], [44, 30]]) shape(g, null, pale + 'a0', 2, q => { q.moveTo(-wide, y); q.quadraticCurveTo(0, y - 13, wide, y); q.quadraticCurveTo(wide + 6, y - 8, wide - 3, y - 9) })
-  } else if (form === 'fire') {
-    // A classic red torii, but its beam burns.
-    for (const side of [-1, 1]) drawPillar(g, side * 57, -40, 8, '#7e1c2b', '#d8383f', '#ffcf7a')
-    for (let i = 0; i < 9; i++) {
-      const x = -64 + i * 16, high = [15, 24, 18, 30, 36, 28, 20, 26, 14][i]
-      for (const [color, part] of [['#d8322f', 1], ['#ff8a3d', 0.7], ['#ffe39a', 0.38]]) {
-        shape(g, color, null, 0, q => { q.moveTo(x - 9 * part, -50); q.quadraticCurveTo(x - 8 * part, -50 - high * part * 0.6, x + 3, -52 - high * part); q.quadraticCurveTo(x + 10 * part, -50 - high * part * 0.4, x + 8 * part, -50) })
-      }
-    }
-    shape(g, NIGHT, null, 0, poly([-80, -62], [-72, -40], [72, -40], [80, -62], [0, -55]))
-    shape(g, '#c42f39', null, 0, poly([-75, -58], [-69, -44], [69, -44], [75, -58], [0, -52]))
-    shape(g, null, '#ff9d6b', 1.8, line([-72, -57], [0, -51], [72, -57]))
-    shape(g, NIGHT, null, 0, q => q.roundRect(-66, -32, 132, 11, 2))
-    shape(g, '#a32534', null, 0, q => q.roundRect(-63, -30, 126, 6, 2))
-  } else if (form === 'earth') {
-    // Heavy blocks with a rope, broader than any other gate.
-    for (const side of [-1, 1]) {
-      for (const [y, wide, tone] of [[42, 21, '#8a6a45'], [15, 18, '#a27c4d'], [-12, 19, '#8f6d47'], [-36, 17, '#a9834f']]) {
-        const x = side * 57
-        shape(g, NIGHT, null, 0, poly([x - wide, y + 24], [x - wide + 2, y - 3], [x - wide + 8, y - 6], [x + wide - 5, y - 5], [x + wide, y + 24]))
-        shape(g, tone, null, 0, poly([x - wide + 4, y + 20], [x - wide + 5, y], [x - wide + 10, y - 2], [x + wide - 8, y - 1], [x + wide - 4, y + 20]))
-        shape(g, null, '#e7c583', 2, line([x - wide + 7, y + 1], [x + wide - 9, y + 1]))
-        shape(g, null, '#4d3825', 1.5, line([x + 3, y + 3], [x + 6, y + 10], [x + 1, y + 17]))
-      }
-    }
-    shape(g, NIGHT, null, 0, poly([-86, -38], [-82, -68], [-60, -76], [60, -74], [84, -66], [86, -38]))
-    shape(g, '#a07b4c', null, 0, poly([-81, -43], [-78, -65], [-58, -71], [58, -69], [79, -63], [81, -43]))
-    shape(g, '#c79f61', null, 0, poly([-78, -65], [-58, -71], [58, -69], [79, -63], [56, -60], [-56, -61]))
-    shape(g, '#5f9a5d', null, 0, q => { q.moveTo(-76, -66); q.quadraticCurveTo(-50, -78, -28, -70); q.quadraticCurveTo(-36, -60, -50, -63); q.quadraticCurveTo(-62, -56, -76, -66) })
-    for (const [wide, color] of [[8, NIGHT], [5, '#f1dfae']]) shape(g, null, color, wide, q => { q.moveTo(-42, -34); q.quadraticCurveTo(0, -20, 42, -34) })
-    for (const x of [-26, 26]) shape(g, '#fff8e2', null, 0, poly([x - 4, -28], [x + 4, -28], [x + 1, -20], [x + 7, -20], [x + 1, -9], [x + 1, -17], [x - 4, -17]))
-  } else {
-    // Dark split pillars, a beam in two halves and a bolt that jumps the gap.
-    for (const side of [-1, 1]) {
-      const x = side * 57
-      shape(g, NIGHT, null, 0, poly([x - 14, 66], [x - 8, 14], [x - 13, 10], [x - 5, -84], [x + 5, -84], [x + 11, 4], [x + 6, 8], [x + 14, 66]))
-      shape(g, '#4b3786', null, 0, poly([x - 10, 63], [x - 4, 12], [x - 8, 8], [x - 1, -76], [x + 3, -76], [x + 7, 2], [x + 2, 6], [x + 10, 63]))
-      shape(g, '#7d62cf', null, 0, poly([x - 10, 63], [x - 4, 12], [x - 8, 8], [x - 1, -76], [x, 4], [x - 2, 63]))
-      shape(g, null, pale, 2, line([x + 1, -66], [x - 3, -40], [x + 4, -28], [x - 2, 0], [x + 3, 22], [x - 2, 52]))
-      halo(g, x, -84, 20, main, 'ee')
-      shape(g, pale, null, 0, poly([x, -94], [x + 5, -84], [x, -74], [x - 5, -84]))
-      shape(g, NIGHT, null, 0, poly([side * 82, -66], [side * 76, -40], [side * 26, -34], [side * 32, -46], [side * 22, -52]))
-      shape(g, '#6a50b8', null, 0, poly([side * 77, -61], [side * 72, -44], [side * 34, -39], [side * 38, -47], [side * 31, -52]))
-    }
-    for (const [wide, color] of [[8, main + '88'], [3, '#ffffff']]) shape(g, null, color, wide, line([-28, -45], [-14, -54], [-6, -38], [6, -52], [14, -40], [28, -45]))
+  // Dark split pillars, a beam in two halves and a bolt that jumps the gap.
+  for (const side of [-1, 1]) {
+    const x = side * 57
+    shape(g, NIGHT, null, 0, poly([x - 14, 66], [x - 8, 14], [x - 13, 10], [x - 5, -84], [x + 5, -84], [x + 11, 4], [x + 6, 8], [x + 14, 66]))
+    shape(g, '#4b3786', null, 0, poly([x - 10, 63], [x - 4, 12], [x - 8, 8], [x - 1, -76], [x + 3, -76], [x + 7, 2], [x + 2, 6], [x + 10, 63]))
+    shape(g, '#7d62cf', null, 0, poly([x - 10, 63], [x - 4, 12], [x - 8, 8], [x - 1, -76], [x, 4], [x - 2, 63]))
+    shape(g, null, pale, 2, line([x + 1, -66], [x - 3, -40], [x + 4, -28], [x - 2, 0], [x + 3, 22], [x - 2, 52]))
+    halo(g, x, -84, 20, main, 'ee')
+    shape(g, pale, null, 0, poly([x, -94], [x + 5, -84], [x, -74], [x - 5, -84]))
+    shape(g, NIGHT, null, 0, poly([side * 82, -66], [side * 76, -40], [side * 26, -34], [side * 32, -46], [side * 22, -52]))
+    shape(g, '#6a50b8', null, 0, poly([side * 77, -61], [side * 72, -44], [side * 34, -39], [side * 38, -47], [side * 31, -52]))
   }
+  for (const [wide, color] of [[8, main + '88'], [3, '#ffffff']]) shape(g, null, color, wide, line([-28, -45], [-14, -54], [-6, -38], [6, -52], [14, -40], [28, -45]))
   halo(g, 0, 14, 40, main, '99')
-  // The plate behind the sign has another outline in each form: a drop of wind, a burst, a block, a splinter.
-  const plate = size => {
-    if (form === 'air') return q => { q.moveTo(0, 14 - size * 1.25); q.bezierCurveTo(size * 0.7, 14 - size * 0.7, size * 1.35, 14 + size * 0.1, size * 0.75, 14 + size * 0.75); q.quadraticCurveTo(0, 14 + size * 1.3, -size * 0.75, 14 + size * 0.75); q.bezierCurveTo(-size * 1.35, 14 + size * 0.1, -size * 0.7, 14 - size * 0.7, 0, 14 - size * 1.25) }
-    const [corners, inner] = { fire: [20, 0.84], earth: [6, 1], lightning: [8, 0.78] }[form]
-    return poly(...Array.from({ length: corners }, (_, i) => { const turn = i / corners * Math.PI * 2 - Math.PI / 2, far = size * (inner < 1 ? (i % 2 ? inner : 1.16) : 1.1); return [Math.cos(turn) * far, 14 + Math.sin(turn) * far] }))
-  }
-  shape(g, 'rgba(12,9,28,.86)', main, 3.5, plate(26))
+  // The plate behind the sign is a splinter.
+  const plate = poly(...Array.from({ length: 8 }, (_, i) => { const turn = i / 8 * Math.PI * 2 - Math.PI / 2, far = i % 2 ? 20.3 : 30.2; return [Math.cos(turn) * far, 14 + Math.sin(turn) * far] }))
+  shape(g, 'rgba(12,9,28,.86)', main, 3.5, plate)
   g.save(); g.translate(0, 14); drawEmblem(g, form, 16, pale); g.restore()
 }
 
@@ -638,8 +589,16 @@ const ART = {
   armor2: [32, 32, 0.5, g => shape(g, null, '#fff0c4', 3, q => q.arc(0, 0, 13, Math.PI * 0.15, Math.PI * 0.85))],
   circle: [140, 140, 0.5, g => { shape(g, '#ffffff22', '#ffffff', 3, oval(0, 0, 66, 66)); g.setLineDash([10, 9]); shape(g, null, '#ffffffaa', 2, oval(0, 0, 54, 54)); g.setLineDash([]) }]
 }
+/// The gates that Tools/cut-gates.py cut out of EmirHAN's paintings.
+const PAINTED = {}
+for (const form of ['air', 'fire', 'earth']) {
+  PAINTED[form] = new Image()
+  PAINTED[form].src = GATES['gate-' + form] ?? ''
+}
 for (const form of FORMS) {
-  ART['gate-' + form] = [184, 172, 0.92, g => { g.translate(0, 10); drawGate(g, form) }]
+  ART['gate-' + form] = PAINTED[form]
+    ? [212, 172, 0.92, g => { if (PAINTED[form].width) g.drawImage(PAINTED[form], -106, -86, 212, 172) }]
+    : [184, 172, 0.92, g => { g.translate(0, 10); drawGate(g, form) }]
   ART['rim-' + form] = [220, 220, 0.5, g => drawRim(g, form)]
   ART['emblem-' + form] = [44, 44, 0.5, g => drawEmblem(g, form, 19, TINT[form])]
 }

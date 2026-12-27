@@ -105,7 +105,7 @@ final class ShopTests: XCTestCase {
         }
         for name in [
             "wall0", "wallbroken", "white-brute", "impcrooked", "seal0", "seal1", "seal2", "sealbroken", "shard", "shrinefree",
-            "white-seal2", "tether", "rope", "rail", "bridgeedge", "post", "lantern", "flame", "gust", "ember", "scorch", "ward", "slab", "shackle", "arc1", "rim-earth", "emblem-fire", "gate-lightning"
+            "white-seal2", "tether", "rope", "rail", "bridgeedge", "post", "lantern", "flame", "gust", "ember", "scorch", "ward", "slab", "shackle", "arc1", "rim-earth", "emblem-fire", "gate-lightning", "gate-air", "gate-fire", "gate-earth"
         ] {
             XCTAssertGreaterThan(art.texture(name).size().height, 5, name)
         }

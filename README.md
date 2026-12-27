@@ -54,10 +54,10 @@ There are five stages. After them the path starts again with more corruption, wi
 | `Backdrop` | Six layers cut from EmirHAN's painting (sky, woods, torii, shrine, two sakura islands), mist, petals, embers, dark edges |
 | `WorldNode+Bridge` | Floor tiled from `bridge.png`, railing, lanterns |
 | `WorldNode+Swarm` | Spirits, trails and light of each form, the great attacks, Spirit Link, flying sparks |
-| `WorldNode` | Gates, barricades, foes, ritual, short effects |
+| `WorldNode` | Gates (blue is Air, gold is Earth, red is Fire, painted by EmirHAN; Lightning is drawn),  barricades, foes, ritual, short effects |
 | `HitWatch` | What lights up when it is hit, and the numbers |
 
-After a change in `Web/src`, run what applies: `python3 Tools/build-web.py` (browser page), `python3 Tools/make-strings.py` (words), `python3 Tools/cut-backdrop.py` (cuts the backdrop layers from `Tools/backdrop/shrine-ground.png`), `node Tools/export-art.js` (all other pictures, except `bridge.png`: that one is EmirHAN's own and is never overwritten; `Web/src/bridge.jpg` is its smaller copy for the browser), `node Tools/record-runs.js` (runs for the tests). Rules and numbers must be changed in Swift and in `Web/src/rules.js` alike.
+After a change in `Web/src`, run what applies: `python3 Tools/build-web.py` (browser page), `python3 Tools/make-strings.py` (words), `python3 Tools/cut-backdrop.py` (cuts the backdrop layers from `Tools/backdrop/shrine-ground.png`), `python3 Tools/cut-gates.py` (cuts the gates of air, earth and fire from EmirHAN's paintings in `Tools/gates`), `node Tools/export-art.js` (all other pictures, except `bridge.png`: that one is EmirHAN's own and is never overwritten; `Web/src/bridge.jpg` is its smaller copy for the browser), `node Tools/record-runs.js` (runs for the tests). Rules and numbers must be changed in Swift and in `Web/src/rules.js` alike.
 
 ## Purchases, ads and reminders
 
