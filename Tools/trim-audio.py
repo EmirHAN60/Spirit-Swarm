@@ -15,16 +15,16 @@ RATE = 44_100
 PEAK = 10 ** (-1 / 20)
 # Where the sound begins in the recording, how long it is in seconds, and how hard it is driven into its limit.
 # More than 0 makes thin, sharp sounds denser, so they are heard over a fight. A sound has to start with what happens on the screen,
-# so a slow rise before the first blow goes too. The seal cracks only after 1.5 seconds of faint creaking.
+# so a slow rise before the first blow goes too. The seal cracks only after two seconds of faint creaking.
 CUTS = {
-    "sfx_countdown_tick": (0, 0.6, 0),
-    "sfx_fire_burst": (0.245, 1.25, 0),
-    "sfx_gate_transition": (0.42, 1.9, 0),
-    "sfx_lightning_snap": (0.012, 0.55, 1.5),
-    "sfx_seal_crack": (1.545, 1.0, 4),
-    "sfx_seal_shatter": (0.02, 2.2, 0),
-    "sfx_stone_ward": (0.03, 1.8, 0),
-    "sfx_wind_slash": (0.13, 0.7, 0),
+    "sfx_countdown_tick": (0, 0.6, 1.2),
+    "sfx_fire_burst": (0.26, 1.25, 2),
+    "sfx_gate_transition": (0.46, 1.8, 1.2),
+    "sfx_lightning_snap": (0.025, 0.46, 3),
+    "sfx_seal_crack": (2.135, 0.8, 3),
+    "sfx_seal_shatter": (0.015, 2.2, 1.5),
+    "sfx_stone_ward": (0.105, 1.8, 0),
+    "sfx_wind_slash": (0.15, 0.6, 0),
 }
 
 for name, (start, seconds, drive) in CUTS.items():
