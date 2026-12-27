@@ -42,8 +42,17 @@ function newSwarm(number) {
   view.skin = save.skin
   view.aura = save.aura
   view.reset()
-  $('hint').classList.remove('seen')
+  wait = 0
   hintUntil = 0
+  clearMoments()
+}
+/// Words, signs and warnings of an earlier moment never come back with the next one. A hidden animation would start again when it is shown.
+function clearMoments() {
+  $('gift').textContent = ''
+  for (const id of ['gift', 'hint']) $(id).classList.remove('seen')
+  for (const id of ['count', 'space']) $(id).classList.remove('pop')
+  $('danger').hidden = true
+  $('seal').classList.remove('late', 'last')
 }
 function begin(number) {
   stage = number
@@ -191,6 +200,7 @@ function show(name) {
   box.hidden = !name
   box.className = name || ''
   $('hud').hidden = !!name && name !== 'pause' && name !== 'revive'
+  if ($('hud').hidden) clearMoments()
   if (!name) return
   const list = box.querySelector('ul'), scroll = list?.scrollTop ?? 0
   box.innerHTML = SCREENS[name]()
@@ -214,7 +224,7 @@ const ACTIONS = {
   shop: () => open('shop'),
   settings: () => open('settings'),
   back() { if (back === 'menu') newSwarm(stage); show(back) },
-  revive: () => pretendAd(4, true, isEarned => { if (!isEarned) return finish(); swarm.revive(); input.clear(); show(null) }),
+  revive: () => pretendAd(4, true, isEarned => { if (!isEarned) return finish(); swarm.revive(); wait = 0; clearMoments(); input.clear(); show(null) }),
   end: () => finish(),
   double: () => pretendAd(4, true, isEarned => { if (isEarned && !result.isDoubled) { result.isDoubled = true; save.essence += result.essence; store() } show('result') }),
   raise(id) {
@@ -344,6 +354,7 @@ function updateHud() {
   const danger = $('danger'), isDanger = swarm.phase === 'ritual' && isLate() && screen !== 'menu'
   danger.hidden = !isDanger
   $('gift').classList.toggle('quiet', isDanger)
+  $('seal').classList.toggle('last', isDanger && isLast())
   danger.classList.toggle('last', isLast())
   // The edge of the screen lights up red with every second.
   if (isDanger) danger.style.opacity = view.isCalm ? 0.5 : (isLast() ? 1 : 0.6) * (0.2 + 0.8 * (swarm.timeLeft % 1))

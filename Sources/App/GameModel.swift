@@ -163,6 +163,7 @@ final class GameModel: ObservableObject {
         sounds.play(.press)
         if let now = self.screen, now == .menu || now == .pause { before = now }
         note = ""
+        hud.clearMoments()
         self.screen = screen
         if screen == .shop { Task { await shop.load() } }
     }
@@ -181,6 +182,7 @@ final class GameModel: ObservableObject {
         result = nil
         earned = 0
         scene.start(number: number, levels: profile.levels, skin: profile.skin, aura: profile.aura, mode: .play)
+        hud.reset()
         hud.show(scene.swarm)
         screen = nil
     }
@@ -228,6 +230,7 @@ final class GameModel: ObservableObject {
             end: swarm.end ?? .lost, ending: L10n.ending(swarm)
         )
         ads.runEnded()
+        hud.clearMoments()
         screen = .result
     }
 
@@ -238,6 +241,7 @@ final class GameModel: ObservableObject {
     func answerRevive(_ isGranted: Bool) {
         guard screen == .revive else { return }
         guard isGranted else { return finish(scene.swarm) }
+        hud.clearMoments()
         screen = nil
         scene.revive()
     }

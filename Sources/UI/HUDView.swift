@@ -160,6 +160,13 @@ private struct SealBar: View {
 
     init(values: HUD.Values) { self.values = values }
 
+    private var alarm: Color { Color(uiColor: Theme.alarm) }
+    private var isBeat: Bool { !isCalm && values.seconds % 2 == 0 }
+    private var clockColor: Color {
+        guard values.isLate else { return .night.opacity(0.8) }
+        return values.isLast ? alarm : Color(uiColor: Theme.deep(.fire))
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
@@ -175,16 +182,23 @@ private struct SealBar: View {
                 .frame(height: 14)
                 .background { Capsule().fill(Color.night.opacity(0.8)) }
                 .clipShape(Capsule())
-                .overlay { Capsule().stroke(Color.night, lineWidth: 2) }
+                .overlay { Capsule().stroke(values.isInDanger ? alarm : Color.night, lineWidth: 2) }
+                .shadow(color: values.isInDanger ? alarm : .clear, radius: isBeat ? 9 : 2)
             }
             Text("\(values.seconds)")
                 .font(.forest(32, .bold)).monospacedDigit().foregroundStyle(Color.cream)
                 .frame(width: 58, height: 50)
-                .background(values.isLate ? Color(uiColor: Theme.deep(.fire)) : Color.night.opacity(0.8), in: RoundedRectangle(cornerRadius: 14))
+                .background(clockColor, in: RoundedRectangle(cornerRadius: 14))
                 .overlay { RoundedRectangle(cornerRadius: 14).stroke(Color.cream, lineWidth: 2) }
-                .scaleEffect(values.isLate && !isCalm && values.seconds % 2 == 0 ? 1.1 : 1)
-                .animation(.easeOut(duration: 0.25), value: values.seconds)
+                // With each of the last seconds the clock jumps, the last three times higher.
+                .keyframeAnimator(initialValue: 0.0, trigger: values.seconds) { clock, jump in
+                    clock.scaleEffect(values.isInDanger && !isCalm ? 1 + jump * (values.isLast ? 0.35 : 0.14) : 1)
+                } keyframes: { _ in
+                    CubicKeyframe(1, duration: 0.08)
+                    CubicKeyframe(0, duration: 0.4)
+                }
         }
+        .animation(.easeOut(duration: 0.25), value: values.seconds)
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.text("seal"))

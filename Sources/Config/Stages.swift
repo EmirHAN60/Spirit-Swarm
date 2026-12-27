@@ -106,7 +106,7 @@ struct Stage {
             ]
         ),
         Stage(
-            number: 5, place: 5, length: 3720, shrineHP: 2400, wave: 4,
+            number: 5, place: 5, length: 3720, shrineHP: 2250, wave: 4,
             items: [
                 .imps(at: 250, count: 16, x: 0),
                 .gate(at: 460, left: .air, right: .earth),

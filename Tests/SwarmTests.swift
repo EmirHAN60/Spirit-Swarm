@@ -412,7 +412,9 @@ final class SwarmTests: XCTestCase {
         XCTAssertLessThan(damage(120), damage(45))
         XCTAssertGreaterThan(damage(120) * 120, damage(45) * 45, "A larger swarm is still faster")
         XCTAssertGreaterThan(damage(45) * 45, damage(12) * 12)
-        XCTAssertEqual(damage(45, timeLeft: 5), 13, accuracy: 1e-6)
+        XCTAssertEqual(damage(45, timeLeft: 8), 10, accuracy: 1e-6)
+        XCTAssertEqual(damage(45, timeLeft: 4), 16, accuracy: 1e-6)
+        XCTAssertEqual(damage(45, timeLeft: 0), 22, accuracy: 1e-6)
     }
 
     /// A tiny swarm in front of a barricade gets on after all.
@@ -427,6 +429,57 @@ final class SwarmTests: XCTestCase {
         let late = swarm.walls[0].hp
         run(&swarm, seconds: 2)
         XCTAssertGreaterThan(late - swarm.walls[0].hp, first * 1.5)
+    }
+
+    /// A healthy swarm breaks the seal in time, with every form and also in later cycles.
+    func testAHealthySwarmBreaksTheSealInTime() {
+        for cycle in [0, 2, 4] {
+            for form in Form.allCases {
+                var swarm = Swarm(number: 1)
+                for _ in 0..<cycle { swarm.breakSeal() }
+                swarm.enemies = []
+                swarm.gates = []
+                swarm.walls = []
+                swarm.cords = []
+                swarm.spirits = []
+                swarm.form = form
+                swarm.level = 2
+                swarm.phase = .path
+                swarm.y = swarm.arena - 1
+                swarm.grow(50, x: 0, y: swarm.y)
+                var steps = 0
+                repeat {
+                    let move = Pilot.decide(swarm)
+                    swarm.advance(dx: move.dx, isHeld: move.isHeld)
+                    steps += 1
+                } while swarm.phase != .lost && swarm.phase != .burst && steps < 2000
+                XCTAssertEqual(swarm.phase, .burst, "\(form) after \(cycle) seals")
+                XCTAssertGreaterThan(steps, 300, "It is no gift either")
+            }
+        }
+    }
+
+    /// Nothing of a lost run is seen or heard in the next one.
+    @MainActor
+    func testANewRunStartsClean() {
+        var swarm = emptySwarm()
+        swarm.spirits = []
+        swarm.advance(dx: 0, isHeld: false)
+        let hud = HUD()
+        hud.show(swarm)
+        XCTAssertEqual(hud.line, L10n.text("lost"))
+        hud.reset()
+        XCTAssertNil(hud.line)
+        XCTAssertNil(hud.sign)
+        var fresh = Swarm(number: 1)
+        hud.show(fresh)
+        for _ in 0..<60 {
+            XCTAssertNil(hud.line)
+            XCTAssertFalse(hud.values.isInDanger)
+            XCTAssertFalse(hud.isTicking)
+            fresh.advance(dx: 0, isHeld: false)
+            hud.show(fresh)
+        }
     }
 
     @MainActor

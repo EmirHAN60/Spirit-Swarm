@@ -28,7 +28,7 @@ extension Swarm {
                 }
             } else if phase == .ritual, sealY - spirit.y < GameConfig.Ritual.leap {
                 // Every spirit counts here, also the ones in the last row.
-                strikeSeal(power * (form == .fire ? GameConfig.Ritual.fire : 1))
+                strikeSeal(power * (form == .fire ? GameConfig.Ritual.fire : form == .earth ? GameConfig.Ritual.earth : 1))
                 events.append(.hit(.seal, x: spirit.x, y: sealY - 6, fromX: spirit.x, fromY: spirit.y))
                 spirits[index].wait = pause
             }

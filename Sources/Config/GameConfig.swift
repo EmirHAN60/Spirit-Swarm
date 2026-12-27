@@ -27,7 +27,7 @@ enum GameConfig {
         static let mostPace = 1.35
         /// The clock at the seal loses this much each time.
         static let seconds = 1.0
-        static let leastSeconds = 15.0
+        static let leastSeconds = 18.0
         static let bite = 1
         static let mostBite = 9
         /// The part of a large swarm that one blast takes.
@@ -237,13 +237,14 @@ enum GameConfig {
         static let souls = 8
         static let burst = 150.0
         static let fire = 1.2
+        static let earth = 1.25
         /// A swarm of this size strikes the seal at full strength. The spirits of a smaller one strike harder there, those of a larger one weaker.
         static let fair = 45.0
         static let leastShare = 0.62
         static let mostShare = 1.6
-        /// The last seconds: the clock warns, and every blow against the seal counts this much more.
+        /// The last seconds: the clock warns, and the blows against the seal grow up to this strength.
         static let late = 8.0
-        static let lastPush = 1.3
+        static let lastPush = 2.2
         /// From here on the warning is as strong as it gets.
         static let last = 3.0
         /// How much harder the Spirit Link burns the seal than a foe.

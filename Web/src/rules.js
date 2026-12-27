@@ -51,14 +51,14 @@ const CONFIG = {
   cord: { gap: 44, bite: 5 },
   ritual: {
     shrineY: 300, sealY: 200, charge: 190, leap: 130, seconds: 24, more: 10, cracks: 3, souls: 8, burst: 150,
-    fire: 1.2, fair: 45, leastShare: 0.62, mostShare: 1.6, late: 8, lastPush: 1.3, linked: 6, power: 7, wave: 4.2, cast: 3.1, warn: 1.15, smash: 42, pause: 2.2
+    fire: 1.2, earth: 1.25, fair: 45, leastShare: 0.62, mostShare: 1.6, late: 8, lastPush: 2.2, linked: 6, power: 7, wave: 4.2, cast: 3.1, warn: 1.15, smash: 42, pause: 2.2
   },
   growth: 0.25,
   // A broken seal is not the end: the swarm bursts through the shrine and is on the next path at once.
   // `heat` counts the broken seals of this run and the five paths that were all walked before. It makes everything harder.
   cycle: {
     burst: 1.2, calm: 0.8, beyond: 60, gift: 6, multiplier: 0.5, mostMultiplier: 5,
-    hard: 0.14, crowd: 1.6, pace: 0.05, mostPace: 1.35, seconds: 1, leastSeconds: 15, bite: 1, mostBite: 9, blast: 0.16, blastStep: 0.02, mostBlast: 0.3,
+    hard: 0.14, crowd: 1.6, pace: 0.05, mostPace: 1.35, seconds: 1, leastSeconds: 18, bite: 1, mostBite: 9, blast: 0.16, blastStep: 0.02, mostBlast: 0.3,
     // Behind every second gate one side takes a part of the swarm and gives one level more.
     toll: 0.2, thirdBrute: 2, souls: 0.3, large: 40, largeStep: 12
   },
@@ -147,7 +147,7 @@ const STAGES = [
     ]
   },
   {
-    id: 5, length: 3720, shrine: 2400, wave: 4,
+    id: 5, length: 3720, shrine: 2250, wave: 4,
     items: [
       { at: 250, kind: 'imps', count: 16, x: 0 },
       { at: 460, kind: 'gate', left: 'air', right: 'earth' },
@@ -591,7 +591,7 @@ class Swarm {
         }
       } else if (isRitual && this.sealY - spirit.y < reach) {
         // Every spirit counts here, also the ones in the last row.
-        this.strikeSeal(power * (this.form === 'fire' ? CONFIG.ritual.fire : 1))
+        this.strikeSeal(power * (this.form === 'fire' ? CONFIG.ritual.fire : this.form === 'earth' ? CONFIG.ritual.earth : 1))
         this.tell('hit', spirit.x, this.sealY - 6, { from: [spirit.x, spirit.y], on: 'seal' })
         spirit.wait = pause
       }
@@ -924,10 +924,10 @@ class Swarm {
   }
 
   /// A small swarm strikes harder and a large one weaker for each spirit, so the clock is tight for both.
-  /// In the last seconds all of them give everything.
+  /// In the last seconds they strike harder and harder, so a seal that is nearly broken gives way.
   strikeSeal(damage) {
     const c = CONFIG.ritual, share = clamp(Math.sqrt(c.fair / Math.max(1, this.count)), c.leastShare, c.mostShare)
-    this.shrine.hp -= damage * share * (this.timeLeft <= c.late ? c.lastPush : 1)
+    this.shrine.hp -= damage * share * (1 + (c.lastPush - 1) * clamp(1 - this.timeLeft / c.late, 0, 1))
   }
 
   /// Why the run ended: the clock at the seal ran out, or no spirit was left.

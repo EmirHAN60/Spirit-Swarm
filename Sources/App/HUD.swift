@@ -46,6 +46,20 @@ final class HUD: ObservableObject {
     /// When the last sign appeared, in the time of the run.
     private var signTime = -10.0
 
+    /// Words and signs of an earlier moment never come back when the numbers are shown again or a run begins.
+    func clearMoments() {
+        line = nil
+        sign = nil
+        isTicking = false
+    }
+
+    /// For a new run: nothing of the last one is left, not even for its first picture.
+    func reset() {
+        clearMoments()
+        signTime = -10
+        values = Values()
+    }
+
     func show(_ swarm: Swarm) {
         let areRootsNear = swarm.cords.contains { !$0.isCut && $0.y > swarm.y && $0.y - swarm.y < 300 }
         let new = Values(
@@ -59,7 +73,6 @@ final class HUD: ObservableObject {
         )
         isTicking = new.isInDanger && values.isAtShrine && new.seconds < values.seconds
         if new != values { values = new }
-        if swarm.time == 0 { line = nil }
         for event in swarm.events {
             switch event {
             case .shift(let form, _, _, _):
