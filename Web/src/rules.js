@@ -28,11 +28,24 @@ const CONFIG = {
     // Lightning: one bolt that leaps from foe to foe and holds each of them for a moment.
     lightning: { every: 1.2, sight: 130, damage: 2.8, perSpirit: 0.05, wall: 2, jumps: 4, leap: 95, keep: 0.88, hold: 0.6 }
   },
+  // What a gate does at once, to the swarm and to everything up to `reach` ahead. `rush` seconds at `speed` times the pace;
+  // `wide` and `long` throw the spirits apart or together before they find their places again.
+  answer: {
+    reach: 360, keep: 0.9, heavy: 0.3,
+    // Air: the swarm shoots ahead in a long arrow and blows the shadows back and aside.
+    air: { rush: 0.45, speed: 2.2, wide: 0.65, long: 1.7, push: 460, side: 260, wall: 4 },
+    // Fire: the swarm bursts apart and throws three embers.
+    fire: { rush: 0.3, speed: 1.3, wide: 1.6, long: 1.5, damage: 2.4 },
+    // Earth: the swarm lands as one block. The ground breaks up ahead, which throws shadows back and cracks planks.
+    earth: { rush: 0.28, speed: 0.15, wide: 0.5, long: 0.5, push: 260, damage: 1, wall: 14 },
+    // Lightning: the spirits jump apart in a zigzag, and everything ahead stands still.
+    lightning: { rush: 0.16, speed: 3, wide: 1, long: 1, zigzag: 34, damage: 1, wall: 6, hold: 1.2, bolts: 7 }
+  },
   link: { least: 10, ignite: 0.2, seconds: 3.6, restGathered: 9, restSpread: 3.6, reach: 20, sight: 55, damage: 3.5, perSpirit: 0.06, bolt: 1.5 },
   blast: { most: 14 },
   soul: { perSpirit: 1.7, pullGathered: 26, pullSpread: 88, speed: 330, life: 7, drift: 34 },
-  imp: { hp: 3, radius: 11, walk: 62, sight: 330, reach: 15, cooldown: 1.05, souls: 1 },
-  brute: { hp: 58, radius: 27, walk: 20, sight: 330, reach: 62, cooldown: 2.5, warn: 0.85, smash: 50, souls: 9 },
+  imp: { hp: 3, radius: 11, walk: 62, sight: 330, reach: 15, cooldown: 0.9, souls: 1 },
+  brute: { hp: 62, radius: 27, walk: 20, sight: 330, reach: 62, cooldown: 2.5, warn: 0.85, smash: 50, souls: 9 },
   hexer: { hp: 9, radius: 14, walk: 0, sight: 400, keep: 60, cooldown: 2.9, warn: 1.05, smash: 40, souls: 3 },
   wall: { thick: 16, souls: 6 },
   cord: { gap: 44, bite: 5 },
@@ -200,6 +213,8 @@ class Swarm {
     this.gusts = []
     this.embers = []
     this.fires = []
+    this.rush = 0
+    this.rushBy = 1
     this.harvested = 0
     this.lost = 0
     this.peak = 0
@@ -252,7 +267,7 @@ class Swarm {
 
   addEnemy(kind, x, y) {
     const hp = CONFIG[kind].hp * this.stage.corruption
-    this.enemies.push({ id: this.nextId++, kind, x, y, hp, maxHp: hp, wait: CONFIG[kind].cooldown * (0.4 + 0.6 * this.random()), warn: 0, held: 0, isAwake: false })
+    this.enemies.push({ id: this.nextId++, kind, x, y, hp, maxHp: hp, wait: CONFIG[kind].cooldown * (0.4 + 0.6 * this.random()), warn: 0, held: 0, slideX: 0, slideY: 0, isAwake: false })
   }
 
   get count() { return this.spirits.length }
@@ -331,6 +346,8 @@ class Swarm {
     if (isBusy) speed *= c.busyWalk
     else if (!this.enemies.some(enemy => enemy.isAwake)) speed *= c.briskWalk
     if (this.isPathClear) speed = CONFIG.ritual.charge
+    if (this.rush > 0) speed *= this.rushBy
+    this.rush = Math.max(0, this.rush - dt)
     this.y = Math.max(this.y, Math.min(this.y + speed * dt, limit))
     if (this.y >= this.arena) {
       this.phase = 'ritual'
@@ -366,6 +383,57 @@ class Swarm {
     const gift = form === 'air' ? c.airGift + Math.floor(this.count * c.airShare) : c.gift
     const added = this.grow(gift, this.x, this.y)
     this.tell('shift', this.x, this.y, { form, level: this.level, added })
+    this.answer(form)
+  }
+
+  /// Every gate answers at once with its own force.
+  answer(form) {
+    const all = CONFIG.answer, c = all[form], edge = CONFIG.lane - 4
+    const foes = this.enemies.filter(e => e.hp > 0 && e.y > this.y && e.y - this.y < all.reach)
+    const wall = this.walls.find(one => one.hp > 0 && one.y > this.y && one.y - this.y < all.reach)
+    this.rush = c.rush
+    this.rushBy = c.speed
+    this.spirits.forEach((spirit, i) => {
+      const zigzag = form === 'lightning' ? (i % 2 ? c.zigzag : -c.zigzag) : 0
+      spirit.x = clamp(this.x + (spirit.x - this.x) * c.wide + zigzag, -edge, edge)
+      spirit.y = this.y + (spirit.y - this.y) * c.long
+    })
+    if (form === 'fire') return this.throwEmbers(foes, wall)
+    let fromX = this.x, fromY = this.y + this.radius * 0.6
+    foes.forEach((foe, i) => {
+      const force = foe.kind === 'imp' ? 1 : all.heavy
+      if (form === 'air') foe.slideX = (foe.x < this.x ? -1 : 1) * c.side * force
+      if (form !== 'lightning') foe.slideY = c.push * force
+      if (form === 'air') return
+      foe.hp -= c.damage
+      foe.isAwake = true
+      if (form === 'earth') {
+        foe.warn = 0
+        for (const blast of this.blasts) if (blast.by === foe.id) blast.by = -1
+        return
+      }
+      foe.held = c.hold
+      if (i >= c.bolts) return
+      this.tell('bolt', foe.x, foe.y, { from: [fromX, fromY] })
+      fromX = foe.x
+      fromY = foe.y
+    })
+    if (!wall) return
+    if (form === 'lightning') this.tell('bolt', this.x, wall.y, { from: [fromX, fromY] })
+    this.hitWall(wall, c.wall)
+  }
+
+  /// Three embers: at planks, at shadows, or simply ahead.
+  throwEmbers(foes, wall) {
+    const c = CONFIG.power.fire, fromY = this.y + this.radius * 0.6
+    for (let i = 0; i < 3; i++) {
+      const foe = foes[Math.floor(i * foes.length / 3)]
+      let x = this.x + (i - 1) * 60, y = this.y + (i === 1 ? 210 : 170)
+      if (wall && (i === 1 || !foe)) y = wall.y
+      else if (foe) { x = foe.x; y = foe.y }
+      this.embers.push({ id: this.nextId++, fromX: this.x, fromY, x, y, left: c.flight, radius: c.radius + c.radiusStep * this.level, power: CONFIG.answer.fire.damage })
+    }
+    this.tell('toss', this.x, fromY)
   }
 
   // MARK: Spirit Link
@@ -556,6 +624,14 @@ class Swarm {
   }
 
   movePowers(dt) {
+    // Whoever was thrown slides to a stop.
+    for (const enemy of this.enemies) {
+      if (enemy.slideX === 0 && enemy.slideY === 0) continue
+      enemy.x = clamp(enemy.x + enemy.slideX * dt, -135, 135)
+      enemy.y += enemy.slideY * dt
+      enemy.slideX = Math.abs(enemy.slideX) < 5 ? 0 : enemy.slideX * CONFIG.answer.keep
+      enemy.slideY = enemy.slideY < 5 ? 0 : enemy.slideY * CONFIG.answer.keep
+    }
     const air = CONFIG.power.air, fire = CONFIG.power.fire, isRitual = this.phase === 'ritual'
     for (const gust of this.gusts) {
       const step = air.speed * dt

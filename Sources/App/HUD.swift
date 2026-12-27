@@ -12,6 +12,10 @@ final class HUD: ObservableObject {
         /// The strength left for the link, in fiftieths.
         var energy = 50
         var isLinked = false
+        /// The bar is there only while the link matters: it is in use, it fills up again, or roots are close.
+        var needsLink = false
+        /// How many gates the swarm went through. The number jumps at each one.
+        var gates = 0
         var isAtShrine = false
         /// What is left of the seal, in two-hundredths.
         var seal = 200
@@ -24,6 +28,8 @@ final class HUD: ObservableObject {
     /// The key of the short line about a new form or the last charge. `lines` goes up with every one, so it shows again.
     @Published private(set) var line: String?
     @Published private(set) var lines = 0
+    /// The words about a form come once, then only the effect speaks.
+    private var told: Set<Form> = []
     /// One of the last seconds has just begun.
     private(set) var isTicking = false
 
@@ -35,9 +41,12 @@ final class HUD: ObservableObject {
     private var signTime = -10.0
 
     func show(_ swarm: Swarm) {
+        let areRootsNear = swarm.cords.contains { !$0.isCut && $0.y > swarm.y && $0.y - swarm.y < 300 }
         let new = Values(
             count: swarm.count, form: swarm.form, level: swarm.level, way: Int(min(1, swarm.y / swarm.arena) * 100),
             energy: Int((swarm.energy * 50).rounded()), isLinked: swarm.isLinked,
+            needsLink: areRootsNear || swarm.isLinked || swarm.energy < 0.98 || swarm.phase == .ritual,
+            gates: swarm.gates.filter { $0.taken != 0 }.count,
             isAtShrine: swarm.phase != .path && swarm.y >= swarm.arena,
             seal: Int((max(0, swarm.shrine.hp) / swarm.shrine.maxHP * 200).rounded(.up)), seconds: Int(swarm.timeLeft.rounded(.up))
         )
@@ -46,7 +55,8 @@ final class HUD: ObservableObject {
         if swarm.time == 0 { line = nil }
         for event in swarm.events {
             switch event {
-            case .shift(let form, _, _, _): say("form.\(form.rawValue).how")
+            case .shift(let form, _, _, _):
+                if told.insert(form).inserted { say("form.\(form.rawValue).how") }
             case .ritual: say("ritual")
             default: break
             }

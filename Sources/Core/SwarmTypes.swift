@@ -28,6 +28,8 @@ struct Enemy {
     var warn = 0.0
     /// Lightning holds it for this long.
     var held = 0.0
+    /// How fast it slides after a gate threw it.
+    var slideX = 0.0, slideY = 0.0
     var isAwake = false
 }
 

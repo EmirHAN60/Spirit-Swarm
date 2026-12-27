@@ -53,6 +53,8 @@ struct Swarm {
     var soulBank = 0.0
     /// Until the next great attack.
     var powerIn = 0.0
+    /// For so long the swarm goes at `rushBy` times its pace, right after a gate.
+    var rush = 0.0, rushBy = 1.0
     var waveIn = 0.4, castIn = 2.4
     var waves = 0
     var random: SeededRandom

@@ -35,13 +35,28 @@ struct HUDView: View {
             Spacer()
             VStack(spacing: 0) {
                 Text("\(hud.values.count)").font(.forest(44, .bold)).monospacedDigit().foregroundStyle(tint)
-                Text(formName).font(.forest(17)).foregroundStyle(Color.cream)
+                    .keyframeAnimator(initialValue: 1.0, trigger: hud.values.gates) { number, size in
+                        number.scaleEffect(size)
+                    } keyframes: { _ in
+                        CubicKeyframe(1.35, duration: 0.11)
+                        CubicKeyframe(0.94, duration: 0.14)
+                        CubicKeyframe(1, duration: 0.13)
+                    }
+                levelDots
             }
             .shadow(color: .night, radius: 4)
             .allowsHitTesting(false)
             Spacer()
             Color.clear.frame(width: 48, height: 48).allowsHitTesting(false)
         }
+    }
+
+    /// One dot for each level. The color and the shape of the swarm tell the form.
+    private var levelDots: some View {
+        HStack(spacing: 5) { ForEach(0..<hud.values.level, id: \.self) { _ in Circle().fill(tint).frame(width: 7, height: 7) } }
+            .frame(height: 14)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(formName)
     }
 
     private var formName: String {
@@ -59,12 +74,11 @@ struct HUDView: View {
     }
 
     private var link: some View {
-        VStack(spacing: 3) {
-            Text(L10n.text("link")).font(.forest(15)).foregroundStyle(Color.cream).shadow(color: .night, radius: 3)
-            track(Double(hud.values.energy) / 50, color: tint, height: 9)
-                .shadow(color: hud.values.isLinked ? tint : .clear, radius: 7)
-        }
+        track(Double(hud.values.energy) / 50, color: tint, height: 9)
+        .shadow(color: hud.values.isLinked ? tint : .clear, radius: 7)
         .frame(width: 210)
+        .opacity(hud.values.needsLink ? 1 : 0)
+        .animation(.easeOut(duration: 0.25), value: hud.values.needsLink)
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.text("link"))

@@ -77,6 +77,7 @@ jobs:
             if [ "$kind" = iPhone-17-Pro-Max ]; then
               shot wall 45 -demo wall -stage 3
               shot gate 15 -demo gate -stage 4
+              for stage in 1 2 3 4; do shot answer$stage 14 -demo answer -stage $stage; done
               shot gust 20 -demo gust -stage 3
               shot burst 25 -demo burst -stage 5
               shot pulse 15 -demo pulse -stage 2

@@ -70,6 +70,44 @@ enum GameConfig {
     private static let earthPower = Power(every: 3.4, sight: 40, damage: 1.8, perSpirit: 0.04, wall: 3)
     private static let lightningPower = Power(every: 1.2, sight: 130, damage: 2.8, perSpirit: 0.05, wall: 2)
 
+    /// What a gate does at once, to the swarm and to everything up to `reach` ahead.
+    struct Answer {
+        /// The swarm goes at `speed` times its pace for `rush` seconds.
+        let rush, speed: Double
+        /// These throw the spirits apart or together, before they find their places again.
+        let wide, long: Double
+        /// How fast it throws foes ahead and aside.
+        var push = 0.0, side = 0.0
+        var damage = 0.0, wall = 0.0
+
+        static let reach = 360.0
+        /// What is left of a throw after each step.
+        static let keep = 0.9
+        /// Brutes and hexers are thrown only this much.
+        static let heavy = 0.3
+        static let zigzag = 34.0
+        static let hold = 1.2
+        static let bolts = 7
+    }
+
+    static func answer(_ form: SpiritSwarm.Form) -> Answer {
+        switch form {
+        case .air: airAnswer
+        case .fire: fireAnswer
+        case .earth: earthAnswer
+        case .lightning: lightningAnswer
+        }
+    }
+
+    /// The swarm shoots ahead in a long arrow and blows the shadows back and aside.
+    private static let airAnswer = Answer(rush: 0.45, speed: 2.2, wide: 0.65, long: 1.7, push: 460, side: 260, wall: 4)
+    /// The swarm bursts apart and throws three embers.
+    private static let fireAnswer = Answer(rush: 0.3, speed: 1.3, wide: 1.6, long: 1.5, damage: 2.4)
+    /// The swarm lands as one block. The ground breaks up ahead, which throws shadows back and cracks planks.
+    private static let earthAnswer = Answer(rush: 0.28, speed: 0.15, wide: 0.5, long: 0.5, push: 260, damage: 1, wall: 14)
+    /// The spirits jump apart in a zigzag, and everything ahead stands still.
+    private static let lightningAnswer = Answer(rush: 0.16, speed: 3, wide: 1, long: 1, damage: 1, wall: 6)
+
     /// Air: a blade of wind.
     enum Gust {
         static let speed = 430.0
@@ -188,7 +226,7 @@ enum GameConfig {
         }
     }
 
-    private static let imp = Foe(hp: 3, radius: 11, walk: 62, sight: 330, cooldown: 1.05, reach: 15, souls: 1)
-    private static let brute = Foe(hp: 58, radius: 27, walk: 20, sight: 330, cooldown: 2.5, reach: 62, warn: 0.85, smash: 50, souls: 9)
+    private static let imp = Foe(hp: 3, radius: 11, walk: 62, sight: 330, cooldown: 0.9, reach: 15, souls: 1)
+    private static let brute = Foe(hp: 62, radius: 27, walk: 20, sight: 330, cooldown: 2.5, reach: 62, warn: 0.85, smash: 50, souls: 9)
     private static let hexer = Foe(hp: 9, radius: 14, walk: 0, sight: 400, cooldown: 2.9, keep: 60, warn: 1.05, smash: 40, souls: 3)
 }

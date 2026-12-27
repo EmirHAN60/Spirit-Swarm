@@ -10,9 +10,13 @@ extension WorldNode {
         for (index, spirit) in swarm.spirits.enumerated() {
             let y = spirit.y + rush, size = 0.86 + Double(spirit.id % 5) * 0.055
             let lift = (rush > 0 ? 12 : 3) + sin(time * 5 + Double(spirit.id) * 2.1) * 2.5
-            stand(name, spirit.x, y, size: size, alpha: alpha, lift: lift)
+            let shape = effects.shape(of: spirit, in: swarm), stretch = shape.wide / shape.high
+            stand(name, spirit.x + shape.x, y, size: size * shape.high, alpha: alpha, lift: lift + shape.lift, stretch: stretch)
             if spirit.armor > 0 {
-                stand(spirit.armor > 1 ? "armor2" : "armor1", spirit.x, y, size: size, alpha: 0.9, lift: 13 + lift, over: 0.05)
+                stand(
+                    spirit.armor > 1 ? "armor2" : "armor1", spirit.x + shape.x, y, size: size * shape.high, alpha: 0.9,
+                    lift: 13 + lift + shape.lift, over: 0.05, stretch: stretch
+                )
             }
             if rush == 0 { drawTrail(of: spirit, index: index, swarm: swarm) }
         }

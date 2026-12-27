@@ -9,6 +9,8 @@ struct DebugDemo {
         case start, gate, link, fight, wall, ritual, open, won
         /// The great attacks of the four forms.
         case gust, burst, pulse, zap
+        /// Right after the first gate.
+        case answer
     }
 
     static let shared = DebugDemo()
@@ -47,6 +49,7 @@ struct DebugDemo {
         case .wall: swarm.walls.contains { $0.hp > 0 && $0.hp < $0.maxHP * 0.7 }
         case .ritual: swarm.phase == .ritual && swarm.isLinked && !swarm.blasts.isEmpty
         case .open: swarm.cracks == 2 && swarm.enemies.count > 1
+        case .answer: swarm.gates.contains { $0.taken != 0 && swarm.y - $0.y > 1 } && swarm.rush < 0.12
         case .gust: swarm.gusts.contains { $0.y - swarm.y > swarm.radius + 60 } && swarm.enemies.filter(\.isAwake).count > 5
         case .burst: swarm.fires.contains { $0.left > 1.45 && $0.y - swarm.y > 40 } && swarm.enemies.filter(\.isAwake).count > 4
         case .pulse: swarm.form == .earth && swarm.powerIn > 3.2 && swarm.powerIn < 3.27

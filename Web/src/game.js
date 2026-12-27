@@ -329,11 +329,15 @@ function updateHud() {
   }
   const set = (id, value) => { if ($(id).textContent !== String(value)) $(id).textContent = value }
   set('count', swarm.count)
-  set('form', swarm.form ? text('form.' + swarm.form) + ' ' + 'I'.repeat(swarm.level) : '')
+  // One dot for each level. The color and the shape of the swarm tell the form.
+  set('form', '●'.repeat(swarm.level))
   $('hud').style.setProperty('--tint', TINT[swarm.form || 'none'])
   $('way').style.width = `${Math.min(1, swarm.y / swarm.arena) * 100}%`
   $('energy').style.width = `${swarm.energy * 100}%`
   $('link').classList.toggle('lit', swarm.isLinked)
+  // The bar is there only while the link matters: it is in use, it fills up again, or roots are close.
+  const needsLink = swarm.isLinked || swarm.energy < 0.98 || swarm.phase === 'ritual' || swarm.cords.some(cord => !cord.isCut && cord.y > swarm.y && cord.y - swarm.y < 300)
+  $('link').classList.toggle('quiet', !needsLink)
   if (!screen) showHint()
 }
 function sayBriefly(words) {
@@ -341,6 +345,7 @@ function sayBriefly(words) {
   box.textContent = words
   box.classList.remove('seen'); void box.offsetWidth; box.classList.add('seen')
 }
+const told = new Set()
 function tick() {
   if (screen === 'menu') {
     // Behind the menu the swarm walks by itself.
@@ -351,11 +356,16 @@ function tick() {
     return
   }
   if (screen) return
-  const move = input.take(), hadForm = swarm.form, level = swarm.level
+  const move = input.take()
   swarm.advance(move.dx, move.isHeld)
   view.note(swarm.events, swarm)
   hum()
-  if (swarm.form && (swarm.form !== hadForm || swarm.level !== level)) sayBriefly(text(`form.${swarm.form}.how`))
+  if (swarm.events.some(event => event.kind === 'shift')) {
+    const count = $('count')
+    count.classList.remove('pop'); void count.offsetWidth; count.classList.add('pop')
+    // The words come once for each form, then only the effect speaks.
+    if (!told.has(swarm.form)) { told.add(swarm.form); sayBriefly(text(`form.${swarm.form}.how`)) }
+  }
   if (swarm.events.some(event => event.kind === 'ritual')) sayBriefly(text('ritual'))
   if (swarm.phase === 'lost') wait = swarm.count > 0 ? 1.1 : 0.7
   if (swarm.phase === 'won') wait = 1.6

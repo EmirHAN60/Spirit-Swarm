@@ -17,6 +17,8 @@ struct Flash {
         case shard
         /// Earth: a ring of blocks on the ground, and slabs that break out of it.
         case ward, slab
+        /// Air: a crescent of wind that races ahead.
+        case sweep
     }
 
     let kind: Kind
@@ -26,6 +28,7 @@ struct Flash {
     let color: UIColor
     let seconds: Double
     var lift = 0.0, turn = 0.0
+    /// Below zero it still waits for its turn.
     var age = 0.0
 
     var share: Double { min(1, age / seconds) }
@@ -44,6 +47,16 @@ struct Effects {
     /// Blows against the seal so far.
     private var blows = 0
     private let most = 130
+
+    /// What the bodies of the swarm answer to.
+    private enum Bump { case gate(Form), crack, won }
+    private var bump: Bump?
+    private var bumpAge = 0.0
+
+    /// How one spirit is squashed or stretched right now, how high it hops and how far it jumps aside.
+    struct Shape {
+        var wide = 1.0, high = 1.0, lift = 0.0, x = 0.0
+    }
 
     mutating func note(_ swarm: Swarm) {
         let form = swarm.form, color = Theme.tint(form)
@@ -114,9 +127,11 @@ struct Effects {
                 scatter(x, y, count: 7, color: Theme.lime)
                 jolt(1)
             case .shift(let form, let x, let y, _):
+                enter(form, x: x, y: y, radius: swarm.radius)
                 add(Flash(kind: .ring, x: x, y: y, size: 300, color: Theme.tint(form), seconds: 0.6))
                 scatter(x, y, count: 16, color: Theme.tint(form))
             case .crack(let y):
+                hit(.crack)
                 stop(0.08)
                 jolt(1.3)
                 shatter(y, count: 10)
@@ -141,6 +156,7 @@ struct Effects {
             case .born(let x, let y):
                 add(Flash(kind: .pop, x: x, y: y, size: 34, color: color, seconds: 0.3))
             case .won(let x, let y):
+                hit(.won)
                 stop(0.13)
                 jolt(2.2)
                 shatter(swarm.sealY, count: 26)
@@ -153,6 +169,92 @@ struct Effects {
             }
         }
     }
+
+    // MARK: Gates
+
+    private mutating func hit(_ new: Bump) {
+        bump = new
+        bumpAge = 0
+    }
+
+    /// The swarm goes through a gate: a blink of stillness, a small shake, and what each form does to the bridge ahead.
+    private mutating func enter(_ form: Form, x: Double, y: Double, radius: Double) {
+        hit(.gate(form))
+        lastPause = -1
+        stop(0.07)
+        let front = y + radius
+        switch form {
+        case .air:
+            jolt(0.6)
+            for index in 0..<3 {
+                add(Flash(
+                    kind: .sweep, x: x, y: front, toX: x * 0.6, toY: front + 370, size: 190 + Double(index) * 30,
+                    color: .white, seconds: 0.5, age: Double(index) * -0.07
+                ))
+            }
+        case .fire:
+            jolt(0.9)
+            add(Flash(kind: .pop, x: x, y: y, size: 330, color: Theme.ember, seconds: 0.4))
+            for index in 0..<12 {
+                let turn = Double(index) / 12 * 2 * .pi, far = radius + 24
+                add(Flash(kind: .flame, x: x + cos(turn) * far, y: y + sin(turn) * far, size: 1.7, color: .white, seconds: 0.5))
+            }
+        case .earth:
+            jolt(1.5)
+            add(Flash(kind: .ward, x: x, y: y, size: radius * 4.4, color: .white, seconds: 0.5))
+            // The ground breaks open in a wedge that runs ahead.
+            for index in 0..<7 {
+                let step = Double(index), middle = x * (1 - step / 9)
+                for side in [-1.0, 1] {
+                    add(Flash(
+                        kind: .slab, x: middle + side * (14 + step * 13), y: front + 16 + step * 44, size: 1.15 - step * 0.06,
+                        color: .white, seconds: 0.5, age: step * -0.045
+                    ))
+                }
+            }
+        case .lightning:
+            jolt(0.9)
+            add(Flash(kind: .pop, x: x, y: y, size: 340, color: .white, seconds: 0.22))
+            for side in [-1.0, 1] {
+                var fromX = x, fromY = y
+                for index in 1..<5 {
+                    let step = Double(index), isOdd = index % 2 == 1
+                    let toX = x * (1 - step / 6) + side * (isOdd ? 78 : 26), toY = front + step * 70 - 30
+                    add(Flash(
+                        kind: .bolt, x: fromX, y: fromY, toX: toX, toY: toY, size: 30,
+                        color: isOdd ? .white : Theme.tint(.lightning), seconds: 0.28, age: step * -0.025
+                    ))
+                    fromX = toX
+                    fromY = toY
+                }
+            }
+        }
+    }
+
+    /// Squash and stretch of one spirit after a gate or a break in the seal. The wave runs from the front of the swarm to its end.
+    func shape(of spirit: Spirit, in swarm: Swarm) -> Shape {
+        guard let bump else { return Shape() }
+        let t = bumpAge - max(0, swarm.y + swarm.radius - spirit.y) * 0.0009
+        guard t >= 0, t <= 0.9 else { return Shape() }
+        let force = isCalm ? 0.25 : 1, spring = exp(-6 * t) * cos(19 * t) * force
+        func hop(_ long: Double) -> Double { t < long ? sin(t / long * .pi) * force : 0 }
+        switch bump {
+        case .gate(.air): return Shape(wide: 1 - 0.34 * spring, high: 1 + 0.6 * spring, lift: 26 * hop(0.45))
+        case .gate(.fire): return Shape(wide: 1 + 0.5 * spring, high: 1 + 0.5 * spring, lift: 10 * hop(0.25))
+        case .gate(.earth):
+            // Up, and down again as a flat stone.
+            guard t >= 0.13 else { return Shape(wide: 0.9, high: 1.15, lift: 30 * hop(0.13)) }
+            let land = exp(-7 * (t - 0.13)) * cos(17 * (t - 0.13)) * force
+            return Shape(wide: 1 + 0.5 * land, high: 1 - 0.48 * land)
+        case .gate(.lightning):
+            let side: Double = (Int(t * 28) + spirit.id) % 2 == 0 ? -1 : 1, left = max(0, 1 - t / 0.42) * force
+            return Shape(wide: 1 + side * 0.32 * left, high: 1 - side * 0.32 * left, lift: 8 * left, x: side * 9 * left)
+        case .crack: return Shape(wide: 1 + 0.36 * spring, high: 1 - 0.34 * spring)
+        case .won: return Shape(wide: 1 - 0.3 * spring, high: 1 + 0.55 * spring)
+        }
+    }
+
+    // MARK: Tools
 
     private mutating func add(_ flash: Flash) {
         if flashes.count < most { flashes.append(flash) }
@@ -195,6 +297,7 @@ struct Effects {
 
     mutating func age(_ dt: Double) {
         time += dt
+        bumpAge += dt
         shake = max(0, shake - dt * 5)
         for index in flashes.indices { flashes[index].age += dt }
         flashes.removeAll { $0.age >= $0.seconds }

@@ -27,7 +27,16 @@ One finger does everything. **Dragging** steers. **Holding** gathers the swarm, 
 | Spirit Link | A gathered swarm of 10 or more ties itself together while there is something to cut: it cuts roots and hurts every foe it touches. The link runs out and comes back faster while the swarm is spread. |
 | Ritual Assault | The swarm charges the seal in front of the shrine by itself. One large bar shows the seal, one clock counts down 24 seconds. Every spirit strikes, fire strikes the seal 1.3 times as hard, and the Spirit Link tears at it. The player steers out of the shrine's rings. The seal cracks at each third, which clears the small foes around it and stops the shrine for a moment. It breaks and the shrine is free, or the time runs out and the run is lost. There is no third way. |
 
-A sign beside a strength bar shows the form that hurts it most. Barricades crack and burn as they lose strength. Once nothing is left on the path, the swarm runs to the shrine. Two arrows over a gate mean that it raises the present form. Hints are signs without words. Each one shows once, for two seconds.
+A sign beside a strength bar shows the form that hurts it most. Barricades crack and burn as they lose strength. Once nothing is left on the path, the swarm runs to the shrine. Two arrows over a gate mean that it raises the present form. During a run the screen shows only the number of spirits, one dot for each level, the way and the pause button. The bar of the Spirit Link appears while it matters. Hints are signs without words. Each one shows once, for two seconds.
+
+Every gate also answers at once, and the game stands still for 0.07 seconds so it is felt (`GameConfig.answer`, rules in `Swarm+Powers`, bodies and shake in `Effects`):
+
+| Gate | The swarm | What stands ahead |
+| --- | --- | --- |
+| Air | stretches into an arrow and shoots ahead | is blown back and aside |
+| Fire | bursts apart and swells | gets three embers, one of them for the planks |
+| Earth | hops, lands flat as one block | is thrown back by a wedge of breaking ground, planks crack |
+| Lightning | jumps apart in a zigzag | stands still for 1.2 seconds, planks are struck |
 
 The great attack of a form comes by itself every 1.2 to 3.4 seconds, as soon as something is in reach. More spirits and higher levels make it stronger (`GameConfig.power`, rules in `Swarm+Powers`). Each form also has its own spirit shape, gate, sign, single strike and sound.
 

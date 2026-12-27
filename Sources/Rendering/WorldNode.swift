@@ -133,14 +133,14 @@ final class WorldNode: SKNode {
     @discardableResult
     func stand(
         _ name: String, _ x: Double, _ y: Double, size: Double = 1, alpha: Double = 1, lift: Double = 0,
-        flip: Bool = false, over: CGFloat = 0, isLight: Bool = false
+        flip: Bool = false, over: CGFloat = 0, isLight: Bool = false, stretch: Double = 1
     ) -> SKSpriteNode? {
         guard camera.shows(y) else { return nil }
         let seen = camera.see(x, y), scale = seen.scale * CGFloat(size), texture = art.texture(name)
         let full = texture.size()
         let sprite = (isLight ? lights : solids).next(texture)
         sprite.anchorPoint = CGPoint(x: 0.5, y: Art.foot(name))
-        sprite.size = CGSize(width: full.width * scale, height: full.height * scale)
+        sprite.size = CGSize(width: full.width * scale * CGFloat(stretch), height: full.height * scale)
         sprite.position = CGPoint(x: seen.point.x, y: seen.point.y + CGFloat(lift) * scale)
         sprite.xScale = flip ? -abs(sprite.xScale) : abs(sprite.xScale)
         sprite.alpha = CGFloat(alpha) * camera.clear(y)
@@ -377,18 +377,20 @@ final class WorldNode: SKNode {
     private func drawEnemies(_ swarm: Swarm) {
         for enemy in swarm.enemies where camera.shows(enemy.y) {
             let phase = time * (enemy.kind == .imp ? 9 : 2.5) + Double(enemy.id) * 1.7
-            let lift: Double
+            // Whoever is thrown leaves the ground for a moment.
+            let thrown = min(1, (enemy.slideX * enemy.slideX + enemy.slideY * enemy.slideY).squareRoot() / 420)
+            var lift = thrown * 24
             switch enemy.kind {
-            case .imp: lift = abs(sin(phase)) * 7
-            case .hexer: lift = 8 + sin(phase) * 4
-            case .brute: lift = enemy.warn > 0 ? 10 : 0
+            case .imp: lift += abs(sin(phase)) * 7
+            case .hexer: lift += 8 + sin(phase) * 4
+            case .brute: lift += enemy.warn > 0 ? 10 : 0
             }
             // Every third small one has a crooked horn.
             let name = enemy.kind == .imp && enemy.id % 3 == 0 ? "impcrooked" : enemy.kind.rawValue
             let full = art.texture(name).size(), glow = watch.glow(enemy.id)
             let size = 1 + glow * 0.08, isFlipped = enemy.x <= swarm.x
             lay("shadow", enemy.x, enemy.y, size: Double(full.width), alpha: 0.8, z: 2)
-            stand(name, enemy.x, enemy.y, size: size, lift: lift, flip: isFlipped)
+            stand(name, enemy.x, enemy.y, size: size, lift: lift, flip: isFlipped, stretch: 1 + thrown * 0.35)
             strikeLight(name, enemy.x, enemy.y, alpha: glow * 0.42, size: size, lift: lift, flip: isFlipped)
             if enemy.held > 0 {
                 stand(
@@ -421,7 +423,7 @@ final class WorldNode: SKNode {
     // MARK: Short effects
 
     private func drawFlashes() {
-        for flash in effects.flashes {
+        for flash in effects.flashes where flash.age >= 0 {
             let share = flash.share, left = 1 - share, seen = camera.see(flash.x, flash.y)
             switch flash.kind {
             case .slash, .bolt:
@@ -451,6 +453,10 @@ final class WorldNode: SKNode {
             case .ward:
                 let size = flash.size * (0.35 + 0.65 * (1 - left * left * left))
                 lay("ward", flash.x, flash.y, size: size, alpha: min(1, left * 2), turn: share * 0.5, z: 4)
+            case .sweep:
+                let x = flash.x + (flash.toX - flash.x) * share, y = flash.y + (flash.toY - flash.y) * share
+                let wide = flash.size * (0.7 + 0.6 * share)
+                lay("gust", x, y, size: wide, high: wide * 0.61, alpha: min(1, left * 2.5), z: 7.4)
             case .slab:
                 let high = min(1, share * 6) * (share > 0.6 ? 1 - (share - 0.6) * 1.6 : 1)
                 stand("slab", flash.x, flash.y, size: flash.size * high, alpha: min(1, left * 3))

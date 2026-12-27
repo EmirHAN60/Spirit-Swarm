@@ -191,7 +191,90 @@ extension Swarm {
     // MARK: What is on its way
 
     mutating func movePowers(_ dt: Double) {
+        slide(dt)
         moveGusts(dt)
         moveEmbers(dt)
+    }
+
+    /// Whoever was thrown slides to a stop.
+    private mutating func slide(_ dt: Double) {
+        let keep = GameConfig.Answer.keep
+        for index in enemies.indices where enemies[index].slideX != 0 || enemies[index].slideY != 0 {
+            let enemy = enemies[index]
+            enemies[index].x = min(135, max(-135, enemy.x + enemy.slideX * dt))
+            enemies[index].y += enemy.slideY * dt
+            enemies[index].slideX = abs(enemy.slideX) < 5 ? 0 : enemy.slideX * keep
+            enemies[index].slideY = enemy.slideY < 5 ? 0 : enemy.slideY * keep
+        }
+    }
+
+    // MARK: The answer of a gate
+
+    /// Every gate answers at once with its own force.
+    mutating func answer(_ form: Form) {
+        typealias Config = GameConfig.Answer
+        let config = GameConfig.answer(form), edge = GameConfig.lane - 4
+        let foes = enemies.indices.filter { enemies[$0].hp > 0 && enemies[$0].y > y && enemies[$0].y - y < Config.reach }
+        let wall = walls.firstIndex { $0.hp > 0 && $0.y > y && $0.y - y < Config.reach }
+        rush = config.rush
+        rushBy = config.speed
+        for index in spirits.indices {
+            let zigzag = form == .lightning ? (index % 2 == 1 ? Config.zigzag : -Config.zigzag) : 0
+            spirits[index].x = min(edge, max(-edge, x + (spirits[index].x - x) * config.wide + zigzag))
+            spirits[index].y = y + (spirits[index].y - y) * config.long
+        }
+        var fromX = x, fromY = y + radius * 0.6
+        switch form {
+        case .fire:
+            return throwEmbers(at: foes, wall: wall, damage: config.damage)
+        case .air:
+            for foe in foes {
+                let force = enemies[foe].kind == .imp ? 1 : Config.heavy
+                enemies[foe].slideX = (enemies[foe].x < x ? -1 : 1) * config.side * force
+                enemies[foe].slideY = config.push * force
+            }
+        case .earth:
+            for foe in foes {
+                enemies[foe].slideY = config.push * (enemies[foe].kind == .imp ? 1 : Config.heavy)
+                enemies[foe].hp -= config.damage
+                enemies[foe].isAwake = true
+                enemies[foe].warn = 0
+                for blast in blasts.indices where blasts[blast].caster == enemies[foe].id { blasts[blast].caster = Blast.broken }
+            }
+        case .lightning:
+            for (place, foe) in foes.enumerated() {
+                enemies[foe].hp -= config.damage
+                enemies[foe].isAwake = true
+                enemies[foe].held = Config.hold
+                guard place < Config.bolts else { continue }
+                events.append(.bolt(x: enemies[foe].x, y: enemies[foe].y, fromX: fromX, fromY: fromY))
+                fromX = enemies[foe].x
+                fromY = enemies[foe].y
+            }
+        }
+        guard let wall else { return }
+        if form == .lightning { events.append(.bolt(x: x, y: walls[wall].y, fromX: fromX, fromY: fromY)) }
+        hitWall(wall, config.wall)
+    }
+
+    /// Three embers: at planks, at shadows, or simply ahead.
+    private mutating func throwEmbers(at foes: [Int], wall: Int?, damage: Double) {
+        typealias Config = GameConfig.Ember
+        let fromY = y + radius * 0.6
+        for index in 0..<3 {
+            let foe = foes.isEmpty ? nil : foes[index * foes.count / 3]
+            var goalX = x + Double(index - 1) * 60, goalY = y + (index == 1 ? 210 : 170)
+            if let wall, index == 1 || foe == nil {
+                goalY = walls[wall].y
+            } else if let foe {
+                goalX = enemies[foe].x
+                goalY = enemies[foe].y
+            }
+            embers.append(Ember(
+                id: newID(), fromX: x, fromY: fromY, x: goalX, y: goalY, left: Config.flight,
+                radius: Config.radius + Config.radiusStep * Double(level), power: damage
+            ))
+        }
+        events.append(.toss(x: x, y: fromY))
     }
 }

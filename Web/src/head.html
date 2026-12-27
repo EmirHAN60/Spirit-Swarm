@@ -20,7 +20,8 @@ body { display: grid; place-items: center; color: var(--cream); font: 600 17px/1
 #pause::before { content: ""; width: 14px; height: 16px; border: solid var(--cream); border-width: 0 5px }
 #number { text-align: center; text-shadow: 0 2px 0 var(--night), 0 0 14px var(--night) }
 #count { display: block; font-size: 44px; line-height: 1; color: var(--tint); font-variant-numeric: tabular-nums }
-#form { font-size: 17px; min-height: 23px; display: block }
+#count.pop { animation: pop .38s } @keyframes pop { 0% { transform: scale(1) } 30% { transform: scale(1.35) } 65% { transform: scale(.94) } 100% { transform: none } }
+#form { font-size: 17px; line-height: 14px; letter-spacing: 3px; min-height: 14px; display: block; color: var(--tint) }
 #space { width: 48px }
 .track { height: 6px; border-radius: 3px; background: #0b0820c0; overflow: hidden; margin-top: 8px }
 .track i { display: block; height: 100%; background: var(--cream) }
@@ -46,6 +47,7 @@ body { display: grid; place-items: center; color: var(--cream); font: 600 17px/1
 #link { margin-top: 12px; align-self: center; width: 210px; text-align: center; font-size: 15px; text-shadow: 0 1px 3px var(--night) }
 #link .track { height: 9px; margin-top: 3px; border-radius: 5px }
 #link i { background: var(--tint) }
+#link { transition: opacity .25s } #link.quiet { opacity: 0 }
 #link.lit .track { box-shadow: 0 0 14px var(--tint) }
 button { font: inherit; color: var(--cream); background: #342c66; border: 0; border-radius: 12px; min-height: 48px; padding: 8px 16px; box-shadow: 0 3px 0 var(--night); cursor: pointer; touch-action: manipulation }
 button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--night) }
@@ -100,7 +102,7 @@ nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px } nav butto
     <div id="seal" hidden><span data-text="seal"></span><div class="track"><i id="strength"></i></div><b id="clock"></b></div>
     <p id="gift" role="status"></p>
     <div id="hint" role="status"></div>
-    <div id="link"><span data-text="link"></span><div class="track"><i id="energy"></i></div></div>
+    <div id="link"><div class="track"><i id="energy"></i></div></div>
   </div>
   <div id="screen"></div>
   <div id="ad" hidden><span id="ad-text"></span><button id="ad-close" data-text="ad.close"></button></div>

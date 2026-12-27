@@ -21,7 +21,7 @@ final class SwarmTests: XCTestCase {
 
     func testAGateGivesTheFormOfItsSideAndTheSameFormGrows() {
         var swarm = emptySwarm()
-        swarm.gates = [Gate(y: 50, left: .air, right: .fire), Gate(y: 100, left: .earth, right: .fire), Gate(y: 190, left: .earth, right: .air)]
+        swarm.gates = [Gate(y: 50, left: .air, right: .fire), Gate(y: 110, left: .earth, right: .fire), Gate(y: 200, left: .earth, right: .air)]
         swarm.advance(dx: 70, isHeld: false)
         run(&swarm, seconds: 0.7)
         XCTAssertEqual(swarm.form, .fire)
@@ -115,6 +115,67 @@ final class SwarmTests: XCTestCase {
         run(&swarm, seconds: 0.3)
         XCTAssertEqual(swarm.enemies[2].y, places[2], "It stands still")
         XCTAssertLessThan(swarm.enemies[3].y, places[3], "This one walks on")
+    }
+
+    // MARK: The answer of each gate
+
+    /// Right after a gate, with foes and planks ahead. Nobody strikes.
+    private func swarm(through form: Form, foes: [(x: Double, y: Double)] = [(-40, 150), (40, 240)]) -> Swarm {
+        var swarm = emptySwarm()
+        swarm.gates = [Gate(y: 0.5, left: form, right: form)]
+        swarm.walls = [Barricade(y: 330, hp: 100, maxHP: 100)]
+        for (index, foe) in foes.enumerated() {
+            swarm.enemies.append(Enemy(id: 900 + index, kind: .hexer, x: foe.x, y: foe.y, hp: 500, maxHP: 500, wait: 99))
+        }
+        swarm.advance(dx: 0, isHeld: false)
+        XCTAssertEqual(swarm.form, form)
+        return swarm
+    }
+
+    func testAirShootsAheadAndBlowsFoesAside() {
+        var air = swarm(through: .air), earth = swarm(through: .earth)
+        run(&air, seconds: 0.4)
+        run(&earth, seconds: 0.4)
+        XCTAssertLessThan(air.enemies[0].x, -45)
+        XCTAssertGreaterThan(air.enemies[1].x, 45)
+        XCTAssertGreaterThan(air.enemies[1].y, 255)
+        XCTAssertGreaterThan(air.y, earth.y * 1.5, "The one flies, the other lands")
+    }
+
+    func testFireThrowsThreeEmbersAndOneIsForThePlanks() {
+        let fire = swarm(through: .fire)
+        XCTAssertEqual(fire.embers.count, 3)
+        XCTAssertEqual(fire.embers[1].y, 330)
+        XCTAssertGreaterThanOrEqual(swarm(through: .fire, foes: []).embers.count, 3, "Also with nobody there")
+    }
+
+    func testEarthCracksPlanksAndThrowsFoesBack() {
+        let earth = swarm(through: .earth)
+        XCTAssertEqual(earth.walls[0].hp, 100 - GameConfig.answer(.earth).wall)
+        XCTAssertGreaterThan(earth.enemies[0].slideY, 0)
+        XCTAssertEqual(earth.enemies[0].slideX, 0)
+    }
+
+    func testLightningHoldsEverythingAhead() {
+        let lightning = swarm(through: .lightning)
+        XCTAssertTrue(lightning.enemies.allSatisfy { $0.held > 1 })
+        XCTAssertEqual(lightning.embers.count, 0)
+    }
+
+    func testBodiesSquashAtAGateAndComeToRest() {
+        var effects = Effects(), swarm = Swarm(number: 1)
+        XCTAssertEqual(effects.shape(of: swarm.spirits[0], in: swarm).wide, 1)
+        for form in Form.allCases {
+            swarm.events = [.shift(form, x: 0, y: 0, added: 3)]
+            effects.note(swarm)
+            XCTAssertGreaterThan(effects.pause, 0)
+            effects.wait(1)
+            effects.age(0.2)
+            let shape = effects.shape(of: swarm.spirits[0], in: swarm)
+            XCTAssertGreaterThan(abs(shape.wide - 1) + abs(shape.high - 1) + shape.lift, 0.02, form.rawValue)
+            effects.age(2)
+            XCTAssertEqual(effects.shape(of: swarm.spirits[0], in: swarm).high, 1)
+        }
     }
 
     func testArmorTakesTheFirstHit() {

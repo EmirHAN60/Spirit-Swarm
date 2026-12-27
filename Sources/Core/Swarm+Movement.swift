@@ -53,6 +53,8 @@ extension Swarm {
             speed *= GameConfig.Swarm.briskWalk
         }
         if isPathClear { speed = GameConfig.Ritual.charge }
+        if rush > 0 { speed *= rushBy }
+        rush = max(0, rush - dt)
         y = max(y, min(y + speed * dt, limit))
     }
 
@@ -87,6 +89,7 @@ extension Swarm {
         let gift = new == .air ? Config.airGift + Int(Double(count) * Config.airShare) : Config.gift
         let added = grow(gift, x: x, y: y)
         events.append(.shift(new, x: x, y: y, added: added))
+        answer(new)
     }
 
     // MARK: Spirit Link
