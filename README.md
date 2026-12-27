@@ -100,7 +100,7 @@ After a change in `Web/src`, run what applies: `node Tools/check-balance.js` (fa
 | Browser version | Played through by script: menus, shop, a won and a lost run, drag, keys, pause. English and Turkish. |
 | Balance | Simulated players only. No person has judged the difficulty yet. |
 | Build | The unsigned release build for iPhone passes in Xcode 26 on GitHub's Macs. |
-| Tests | All 73 pass on macOS 26 (commit 044d22a). On macOS 15 `testBuyingRestoringAndRefunding`, which uses Apple's test store, hung again and the other 72 pass. The cause is not proven, so check purchases with a sandbox account before release. |
+| Tests | All 76 pass on macOS 26 (commit dfdde9d). On macOS 15 `testBuyingRestoringAndRefunding`, which uses Apple's test store, hung again and the other 75 pass. The cause is not proven, so check purchases with a sandbox account before release. |
 | Same rules as the browser | 16 recorded runs from the browser version end the same in Swift (part of the tests). |
 | Simulator | Pictures of the menus and of scripted runs on an iPhone 17 Pro Max and an iPhone SE, in English and Turkish. Nobody has steered it by touch there. |
 | Real iPhone | **Not done.** Open: touch, frame rate with a full swarm, sound, vibration, notifications, real purchases, real ads |
