@@ -615,6 +615,39 @@ final class SwarmTests: XCTestCase {
 
     // MARK: The end of a run
 
+    /// Tools/check-balance.js checks the same with players that make mistakes.
+    func testTheFirstCycleStaysFair() {
+        for isStill in [true, false] {
+            var swarm = Swarm(number: 1), last = swarm.lost, falls: [Int] = [], worst = 0
+            var arrived: Int?
+            while swarm.broken.isEmpty, !swarm.isOver, swarm.time < 150 {
+                let move = isStill ? Pilot.Move(dx: 0, isHeld: false) : Pilot.decide(swarm)
+                swarm.advance(dx: move.dx, isHeld: move.isHeld)
+                falls = falls.suffix(14) + [swarm.lost - last]
+                last = swarm.lost
+                worst = max(worst, falls.reduce(0, +))
+                if arrived == nil, swarm.phase == .ritual { arrived = swarm.count }
+            }
+            XCTAssertEqual(swarm.broken.count, 1, "The first seal breaks, even with a still finger: \(isStill)")
+            XCTAssertGreaterThanOrEqual(arrived ?? 0, 30)
+            XCTAssertLessThanOrEqual(worst, 10, "Spirits lost within a quarter of a second")
+        }
+    }
+
+    func testNoBlastTakesMostOfASmallSwarm() {
+        for (count, most) in [(20, 6), (40, 12), (60, 14)] {
+            var swarm = emptySwarm()
+            swarm.grow(count - swarm.count, x: 0, y: 0)
+            swarm.cast(x: 0, y: 0, radius: 400, warn: 0.1, by: 0)
+            run(&swarm, seconds: 0.2)
+            XCTAssertEqual(swarm.lost, most)
+        }
+    }
+
+    func testALaterStartHasMoreSpirits() {
+        XCTAssertEqual([1, 2, 5, 6, 12].map { Swarm(number: $0).count }, [20, 26, 44, 50, 50])
+    }
+
     func testASecondChanceComesOnce() {
         var swarm = emptySwarm()
         swarm.spirits = []

@@ -90,7 +90,8 @@ struct Swarm {
         stage = Stage.numbered(number)
         self.levels = levels
         random = SeededRandom(seed: UInt32(truncatingIfNeeded: number * 7919 + 17))
-        grow(GameConfig.Swarm.start + Int(Upgrade.start.step) * levels.start, x: 0, y: 0)
+        let head = min(GameConfig.Swarm.mostHead, GameConfig.Swarm.head * (number - 1))
+        grow(GameConfig.Swarm.start + head + Int(Upgrade.start.step) * levels.start, x: 0, y: 0)
         layPath()
     }
 

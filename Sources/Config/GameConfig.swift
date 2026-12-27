@@ -47,6 +47,9 @@ enum GameConfig {
     /// The swarm itself.
     enum Swarm {
         static let start = 20
+        /// A run that begins at a later cycle has this many more spirits for each cycle it skips.
+        static let head = 6
+        static let mostHead = 30
         static let cap = 120
         static let walk = 100.0
         static let busyWalk = 0.55
@@ -214,6 +217,8 @@ enum GameConfig {
     /// A blast takes at most this many spirits, or a part of a large swarm (`Cycle.blast`).
     enum Blast {
         static let most = 14
+        /// Of a small swarm it takes only this share, so no single blow ends a run.
+        static let share = 0.3
     }
 
     /// Soul Harvest.

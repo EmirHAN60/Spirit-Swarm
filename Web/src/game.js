@@ -219,7 +219,7 @@ const ACTIONS = {
   play: () => begin(stage),
   again: () => begin(stage),
   next: () => askFirst(() => between(() => begin(swarm.stage.number))),
-  leave: () => askFirst(() => between(() => { stage = Math.min(swarm.stage.number, unlocked()); result = null; newSwarm(stage); show('menu') })),
+  leave: () => askFirst(() => between(() => { result = null; newSwarm(stage); show('menu') })),
   resume: () => { input.clear(); show(null) },
   upgrades: () => open('upgrades'),
   shop: () => open('shop'),
@@ -435,7 +435,8 @@ function loop(now) {
 document.documentElement.lang = lang ? 'tr' : 'en'
 for (const element of document.querySelectorAll('[data-text]')) element.textContent = text(element.dataset.text)
 $('pause').setAttribute('aria-label', text('pause'))
-stage = unlocked()
+// A run starts at the first cycle, unless the player picks a later one.
+stage = 1
 newSwarm(stage)
 fit()
 show('menu')

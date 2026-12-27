@@ -62,7 +62,8 @@ final class GameModel: ObservableObject {
         self.notifications = notifications ?? NotificationService(defaults: store.defaults)
         let profile = store.load()
         self.profile = profile
-        stage = profile.unlocked
+        // A run starts at the first cycle, unless the player picks a later one.
+        stage = 1
         isSoundOn = store.isSoundOn
         areHapticsOn = store.areHapticsOn
         scene = GameScene(art: Art())
@@ -269,14 +270,10 @@ final class GameModel: ObservableObject {
 
     func leave() {
         // Leaving in the middle of a run is not a break between runs.
-        guard let result else {
-            stage = min(scene.swarm.stage.number, profile.unlocked)
-            return showMenu()
-        }
+        guard result != nil else { return showMenu() }
         askAboutReminders { [weak self] in
             self?.ads.between {
                 guard let self else { return }
-                self.stage = min(result.cycle, self.profile.unlocked)
                 self.showMenu()
             }
         }

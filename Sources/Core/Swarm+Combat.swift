@@ -159,7 +159,8 @@ extension Swarm {
             guard blast.left <= 0 else { continue }
             events.append(.blast(x: blast.x, y: blast.y, radius: blast.radius))
             let part = min(GameConfig.Cycle.mostBlast, GameConfig.Cycle.blast + GameConfig.Cycle.blastStep * Double(heat))
-            var left = max(GameConfig.Blast.most, Int(Double(count) * part)), place = count - 1
+            let most = min(GameConfig.Blast.most, Int((Double(count) * GameConfig.Blast.share).rounded(.up)))
+            var left = max(most, Int(Double(count) * part)), place = count - 1
             while place >= 0, left > 0 {
                 let dx = spirits[place].x - blast.x, dy = spirits[place].y - blast.y
                 if dx * dx + dy * dy < blast.radius * blast.radius {

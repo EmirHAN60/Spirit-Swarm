@@ -7,7 +7,8 @@ const CONFIG = {
   lane: 150,
   swarm: {
     // `walk` is the pace of a fight. With nothing close ahead the swarm runs at `travel`, and the paths are `stretch` times as long as their plans.
-    start: 20, cap: 120, walk: 100, busyWalk: 0.55, travel: 195, mostTravel: 250, thrust: 420, near: 60, far: 170, behind: 120, stretch: 1.5, steer: 620, follow: 11,
+    // A run that begins at a later cycle has `head` more spirits for each cycle it skips, up to `mostHead`.
+    start: 20, head: 6, mostHead: 30, cap: 120, walk: 100, busyWalk: 0.55, travel: 195, mostTravel: 250, thrust: 420, near: 60, far: 170, behind: 120, stretch: 1.5, steer: 620, follow: 11,
     gathered: 7.6, spread: 13.5, change: 4.5, bodies: 7, edge: 14,
     // Samurai and crowds hold the swarm for a moment, and meanwhile the spirits in the last row reach them too.
     hold: 0.9, holdCrowd: 0.4, crowd: 6, meet: 60, holdReach: 40,
@@ -45,7 +46,8 @@ const CONFIG = {
     lightning: { rush: 0.16, speed: 3, wide: 1, long: 1, zigzag: 34, damage: 1, wall: 6, hold: 1.2, bolts: 7 }
   },
   link: { least: 10, ignite: 0.2, seconds: 3.6, restGathered: 9, restSpread: 3.6, reach: 20, sight: 55, damage: 3.5, perSpirit: 0.06, bolt: 1.5 },
-  blast: { most: 14 },
+  // A blast takes at most this many spirits, and of a small swarm only this share.
+  blast: { most: 14, share: 0.3 },
   soul: { perSpirit: 1.7, pullGathered: 26, pullSpread: 88, speed: 330, life: 7, drift: 34 },
   imp: { hp: 3, radius: 11, walk: 62, sight: 330, reach: 15, cooldown: 0.9, souls: 1 },
   brute: { hp: 62, radius: 27, walk: 20, sight: 330, reach: 62, cooldown: 2.5, warn: 0.85, smash: 50, souls: 9 },
@@ -243,7 +245,7 @@ class Swarm {
     this.passed = null
     this.burstLeft = this.burstSpeed = 0
     this.origin = 0
-    this.grow(CONFIG.swarm.start + UPGRADES.start.step * levels.start, 0, 0)
+    this.grow(CONFIG.swarm.start + Math.min(CONFIG.swarm.mostHead, CONFIG.swarm.head * (number - 1)) + UPGRADES.start.step * levels.start, 0, 0)
     this.open()
   }
 
@@ -883,7 +885,7 @@ class Swarm {
       if (blast.left > 0) continue
       this.tell('blast', blast.x, blast.y, { radius: blast.radius })
       const cycle = CONFIG.cycle
-      let left = Math.max(CONFIG.blast.most, Math.floor(this.count * Math.min(cycle.mostBlast, cycle.blast + cycle.blastStep * this.heat)))
+      let left = Math.max(Math.min(CONFIG.blast.most, Math.ceil(this.count * CONFIG.blast.share)), Math.floor(this.count * Math.min(cycle.mostBlast, cycle.blast + cycle.blastStep * this.heat)))
       for (let i = this.count - 1; i >= 0 && left > 0; i--) {
         const dx = this.spirits[i].x - blast.x, dy = this.spirits[i].y - blast.y
         if (dx * dx + dy * dy >= blast.radius * blast.radius) continue
