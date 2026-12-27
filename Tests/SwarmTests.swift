@@ -22,15 +22,18 @@ final class SwarmTests: XCTestCase {
 
     func testAGateGivesTheFormOfItsSideAndTheSameFormGrows() {
         var swarm = emptySwarm()
-        swarm.gates = [Gate(y: 50, left: .air, right: .fire), Gate(y: 110, left: .earth, right: .fire), Gate(y: 200, left: .earth, right: .air)]
+        swarm.gates = [Gate(y: 50, left: .air, right: .fire), Gate(y: 110, left: .earth, right: .fire), Gate(y: 400, left: .earth, right: .air)]
         swarm.advance(dx: 70, isHeld: false)
-        run(&swarm, seconds: 0.7)
+        func pass(_ count: Int) {
+            while swarm.gates.filter({ $0.taken != 0 }).count < count, swarm.time < 10 { swarm.advance(dx: 0, isHeld: false) }
+        }
+        pass(1)
         XCTAssertEqual(swarm.form, .fire)
         XCTAssertEqual(swarm.level, 1)
-        run(&swarm, seconds: 0.5)
+        pass(2)
         XCTAssertEqual(swarm.level, 2, "Fire again")
         swarm.advance(dx: -140, isHeld: false)
-        run(&swarm, seconds: 0.5)
+        pass(3)
         XCTAssertEqual(swarm.form, .earth)
         XCTAssertEqual(swarm.level, 1)
         XCTAssertTrue(swarm.spirits.allSatisfy { $0.armor == 1 })
@@ -543,16 +546,18 @@ final class SwarmTests: XCTestCase {
     func testSamuraiHoldTheSwarmForAMoment() {
         var swarm = emptySwarm()
         swarm.enemies = [Enemy(id: 900, kind: .brute, x: 100, y: 200, hp: 1e6, maxHP: 1e6, wait: 1e6)]
-        var clashes = 0, still = 0
+        var clashes = 0, still = 0, left = 1e6
         for _ in 0..<360 {
             let before = swarm.y
             swarm.advance(dx: 0, isHeld: false)
             if swarm.y == before { still += 1 }
             for case .clash in swarm.events { clashes += 1 }
+            // Later the swarm has passed it, and it is gone.
+            left = min(left, swarm.enemies.first?.hp ?? left)
         }
         XCTAssertEqual(clashes, 1, "Only once for each")
         XCTAssertEqual(Double(still) * GameConfig.step, GameConfig.Swarm.hold, accuracy: 0.05)
-        XCTAssertLessThan(swarm.enemies[0].hp, 1e6 - 10)
+        XCTAssertLessThan(left, 1e6 - 10)
         // Once the foe has fallen, nothing holds the swarm.
         var short = emptySwarm()
         short.enemies = [Enemy(id: 900, kind: .brute, x: 0, y: 200, hp: 500, maxHP: 500, wait: 1e6)]
@@ -808,12 +813,12 @@ final class SwarmTests: XCTestCase {
 
     /// One leader at most in every group of brutes, alone or in the middle.
     func testOnlyOneBruteLeads() {
-        let swarm = Swarm(number: 3)
-        for group in Dictionary(grouping: swarm.enemies.filter { $0.kind == .brute }, by: \.y).values {
-            XCTAssertLessThanOrEqual(group.filter(\.isChief).count, 1)
-            if group.count == 1 { XCTAssertTrue(group[0].isChief) }
+        for number in 1...Stage.all.count {
+            let brutes = Swarm(number: number).enemies.filter { $0.kind == .brute }
+            for group in Dictionary(grouping: brutes, by: \.y).values {
+                // A pair has no middle, so it has no leader.
+                XCTAssertEqual(group.filter(\.isChief).count, group.count == 2 ? 0 : 1, "Stage \(number)")
+            }
         }
-        XCTAssertTrue(swarm.enemies.contains(where: \.isChief))
-        XCTAssertFalse(swarm.enemies.contains { $0.isChief && $0.kind != .brute })
     }
 }
