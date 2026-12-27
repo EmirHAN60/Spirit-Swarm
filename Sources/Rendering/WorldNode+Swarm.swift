@@ -58,7 +58,8 @@ extension WorldNode {
         guard swarm.form == .lightning, swarm.count > 1 else { return }
         // A few new arcs several times a second.
         let beat = Int(time * 13)
-        for index in 0..<(3 + swarm.level * 2) {
+        // Right after the gate the whole swarm crackles.
+        for index in 0..<(3 + swarm.level * 2 + Int((effects.crackle * 8).rounded(.up))) {
             let one = Int(Backdrop.number(beat + index * 7, 51) * Double(swarm.count))
             let two = Int(Backdrop.number(beat + index * 7, 52) * Double(swarm.count))
             guard one != two else { continue }

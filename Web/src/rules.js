@@ -71,8 +71,9 @@ const STAGES = [
   {
     id: 1, length: 2360, shrine: 1250, wave: 3,
     items: [
-      { at: 260, kind: 'imps', count: 6, x: 0 },
-      { at: 520, kind: 'gate', left: 'air', right: 'fire' },
+      // The first gate comes within two seconds, and its answer hits the first shadows.
+      { at: 240, kind: 'gate', left: 'lightning', right: 'fire' },
+      { at: 430, kind: 'imps', count: 8, x: 0 },
       { at: 760, kind: 'imps', count: 8, x: -50 },
       { at: 900, kind: 'imps', count: 8, x: 60 },
       { at: 1130, kind: 'cords', count: 3 },

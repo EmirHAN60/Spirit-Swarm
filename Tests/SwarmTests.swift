@@ -162,6 +162,25 @@ final class SwarmTests: XCTestCase {
         XCTAssertEqual(lightning.embers.count, 0)
     }
 
+    func testTheFirstGateComesWithinTwoSeconds() {
+        var swarm = Swarm(number: 1)
+        while swarm.form == nil, swarm.time < 5 { swarm.advance(dx: -2, isHeld: false) }
+        XCTAssertLessThan(swarm.time, 2.1)
+        XCTAssertEqual(swarm.form, .lightning)
+        XCTAssertGreaterThan(swarm.enemies.filter { $0.held > 1 }.count, 4, "It is felt at once")
+    }
+
+    func testLightningCracklesOnTheSwarmAndThePlanks() {
+        var effects = Effects(), struck = swarm(through: .lightning)
+        XCTAssertEqual(effects.crackle, 0)
+        effects.note(struck)
+        XCTAssertGreaterThan(effects.crackle, 0.9)
+        XCTAssertGreaterThanOrEqual(effects.flashes.filter { $0.kind == .bolt && $0.y == 336 }.count, 12)
+        struck.events = []
+        effects.age(1)
+        XCTAssertEqual(effects.crackle, 0)
+    }
+
     func testBodiesSquashAtAGateAndComeToRest() {
         var effects = Effects(), swarm = Swarm(number: 1)
         XCTAssertEqual(effects.shape(of: swarm.spirits[0], in: swarm).wide, 1)

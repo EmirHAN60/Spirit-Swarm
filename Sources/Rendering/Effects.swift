@@ -127,7 +127,7 @@ struct Effects {
                 scatter(x, y, count: 7, color: Theme.lime)
                 jolt(1)
             case .shift(let form, let x, let y, _):
-                enter(form, x: x, y: y, radius: swarm.radius)
+                enter(form, x: x, y: y, swarm: swarm)
                 add(Flash(kind: .ring, x: x, y: y, size: 300, color: Theme.tint(form), seconds: 0.6))
                 scatter(x, y, count: 16, color: Theme.tint(form))
             case .crack(let y):
@@ -157,8 +157,9 @@ struct Effects {
                 add(Flash(kind: .pop, x: x, y: y, size: 34, color: color, seconds: 0.3))
             case .won(let x, let y):
                 hit(.won)
-                stop(0.13)
-                jolt(2.2)
+                stop(0.16)
+                jolt(2.4)
+                rainGold(from: swarm.sealY)
                 shatter(swarm.sealY, count: 26)
                 for place in [swarm.sealY, y] {
                     scatter(x, place, count: 18, color: .white)
@@ -170,6 +171,18 @@ struct Effects {
         }
     }
 
+    /// Gold bursts out of the freed shrine and rains over the swarm.
+    private mutating func rainGold(from y: Double) {
+        add(Flash(kind: .pop, x: 0, y: y, size: 620, color: Theme.warm, seconds: 0.9))
+        for index in 0..<30 {
+            let turn = Backdrop.number(index, 91) - 0.5, far = Backdrop.number(index, 92)
+            add(Flash(
+                kind: .mote, x: turn * 60, y: y + 20, toX: turn * 420, toY: y + 60 - far * 330, size: 24,
+                color: index % 3 == 0 ? .white : Theme.warm, seconds: 0.7 + far * 0.6, age: Double(index % 5) * -0.04
+            ))
+        }
+    }
+
     // MARK: Gates
 
     private mutating func hit(_ new: Bump) {
@@ -178,7 +191,8 @@ struct Effects {
     }
 
     /// The swarm goes through a gate: a blink of stillness, a small shake, and what each form does to the bridge ahead.
-    private mutating func enter(_ form: Form, x: Double, y: Double, radius: Double) {
+    private mutating func enter(_ form: Form, x: Double, y: Double, swarm: Swarm) {
+        let radius = swarm.radius
         hit(.gate(form))
         lastPause = -1
         stop(0.07)
@@ -214,7 +228,7 @@ struct Effects {
             }
         case .lightning:
             jolt(0.9)
-            add(Flash(kind: .pop, x: x, y: y, size: 340, color: .white, seconds: 0.22))
+            add(Flash(kind: .pop, x: x, y: y, size: 300, color: Theme.tint(.lightning), seconds: 0.22))
             for side in [-1.0, 1] {
                 var fromX = x, fromY = y
                 for index in 1..<5 {
@@ -228,7 +242,35 @@ struct Effects {
                     fromY = toY
                 }
             }
+            electrify(x: x, y: y, swarm: swarm)
         }
+    }
+
+    /// Lightning runs on along both railings, and planks ahead crackle from the middle to both ends, three times.
+    private mutating func electrify(x: Double, y: Double, swarm: Swarm) {
+        for side in [-1.0, 1] {
+            for index in 0..<6 {
+                let step = Double(index), toX = side * (WorldNode.rail - 3 + Double(index % 2) * 6)
+                add(Flash(
+                    kind: .bolt, x: side * WorldNode.rail, y: y + step * 62, toX: toX, toY: y + (step + 1) * 62, size: 26,
+                    color: Theme.pale(.lightning), seconds: 0.24, age: step * -0.05
+                ))
+            }
+        }
+        guard let wall = swarm.walls.first(where: { $0.hp > 0 && $0.y > y && $0.y - y < GameConfig.Answer.reach }) else { return }
+        for index in 0..<12 {
+            let side = index % 2 == 1 ? 1.0 : -1, part = Double(index / 2 % 2), wait = 0.06 + Double(index / 4) * 0.16 + part * 0.06
+            add(Flash(
+                kind: .bolt, x: side * part * 66, y: wall.y + 6, toX: side * (part + 1) * 66, toY: wall.y + 26, size: 40,
+                color: index % 3 == 0 ? .white : Theme.tint(.lightning), seconds: 0.2, age: -wait
+            ))
+        }
+    }
+
+    /// 1 right after a gate of lightning, 0 soon after.
+    var crackle: Double {
+        guard case .gate(.lightning) = bump else { return 0 }
+        return max(0, 1 - bumpAge / 0.9)
     }
 
     /// Squash and stretch of one spirit after a gate or a break in the seal. The wave runs from the front of the swarm to its end.

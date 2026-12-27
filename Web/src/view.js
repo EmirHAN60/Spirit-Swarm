@@ -92,8 +92,11 @@ const layers = [
 })
 
 /// How large each gate is shown, and where its seal hangs.
-const GATE = { air: { size: 0.92, up: 44, wide: 56 }, fire: { size: 0.92, up: 51, wide: 56 }, earth: { size: 0.92, up: 44, wide: 56 }, lightning: { size: 0.88, up: 41, wide: 70 } }
-for (const form of Object.keys(PAINTED)) PAINTED[form].onload = () => forget('gate-' + form)
+const GATE = {
+  air: { picture: 'gate-air', up: 44, wide: 56 }, fire: { picture: 'gate-fire', up: 51, wide: 56 },
+  earth: { picture: 'gate-earth', up: 44, wide: 56 }, lightning: { picture: 'gate-lightning-painted', up: 50, wide: 60 }
+}
+for (const name of Object.keys(PAINTED)) PAINTED[name].onload = () => forget(name)
 
 class View {
   constructor(canvas) {
@@ -179,7 +182,7 @@ class View {
       if (kind === 'fade') { this.sums.lost++; this.flash('pop', x, y, 0.4, { color: '#ffffff', size: 26 }) }
       if (kind === 'block') this.flash('pop', x, y, 0.25, { color: TINT.earth, size: 22 })
       if (kind === 'blast') { this.flash('pop', x, y, 0.4, { color: LIME, size: event.radius * 2.6 }); this.scatter(x, y, 7, LIME); this.jolt(1) }
-      if (kind === 'shift') { this.enter(event.form, x, y, swarm.radius); this.flash('ring', x, y, 0.6, { color: TINT[event.form], size: 300 }); this.scatter(x, y, 16, TINT[event.form]); if (event.added) this.say(`+${event.added}`, x, y + 30, TINT[event.form], 34) }
+      if (kind === 'shift') { this.enter(event.form, x, y, swarm); this.flash('ring', x, y, 0.6, { color: TINT[event.form], size: 300 }); this.scatter(x, y, 16, TINT[event.form]); if (event.added) this.say(`+${event.added}`, x, y + 30, TINT[event.form], 34) }
       if (kind === 'cut') { this.flash('slash', -150, y, 0.3, { toX: 150, toY: y, color: PALE[swarm.form || 'none'], wide: 16 }); this.scatter(x, y, 9, color); this.jolt(0.45) }
       if (kind === 'tear') this.jolt(0.45)
       if (kind === 'wall') {
@@ -200,15 +203,22 @@ class View {
       if (kind === 'late') { this.jolt(1.6); for (const size of [360, 620]) this.flash('ring', swarm.x, swarm.y, 0.8, { color: '#ff5470', size }) }
       if (kind === 'won') {
         this.bump = { kind, age: 0 }
-        this.hold(0.13)
-        this.jolt(2.2)
+        this.hold(0.16)
+        this.jolt(2.4)
+        // Gold bursts out of the freed shrine and rains over the swarm.
+        this.flash('pop', 0, swarm.sealY, 0.9, { color: '#ffd27a', size: 620 })
+        for (let i = 0; i < 30; i++) {
+          const turn = placeNumber(i, 91), far = placeNumber(i, 92)
+          this.flash('mote', (turn - 0.5) * 60, swarm.sealY + 20, 0.7 + far * 0.6, { toX: (turn - 0.5) * 420, toY: swarm.sealY + 60 - far * 330, color: i % 3 ? '#ffd27a' : '#ffffff', size: 24, age: -(i % 5) * 0.04 })
+        }
         this.shatter(swarm.sealY, 26)
         for (const at of [swarm.sealY, y]) { this.scatter(x, at, 18, '#ffffff'); this.flash('ring', x, at, 1.1, { color: PALE[swarm.form || 'none'], size: 560 }) }
       }
     }
   }
   /// The swarm goes through a gate: a blink of stillness, a small shake, and what each form does to the bridge ahead.
-  enter(form, x, y, radius) {
+  enter(form, x, y, swarm) {
+    const radius = swarm.radius
     this.bump = { kind: form, age: 0 }
     this.lastHold = -1
     this.hold(0.07)
@@ -225,7 +235,7 @@ class View {
       for (let i = 0; i < 7; i++) for (const side of [-1, 1]) this.flash('slab', x * (1 - i / 9) + side * (14 + i * 13), front + 16 + i * 44, 0.5, { size: 1.15 - i * 0.06, age: -i * 0.045 })
     }
     if (form === 'lightning') {
-      this.flash('pop', x, y, 0.22, { color: '#ffffff', size: 340 })
+      this.flash('pop', x, y, 0.22, { color: TINT.lightning, size: 300 })
       for (const side of [-1, 1]) {
         let fromX = x, fromY = y
         for (let i = 1; i < 5; i++) {
@@ -233,6 +243,14 @@ class View {
           this.flash('bolt', fromX, fromY, 0.28, { toX, toY, color: i % 2 ? '#ffffff' : TINT.lightning, wide: 30, age: -i * 0.025 })
           fromX = toX; fromY = toY
         }
+        // It runs on along the railing.
+        for (let i = 0; i < 6; i++) this.flash('bolt', side * RAIL, y + i * 62, 0.24, { toX: side * (RAIL - 3 + i % 2 * 6), toY: y + (i + 1) * 62, color: PALE.lightning, wide: 26, age: -i * 0.05 })
+      }
+      // Planks ahead crackle from the middle to both ends, three times.
+      const wall = swarm.walls.find(one => one.hp > 0 && one.y > y && one.y - y < CONFIG.answer.reach)
+      if (wall) for (let i = 0; i < 12; i++) {
+        const side = i % 2 ? 1 : -1, part = Math.floor(i / 2) % 2
+        this.flash('bolt', side * part * 66, wall.y + 6, 0.2, { toX: side * (part + 1) * 66, toY: wall.y + 26, color: i % 3 ? TINT.lightning : '#ffffff', wide: 40, age: -0.06 - Math.floor(i / 4) * 0.16 - part * 0.06 })
       }
     }
   }
@@ -501,7 +519,7 @@ class View {
       for (const side of [-1, 1]) add(gate.y, () => {
         const form = side < 0 ? gate.left : gate.right, share = gate.taken === 0 ? 1 : 0.45 * clamp(1 - (swarm.y - gate.y) / 60, 0, 1)
         if (share === 0) return
-        this.stand('gate-' + form, side * 78, gate.y, GATE[form].size, share)
+        this.stand(GATE[form].picture, side * 78, gate.y, 0.92, share)
         if (gate.taken === 0) this.gateLight(form, side * 78, gate.y, swarm.form === form && swarm.level < CONFIG.form.maxLevel)
       })
     }
@@ -585,9 +603,18 @@ class View {
     }
     g.globalCompositeOperation = 'source-over'
     g.globalAlpha = clear
-    if (PAINTED[form]) {
-      // The sign of the attack hangs on the beam.
-      for (const [image, wide] of [[tint('fill', NIGHT, 2), 34], [picture('emblem-' + form, 3), 27]]) g.drawImage(image, at.x - wide / 2 * at.scale, at.y - (92 + wide / 2) * at.scale, wide * at.scale, wide * at.scale)
+    // The sign of the attack hangs on the beam.
+    for (const [image, wide] of [[tint('fill', NIGHT, 2), 34], [picture('emblem-' + form, 3), 27]]) g.drawImage(image, at.x - wide / 2 * at.scale, at.y - (92 + wide / 2) * at.scale, wide * at.scale, wide * at.scale)
+    if (form === 'lightning') {
+      // Arcs crackle over the pillars and the beam.
+      g.globalCompositeOperation = 'lighter'
+      const beat = Math.floor(this.time * 12)
+      for (let i = 0; i < 3; i++) {
+        const place = k => ({ x: at.x + (placeNumber(beat + i * 5, k) - 0.5) * 130 * at.scale, y: at.y - (14 + placeNumber(beat + i * 5, k + 1) * 104) * at.scale })
+        this.between(tint('arc' + (beat + i & 1), '#d9c6ff', 2), place(81), place(83), 15 * at.scale, 0.85 * clear)
+      }
+      g.globalCompositeOperation = 'source-over'
+      g.globalAlpha = clear
     }
     if (!isStronger) return
     g.strokeStyle = PALE[form]
@@ -687,7 +714,9 @@ class View {
     if (swarm.form === 'lightning' && swarm.count > 1 && swarm.phase !== 'won') {
       // Arcs jump between spirits, a few new ones several times a second.
       const beat = Math.floor(this.time * 13)
-      for (let i = 0; i < 3 + swarm.level * 2; i++) {
+      // Right after the gate the whole swarm crackles.
+      const fresh = this.bump?.kind === 'lightning' ? Math.max(0, 1 - this.bump.age / 0.9) : 0
+      for (let i = 0; i < 3 + swarm.level * 2 + Math.ceil(fresh * 8); i++) {
         const from = swarm.spirits[Math.floor(placeNumber(beat + i * 7, 51) * swarm.count)], to = swarm.spirits[Math.floor(placeNumber(beat + i * 7, 52) * swarm.count)]
         if (from === to) continue
         const a = camera.see(from.x, from.y), b = camera.see(to.x, to.y)

@@ -1,4 +1,4 @@
-"""Cuts EmirHAN's painted gates in Tools/gates into the pictures gate-air, gate-earth and gate-fire.
+"""Cuts EmirHAN's painted gates in Tools/gates into the pictures gate-air, gate-earth, gate-fire and gate-lightning-painted.
 
 Needs numpy and opencv-python-headless. The wood and stone get a clean edge. The dark haze between them goes away,
 and the light of each seal is kept as light, on a soft dark disc of its own so that it stays readable over the bridge.
@@ -131,3 +131,8 @@ part = cv2.GaussianBlur(seal, (0, 0), 3).astype(np.float32) / 255
 color, total = over(glow, shine * np.maximum(share, 0), np.full(image.shape, (14, 14, 44), np.float32), shade)
 color = color * part[:, :, None] + image * (1 - part)[:, :, None]
 write("gate-fire", color, total * part + share * (1 - part), (768, 965, 1155, 165))
+
+# The purple one has clean edges too. It goes beside the drawn gate-lightning, which stays as it is.
+image = cv2.imread(str(root / "Tools" / "gates" / "gate-purple.png"), cv2.IMREAD_UNCHANGED)
+share = np.clip((image[:, :, 3].astype(np.float32) - 24) / 200, 0, 1)
+write("gate-lightning-painted", image[:, :, :3], share, (680, 1100, 1147, 154))

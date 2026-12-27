@@ -302,12 +302,13 @@ final class WorldNode: SKNode {
 
     // MARK: What stands on the path
 
-    /// How large a gate is shown, and where its seal hangs. `sign` is for the painted gates: there the sign of the attack hangs on the beam.
-    private func look(of form: Form) -> (size: Double, sealUp: CGFloat, sealWide: Double, sign: CGFloat?) {
+    /// The picture of a gate, and where its seal hangs. All four are EmirHAN's paintings.
+    /// The drawn `gate-lightning` stays in the atlas, but the game does not show it.
+    private func look(of form: Form) -> (picture: String, sealUp: CGFloat, sealWide: Double) {
         switch form {
-        case .air, .earth: (0.92, 44, 56, 92)
-        case .fire: (0.92, 51, 56, 92)
-        case .lightning: (0.88, 41, 70, nil)
+        case .air, .earth: ("gate-" + form.rawValue, 44, 56)
+        case .fire: ("gate-fire", 51, 56)
+        case .lightning: ("gate-lightning-painted", 50, 60)
         }
     }
 
@@ -317,10 +318,10 @@ final class WorldNode: SKNode {
                 let x = Double(side) * 78
                 guard gate.taken == 0 else {
                     let left = 0.45 * min(1, max(0, 1 - (swarm.y - gate.y) / 60))
-                    if left > 0 { stand("gate-" + form.rawValue, x, gate.y, size: look(of: form).size, alpha: left) }
+                    if left > 0 { stand(look(of: form).picture, x, gate.y, size: 0.92, alpha: left) }
                     continue
                 }
-                stand("gate-" + form.rawValue, x, gate.y, size: look(of: form).size)
+                stand(look(of: form).picture, x, gate.y, size: 0.92)
                 gateLight(form, x, gate.y, isStronger: swarm.form == form && swarm.level < GameConfig.Form.maxLevel)
             }
         }
@@ -336,10 +337,11 @@ final class WorldNode: SKNode {
             let place = spot(x + (Backdrop.number(index, 41) - 0.5) * 84, y, up: CGFloat(rise * 100))
             glow("spark", at: place, wide: 13 * scale, color: Theme.pale(form), alpha: sin(rise * .pi) * clear, z: z)
         }
-        if let sign = look.sign {
-            hang("fill", at: spot(x, y, up: sign), wide: 34 * scale, color: Theme.night, alpha: clear, z: z + 0.01)
-            hang("emblem-" + form.rawValue, at: spot(x, y, up: sign), wide: 27 * scale, alpha: clear, z: z + 0.02)
-        }
+        // The sign of the attack hangs on the beam.
+        let sign = spot(x, y, up: 92)
+        hang("fill", at: sign, wide: 34 * scale, color: Theme.night, alpha: clear, z: z + 0.01)
+        hang("emblem-" + form.rawValue, at: sign, wide: 27 * scale, alpha: clear, z: z + 0.02)
+        if form == .lightning { crackle(x, y, alpha: 0.85 * clear, z: z + 0.03) }
         guard isStronger else { return }
         for up in [140.0, 151] {
             let top = spot(x, y, up: CGFloat(up + beat * 5))
@@ -347,6 +349,17 @@ final class WorldNode: SKNode {
                 let low = CGPoint(x: top.x + CGFloat(side * 12) * scale, y: top.y - 9 * scale)
                 line("rope", from: top, to: low, wide: 6 * scale, color: Theme.pale(form), alpha: clear, z: z, isLight: false)
             }
+        }
+    }
+
+    /// Arcs over the pillars and the beam of a gate.
+    private func crackle(_ x: Double, _ y: Double, alpha: Double, z: CGFloat) {
+        let beat = Int(time * 12), wide = 15 * camera.see(x, y).scale
+        for index in 0..<3 {
+            let place = beat + index * 5
+            let from = spot(x + (Backdrop.number(place, 81) - 0.5) * 130, y, up: CGFloat(14 + Backdrop.number(place, 82) * 104))
+            let to = spot(x + (Backdrop.number(place, 83) - 0.5) * 130, y, up: CGFloat(14 + Backdrop.number(place, 84) * 104))
+            line((beat + index) % 2 == 0 ? "arc0" : "arc1", from: from, to: to, wide: wide, color: Theme.bolt, alpha: alpha, z: z)
         }
     }
 

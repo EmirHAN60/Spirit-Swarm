@@ -38,8 +38,9 @@ struct Stage {
         Stage(
             number: 1, place: 1, length: 2360, shrineHP: 1250, wave: 3,
             items: [
-                .imps(at: 260, count: 6, x: 0),
-                .gate(at: 520, left: .air, right: .fire),
+                // The first gate comes within two seconds, and its answer hits the first shadows.
+                .gate(at: 240, left: .lightning, right: .fire),
+                .imps(at: 430, count: 8, x: 0),
                 .imps(at: 760, count: 8, x: -50),
                 .imps(at: 900, count: 8, x: 60),
                 .cords(at: 1130, count: 3),

@@ -51,10 +51,10 @@ function png(lines, size) {
 (async () => {
   const browser = await chromium.launch(), page = await browser.newPage()
   await page.addScriptTag({ content: 'const BRIDGE = "";' + 'const BACKDROP = {}, GATES = {};' + read('rules.js') + read('art.js') + read('view.js') + icon.toString() })
-  const names = await page.evaluate(() => Object.keys(ART)), painted = await page.evaluate(() => Object.keys(PAINTED).map(form => 'gate-' + form))
+  const names = await page.evaluate(() => Object.keys(ART)), painted = await page.evaluate(() => Object.keys(PAINTED))
   // bridge.png and the backdrop pictures come from EmirHAN's own paintings. They lie beside the atlas and stay as they are.
   const atlas = path.join(assets, 'Game.spriteatlas')
-  // Three gates come from EmirHAN's paintings too (Tools/cut-gates.py). They share the atlas, so they are kept.
+  // Four gates come from EmirHAN's paintings too (Tools/cut-gates.py). They share the atlas, so they are kept.
   for (const old of fs.readdirSync(atlas)) if (!painted.includes(old.replace('.imageset', ''))) fs.rmSync(path.join(atlas, old), { recursive: true })
   json(path.join(assets, 'Contents.json'), { info })
   json(path.join(atlas, 'Contents.json'), { info })

@@ -47,7 +47,7 @@ struct DebugDemo {
         case .link: swarm.isLinked && swarm.cords.contains(where: \.isCut)
         case .fight: swarm.y > 700 && swarm.enemies.filter { swarm.isWithin($0.x, $0.y, swarm.radius + 60) }.count > 5
         case .wall: swarm.walls.contains { $0.hp > 0 && $0.hp < $0.maxHP * 0.7 }
-        case .ritual: swarm.phase == .ritual && swarm.isLinked && !swarm.blasts.isEmpty
+        case .ritual: swarm.phase == .ritual && swarm.isLinked && swarm.sealBroken > 0.15
         case .open: swarm.cracks == 2 && swarm.enemies.count > 1
         case .answer: swarm.gates.contains { $0.taken != 0 && swarm.y - $0.y > 1 } && swarm.rush < 0.12
         case .gust: swarm.gusts.contains { $0.y - swarm.y > swarm.radius + 60 } && swarm.enemies.filter(\.isAwake).count > 5

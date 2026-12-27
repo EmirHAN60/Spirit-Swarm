@@ -3,7 +3,7 @@ import SpriteKit
 /// The bridge with its railing.
 extension WorldNode {
     /// The railing stands here, outside the lane.
-    private static let rail = 164.0
+    nonisolated static let rail = 164.0
 
     /// The floor in two layers of pooled sprites: the stones of bridge.png, which scroll with the path, and their dark edge.
     /// Close by the strips are short, so the sides run smoothly.

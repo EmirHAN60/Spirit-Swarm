@@ -280,7 +280,7 @@ function drawPillar(g, x, top, wide, dark, light, glow) {
   shape(g, '#6d6b8a', null, 0, q => q.roundRect(x - wide - 4, 58, wide * 2 + 8, 5, 2))
 }
 
-/// The gate of lightning. The other three are EmirHAN's paintings, see PAINTED.
+/// The drawn gate of lightning. The game shows EmirHAN's painting instead, see PAINTED.
 function drawGate(g, form) {
   const main = TINT[form], pale = PALE[form]
   halo(g, 0, 10, 78, main, '4c')
@@ -591,14 +591,13 @@ const ART = {
 }
 /// The gates that Tools/cut-gates.py cut out of EmirHAN's paintings.
 const PAINTED = {}
-for (const form of ['air', 'fire', 'earth']) {
-  PAINTED[form] = new Image()
-  PAINTED[form].src = GATES['gate-' + form] ?? ''
+for (const name of ['gate-air', 'gate-fire', 'gate-earth', 'gate-lightning-painted']) {
+  const image = PAINTED[name] = new Image()
+  image.src = GATES[name] ?? ''
+  ART[name] = [212, 172, 0.92, g => { if (image.width) g.drawImage(image, -106, -86, 212, 172) }]
 }
+ART['gate-lightning'] = [184, 172, 0.92, g => { g.translate(0, 10); drawGate(g, 'lightning') }]
 for (const form of FORMS) {
-  ART['gate-' + form] = PAINTED[form]
-    ? [212, 172, 0.92, g => { if (PAINTED[form].width) g.drawImage(PAINTED[form], -106, -86, 212, 172) }]
-    : [184, 172, 0.92, g => { g.translate(0, 10); drawGate(g, form) }]
   ART['rim-' + form] = [220, 220, 0.5, g => drawRim(g, form)]
   ART['emblem-' + form] = [44, 44, 0.5, g => drawEmblem(g, form, 19, TINT[form])]
 }
