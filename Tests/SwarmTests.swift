@@ -170,7 +170,7 @@ final class SwarmTests: XCTestCase {
     func testTheFirstGateComesWithinTwoSeconds() {
         var swarm = Swarm(number: 1)
         while swarm.form == nil, swarm.time < 5 { swarm.advance(dx: -2, isHeld: false) }
-        XCTAssertLessThan(swarm.time, 2.1)
+        XCTAssertLessThan(swarm.time, 2)
         XCTAssertEqual(swarm.form, .lightning)
         XCTAssertGreaterThan(swarm.enemies.filter { $0.held > 1 }.count, 4, "It is felt at once")
     }
