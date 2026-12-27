@@ -63,8 +63,8 @@ extension WorldNode {
             guard one != two else { continue }
             let from = swarm.spirits[one], to = swarm.spirits[two]
             line(
-                (index + beat) % 2 == 0 ? "arc0" : "arc1", from: spot(from.x, from.y, up: 15), to: spot(to.x, to.y, up: 15),
-                wide: 17 * camera.see(from.x, from.y).scale, color: Theme.bolt, alpha: 0.9, z: Level.light
+                (index + beat) % 2 == 0 ? "chain" : "zigzag", from: spot(from.x, from.y, up: 15), to: spot(to.x, to.y, up: 15),
+                wide: 36 * camera.see(from.x, from.y).scale, alpha: 0.95, z: Level.light
             )
         }
     }
@@ -72,25 +72,27 @@ extension WorldNode {
     /// The great attacks: burning ground, an ember in the air and blades of wind.
     func drawPowers(_ swarm: Swarm) {
         for fire in swarm.fires {
-            let size = fire.radius * 2.3, beat = 0.85 + 0.15 * sin(time * 13)
-            lay("scorch", fire.x, fire.y, size: size, alpha: min(1, fire.left * 2.2) * beat, turn: Double(fire.id), z: 1)
-            for index in 0..<6 {
-                let turn = Double(index) * 2.4 + Double(fire.id), far = fire.radius * 0.85 * ((Double(index) + 0.5) / 6).squareRoot()
-                let size = (0.9 + 0.35 * sin(time * 15 + Double(index) * 2)) * min(1, fire.left * 2.5)
-                stand(
-                    "flame", fire.x + cos(turn) * far, fire.y + sin(turn) * far, size: size, alpha: 0.95,
-                    flip: (Int(time * 9) + index) % 2 == 0
-                )
-            }
+            // The flames flicker, because the picture is mirrored several times a second.
+            stand(
+                "scorch", fire.x, fire.y, size: fire.radius * (2.75 + 0.12 * sin(time * 13)) / 144, alpha: min(1, fire.left * 2.2),
+                flip: (Int(time * 9) + fire.id) % 2 == 0
+            )?.zPosition = Level.flat + 1
         }
         for ember in swarm.embers {
             // The ring shows where it will land.
             lay("circle", ember.x, ember.y, size: ember.radius * 2, color: Theme.tint(.fire), alpha: 0.7, turn: time * 2, z: 5)
             let share = 1 - ember.left / GameConfig.Ember.flight
-            let x = ember.fromX + (ember.x - ember.fromX) * share, y = ember.fromY + (ember.y - ember.fromY) * share
-            let scale = camera.see(x, y).scale, sprite = solids.next(art.texture("ember"))
-            sprite.size = CGSize(width: 58 * scale, height: 61.5 * scale)
-            sprite.position = spot(x, y, up: CGFloat(20 + 340 * share * (1 - share)))
+            func place(_ share: Double) -> CGPoint {
+                let x = ember.fromX + (ember.x - ember.fromX) * share, y = ember.fromY + (ember.y - ember.fromY) * share
+                return spot(x, y, up: CGFloat(20 + 340 * share * (1 - share)))
+            }
+            let texture = art.texture(swarm.embers.count > 1 ? "volley" : "ember"), full = texture.size(), here = place(share), next = place(share + 0.03)
+            let scale = 1.05 * camera.see(ember.x, ember.fromY + (ember.y - ember.fromY) * share).scale, sprite = solids.next(texture)
+            // The burning head goes first, so it looks along its way.
+            sprite.anchorPoint = CGPoint(x: 0.8, y: 0.5)
+            sprite.size = CGSize(width: full.width * scale, height: full.height * scale)
+            sprite.position = here
+            sprite.zRotation = atan2(next.y - here.y, next.x - here.x)
             sprite.alpha = 1
             sprite.zPosition = Level.light - 1
         }

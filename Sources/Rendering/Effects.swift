@@ -17,8 +17,10 @@ struct Flash {
         case shard
         /// Earth: a ring of blocks on the ground, and slabs that break out of it.
         case ward, slab
-        /// Air: a crescent of wind that races ahead.
-        case sweep
+        /// Air: a crescent of wind that races ahead, and darts that fly to what they hit.
+        case sweep, dart
+        /// A painted picture that faces the eye. It can fly to the target.
+        case art
     }
 
     let kind: Kind
@@ -28,6 +30,13 @@ struct Flash {
     let color: UIColor
     let seconds: Double
     var lift = 0.0, turn = 0.0
+    /// How far a picture turns while it is there.
+    var spin = 0.0
+    var name = ""
+    /// It adds its light to what is behind it.
+    var isLight = false
+    /// It stays with the swarm.
+    var isBound = false
     /// Below zero it still waits for its turn.
     var age = 0.0
 
@@ -73,7 +82,11 @@ struct Effects {
                     // The whole swarm strikes here, so only every third blow is shown: the spirits have to stay visible.
                     blows += 1
                     guard blows % 3 == 0 else { continue }
-                    add(Flash(kind: .pop, x: x, y: y, size: 26, color: .white, seconds: 0.16))
+                    if form == .earth {
+                        add(paint("crystal", x, y, size: 0.45, up: 12, seconds: 0.3))
+                    } else {
+                        add(Flash(kind: .pop, x: x, y: y, size: 26, color: .white, seconds: 0.16))
+                    }
                 }
                 // A single spirit strikes in the manner of its form: with a cut, a lick of flame, a flying stone or a spark.
                 switch form {
@@ -83,36 +96,39 @@ struct Effects {
                     add(Flash(
                         kind: .shard, x: fromX, y: fromY, toX: x, toY: y, size: 11, color: Theme.dust, seconds: 0.24, lift: 14, turn: 14
                     ))
-                case .lightning: add(Flash(kind: .bolt, x: fromX, y: fromY, toX: x, toY: y, size: 9, color: color, seconds: 0.11))
-                case .air, nil: add(Flash(kind: .slash, x: fromX, y: fromY, toX: x, toY: y, size: 6, color: color, seconds: 0.14))
+                case .lightning: add(Flash(kind: .bolt, x: fromX, y: fromY, toX: x, toY: y, size: 20, color: color, seconds: 0.13))
+                case .air: add(Flash(kind: .dart, x: fromX, y: fromY, toX: x, toY: y, color: color, seconds: 0.16))
+                case nil: add(Flash(kind: .slash, x: fromX, y: fromY, toX: x, toY: y, size: 6, color: color, seconds: 0.14))
                 }
             case .bolt(let x, let y, let fromX, let fromY):
-                // The great bolt: a wide violet light with a white core, and a flash at every foe.
-                add(Flash(kind: .bolt, x: fromX, y: fromY, toX: x, toY: y, size: 44, color: Theme.tint(.lightning), seconds: 0.3))
-                add(Flash(kind: .bolt, x: fromX, y: fromY, toX: x, toY: y, size: 24, color: .white, seconds: 0.24))
-                add(Flash(kind: .pop, x: x, y: y, size: 62, color: Theme.bolt, seconds: 0.24))
+                // The great bolt, twice for a white core, and a web of sparks at every foe.
+                for (wide, seconds) in [(84.0, 0.32), (50, 0.24)] {
+                    add(Flash(kind: .bolt, x: fromX, y: fromY, toX: x, toY: y, size: wide, color: .white, seconds: seconds))
+                }
+                add(paint("web", x, y, size: 0.62, up: 26, seconds: 0.3, isLight: true))
                 scatter(x, y, count: 3, color: Theme.bolt)
             case .gust(let x, let y):
                 add(Flash(kind: .ring, x: x, y: y, size: 120, color: Theme.tint(.air), seconds: 0.25))
             case .slice(let x, let y):
                 add(Flash(kind: .slash, x: x - 26, y: y - 8, toX: x + 26, toY: y + 8, size: 12, color: Theme.pale(.air), seconds: 0.2))
-                scatter(x, y, count: 3, color: Theme.tint(.air))
+                add(paint("swirl", x, y, size: 0.7, up: 22, seconds: 0.3, spin: 1.4, isLight: true))
             case .toss(let x, let y):
                 add(Flash(kind: .pop, x: x, y: y, size: 60, color: Theme.tint(.fire), seconds: 0.2))
             case .burst(let x, let y, let radius):
                 jolt(0.5)
                 add(Flash(kind: .pop, x: x, y: y, size: radius * 2.7, color: Theme.ember, seconds: 0.36))
-                add(Flash(kind: .ring, x: x, y: y, size: radius * 2.5, color: Theme.warm, seconds: 0.32))
+                add(paint("crescent", x, y, size: radius / 46, seconds: 0.4, turn: -2.4, spin: 2.6))
                 scatter(x, y, count: 10, color: Theme.ember)
             case .pulse(let x, let y, let radius):
                 jolt(0.8)
                 add(Flash(kind: .ward, x: x, y: y, size: radius * 2.1, color: .white, seconds: 0.5))
-                // Slabs break out of the bridge where the ring ends.
+                add(paint("dome", x, y, size: radius / 62, up: 24, seconds: 0.65, isLight: true, isBound: true))
+                // Crystals break out of the bridge where the ring ends.
                 for index in 0..<9 {
                     let turn = Double(index) / 9 * 2 * .pi + 0.3, far = radius * 0.82
                     add(Flash(
-                        kind: .slab, x: x + cos(turn) * far, y: y + sin(turn) * far, size: 0.8 + Backdrop.number(index, 71) * 0.35,
-                        color: .white, seconds: 0.55
+                        kind: .slab, x: x + cos(turn) * far, y: y + sin(turn) * far, size: 0.6 + Backdrop.number(index, 71) * 0.3,
+                        color: .white, seconds: 0.55, name: "crystal"
                     ))
                 }
             case .kill(let kind, let x, let y):
@@ -126,7 +142,7 @@ struct Effects {
             case .fade(let x, let y):
                 add(Flash(kind: .pop, x: x, y: y, size: 26, color: .white, seconds: 0.4))
             case .block(let x, let y):
-                add(Flash(kind: .pop, x: x, y: y, size: 22, color: Theme.tint(.earth), seconds: 0.25))
+                add(paint("orbit", x, y, size: 0.36, up: 14, seconds: 0.3, spin: 1, isLight: true))
             case .blast(let x, let y, let radius):
                 add(Flash(kind: .pop, x: x, y: y, size: radius * 2.6, color: Theme.lime, seconds: 0.4))
                 scatter(x, y, count: 7, color: Theme.lime)
@@ -146,6 +162,7 @@ struct Effects {
                 stop(0.08)
                 jolt(1.3)
                 shatter(y, count: 10)
+                add(paint("sealburst", 0, y, size: 0.55, up: 88, seconds: 0.5, isLight: true))
                 add(Flash(kind: .ring, x: 0, y: y, size: 420, color: .white, seconds: 0.6))
             case .late:
                 jolt(1.6)
@@ -185,6 +202,7 @@ struct Effects {
     /// Gold bursts out of the freed shrine and rains over the swarm.
     private mutating func rainGold(from y: Double) {
         add(Flash(kind: .pop, x: 0, y: y, size: 620, color: Theme.warm, seconds: 0.9))
+        add(paint("sealburst", 0, y, size: 1.5, up: 96, seconds: 1.2))
         for index in 0..<30 {
             let turn = Backdrop.number(index, 91) - 0.5, far = Backdrop.number(index, 92)
             add(Flash(
@@ -217,16 +235,26 @@ struct Effects {
                     color: .white, seconds: 0.5, age: Double(index) * -0.07
                 ))
             }
+            // Two whirlwinds clear the sides, and the wind closes around the swarm.
+            for side in [-1.0, 1] {
+                var whirl = paint("vortex", x + side * 34, front, size: 1.15, up: 40, seconds: 0.75)
+                whirl.toX = side * 112
+                whirl.toY = front + 330
+                add(whirl)
+            }
+            add(paint("swirl", x, y, size: radius / 38, up: 14, seconds: 0.42, spin: 2.2, isLight: true, isBound: true))
         case .fire:
             jolt(0.9)
             add(Flash(kind: .pop, x: x, y: y, size: 330, color: Theme.ember, seconds: 0.4))
+            for turn in [0, Double.pi] { add(paint("crescent", x, y, size: radius / 36, up: 14, seconds: 0.55, turn: turn, spin: 3, isBound: true)) }
             for index in 0..<12 {
                 let turn = Double(index) / 12 * 2 * .pi, far = radius + 24
                 add(Flash(kind: .flame, x: x + cos(turn) * far, y: y + sin(turn) * far, size: 1.7, color: .white, seconds: 0.5))
             }
         case .earth:
             jolt(1.5)
-            add(Flash(kind: .ward, x: x, y: y, size: radius * 4.4, color: .white, seconds: 0.5))
+            add(Flash(kind: .ward, x: x, y: y, size: radius * 4.4, color: .white, seconds: 0.6))
+            add(paint("orbit", x, y, size: radius / 40, up: 18, seconds: 0.6, spin: 1.2, isLight: true, isBound: true))
             // The ground breaks open in a wedge that runs ahead.
             for index in 0..<7 {
                 let step = Double(index), middle = x * (1 - step / 9)
@@ -240,14 +268,15 @@ struct Effects {
         case .lightning:
             jolt(0.9)
             add(Flash(kind: .pop, x: x, y: y, size: 300, color: Theme.tint(.lightning), seconds: 0.22))
+            add(paint("web", x, y, size: radius / 32, up: 10, seconds: 0.45, isLight: true, isBound: true))
             for side in [-1.0, 1] {
                 var fromX = x, fromY = y
                 for index in 1..<5 {
                     let step = Double(index), isOdd = index % 2 == 1
                     let toX = x * (1 - step / 6) + side * (isOdd ? 78 : 26), toY = front + step * 70 - 30
                     add(Flash(
-                        kind: .bolt, x: fromX, y: fromY, toX: toX, toY: toY, size: 30,
-                        color: isOdd ? .white : Theme.tint(.lightning), seconds: 0.28, age: step * -0.025
+                        kind: .bolt, x: fromX, y: fromY, toX: toX, toY: toY, size: 62,
+                        color: .white, seconds: 0.28, age: step * -0.025
                     ))
                     fromX = toX
                     fromY = toY
@@ -257,24 +286,23 @@ struct Effects {
         }
     }
 
-    /// Lightning runs on along both railings, and planks ahead crackle from the middle to both ends, three times.
+    /// Lightning runs on along both railings, and the barricade ahead crackles from the middle to both ends, three times.
     private mutating func electrify(x: Double, y: Double, swarm: Swarm) {
         for side in [-1.0, 1] {
             for index in 0..<6 {
                 let step = Double(index), toX = side * (WorldNode.rail - 3 + Double(index % 2) * 6)
                 add(Flash(
-                    kind: .bolt, x: side * WorldNode.rail, y: y + step * 62, toX: toX, toY: y + (step + 1) * 62, size: 26,
-                    color: Theme.pale(.lightning), seconds: 0.24, age: step * -0.05
+                    kind: .bolt, x: side * WorldNode.rail, y: y + step * 62, toX: toX, toY: y + (step + 1) * 62, size: 52,
+                    color: .white, seconds: 0.24, age: step * -0.05
                 ))
             }
         }
         guard let wall = swarm.walls.first(where: { $0.hp > 0 && $0.y > y && $0.y - y < GameConfig.Answer.reach }) else { return }
-        for index in 0..<12 {
-            let side = index % 2 == 1 ? 1.0 : -1, part = Double(index / 2 % 2), wait = 0.06 + Double(index / 4) * 0.16 + part * 0.06
-            add(Flash(
-                kind: .bolt, x: side * part * 66, y: wall.y + 6, toX: side * (part + 1) * 66, toY: wall.y + 26, size: 40,
-                color: index % 3 == 0 ? .white : Theme.tint(.lightning), seconds: 0.2, age: -wait
-            ))
+        for index in 0..<9 {
+            let side = Double(index % 3 - 1)
+            var net = paint("grid", side * 104, wall.y, size: 1.15, up: 44, seconds: 0.24, isLight: true)
+            net.age = -0.06 - Double(index / 3) * 0.16 - abs(side) * 0.06
+            add(net)
         }
     }
 
@@ -309,6 +337,17 @@ struct Effects {
 
     // MARK: Tools
 
+    /// A painted effect. Its size is a multiple of the picture.
+    private func paint(
+        _ name: String, _ x: Double, _ y: Double, size: Double, up: Double = 0, seconds: Double, turn: Double = 0, spin: Double = 0,
+        isLight: Bool = false, isBound: Bool = false
+    ) -> Flash {
+        Flash(
+            kind: .art, x: x, y: y, toX: x, toY: y, size: size, color: .white, seconds: seconds, lift: up, turn: turn, spin: spin,
+            name: name, isLight: isLight, isBound: isBound
+        )
+    }
+
     private mutating func add(_ flash: Flash) {
         if flashes.count < most { flashes.append(flash) }
     }
@@ -324,7 +363,7 @@ struct Effects {
     }
 
     /// Pieces along the whole width of the path. Without a color they are glass of the seal.
-    private mutating func shatter(_ y: Double, count: Int, color: UIColor = Theme.lime) {
+    private mutating func shatter(_ y: Double, count: Int, color: UIColor = .white) {
         for index in 0..<count {
             let x = (Double(index) / Double(count - 1) - 0.5) * 250, turn = Backdrop.number(index, 61)
             add(Flash(

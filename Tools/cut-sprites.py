@@ -4,16 +4,11 @@ Needs numpy and opencv-python-headless. Nothing is drawn here: every pixel comes
 fences and railings are turned so that they can stand across the bridge or run along its sides.
 Writes PNG files for the app (three times the size in the game) and small WebP copies for the browser version.
 """
-import json
-from pathlib import Path
-
 import cv2
 import numpy as np
 
-root = Path(__file__).resolve().parent.parent
-atlas = root / "Resources" / "Assets.xcassets" / "Game.spriteatlas"
-web = root / "Web" / "src" / "sprites"
-SCALE = 3
+from pictures import canvas, place, root, trim, write
+
 sheet = cv2.imread(str(root / "Tools" / "sprites" / "sheet.png"), cv2.IMREAD_UNCHANGED).astype(np.float32)
 
 
@@ -33,12 +28,6 @@ def cut(left, top, right, bottom, halo=0.6, least=30, outline=None, only=False):
     return trim(np.dstack([part[:, :, :3] * share[:, :, None], share * 255]))
 
 
-def trim(picture):
-    """Colors are weighed with their share from here on, so nothing bleeds in from outside."""
-    rows, columns = np.where(picture[:, :, 3] > 8)
-    return picture[rows.min() : rows.max() + 1, columns.min() : columns.max() + 1]
-
-
 def straighten(picture, slope):
     """Takes out the slope of a fence that was painted at an angle. Posts stay upright."""
     high, wide = picture.shape[:2]
@@ -47,49 +36,9 @@ def straighten(picture, slope):
     return trim(cv2.warpAffine(picture, move, (wide, high + more), flags=cv2.INTER_CUBIC).clip(0, 255))
 
 
-def canvas(size):
-    return np.zeros((round(size[1] * SCALE), round(size[0] * SCALE), 4), np.float32)
-
-
-def place(below, picture, x, foot, wide=None, high=None, flip=False):
-    """Lays a sprite on a canvas, in units of the game: its middle at `x` from the left, its lower edge at `foot` from the top."""
-    grow = (wide * SCALE / picture.shape[1]) if wide else high * SCALE / picture.shape[0]
-    size = (max(1, round(picture.shape[1] * grow)), max(1, round((high * SCALE) if high else picture.shape[0] * grow)))
-    top = cv2.resize(picture, size, interpolation=cv2.INTER_AREA if grow < 1 else cv2.INTER_CUBIC).clip(0, 255)
-    if flip:
-        top = top[:, ::-1]
-    left, upper = round(x * SCALE - size[0] / 2), round(foot * SCALE - size[1])
-    x0, y0, x1, y1 = max(0, left), max(0, upper), min(below.shape[1], left + size[0]), min(below.shape[0], upper + size[1])
-    top = top[y0 - upper : y1 - upper, x0 - left : x1 - left]
-    under = below[y0:y1, x0:x1]
-    below[y0:y1, x0:x1] = top + under * (1 - top[:, :, 3:] / 255)
-    return below
-
-
-def write(name, picture, white=False):
-    share = picture[:, :, 3]
-    colors = picture[:, :, :3] / np.maximum(share[:, :, None] / 255, 1e-3)
-    out = np.dstack([colors, share]).clip(0, 255).astype(np.uint8)
-    out[out[:, :, 3] < 6] = 0
-    folder = atlas / f"{name}.imageset"
-    folder.mkdir(parents=True, exist_ok=True)
-    cv2.imwrite(str(folder / f"{name}.png"), out, [cv2.IMWRITE_PNG_COMPRESSION, 9])
-    contents = {"images": [{"filename": f"{name}.png", "idiom": "universal", "scale": "3x"}], "info": {"author": "xcode", "version": 1}}
-    (folder / "Contents.json").write_text(json.dumps(contents, indent=2) + "\n")
-    if not name.startswith("white-"):
-        web.mkdir(parents=True, exist_ok=True)
-        cv2.imwrite(str(web / f"{name}.webp"), out, [cv2.IMWRITE_WEBP_QUALITY, 86])
-        sizes[name] = [out.shape[1] / SCALE, out.shape[0] / SCALE]
-    if white:
-        # The shape that lights up for a moment when something is hit.
-        write("white-" + name, np.dstack([share, share, share, share]))
-
-
 def single(name, picture, size, foot, high, white=False, x=None):
     write(name, place(canvas(size), picture, size[0] / 2 if x is None else x, foot, high=high), white)
 
-
-sizes = {}
 
 # Row 1: what runs along both sides of the bridge. A panel is the part between two posts, turned until its beams lie flat.
 def panel(name, left, right, slope, outline, high):
@@ -156,4 +105,3 @@ single("brute", cut(28, 858, 268, 1116), (128, 132), 126, 124, True, x=70)
 single("oni", cut(290, 858, 466, 1116), (100, 140), 134, 132, True)
 single("hexer", cut(510, 900, 660, 1122, halo=0.7), (62, 86), 82, 80, True)
 single("imp", cut(686, 960, 794, 1114), (44, 56), 53, 51, True)
-print(sizes)

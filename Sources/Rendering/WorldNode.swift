@@ -137,7 +137,7 @@ final class WorldNode: SKNode {
         drawFormLight(swarm)
         drawLink(swarm, dt: dt)
         drawSouls(swarm)
-        drawFlashes()
+        drawFlashes(swarm)
         effects.age(dt)
         words.move(dt, camera: camera)
         solids.finish()
@@ -416,7 +416,7 @@ final class WorldNode: SKNode {
             let place = beat + index * 5
             let from = spot(x + (Backdrop.number(place, 81) - 0.5) * 130, y, up: CGFloat(14 + Backdrop.number(place, 82) * 104))
             let to = spot(x + (Backdrop.number(place, 83) - 0.5) * 130, y, up: CGFloat(14 + Backdrop.number(place, 84) * 104))
-            line((beat + index) % 2 == 0 ? "arc0" : "arc1", from: from, to: to, wide: wide, color: Theme.bolt, alpha: alpha, z: z)
+            line((beat + index) % 2 == 0 ? "chain" : "zigzag", from: from, to: to, wide: wide * 2.2, alpha: alpha, z: z)
         }
     }
 
@@ -462,9 +462,11 @@ final class WorldNode: SKNode {
             stand(name, enemy.x, enemy.y, size: size, lift: lift, flip: isFlipped, stretch: 1 + thrown * 0.35)
             strikeLight(name, enemy.x, enemy.y, alpha: glow * 0.42, size: size, lift: lift, flip: isFlipped)
             if enemy.held > 0 {
+                // A net of sparks holds it.
+                let part = Double(full.height) / 112
                 stand(
-                    "shackle", enemy.x, enemy.y, size: Double(full.width) / 52, alpha: 0.95, lift: Double(full.height) * 0.12,
-                    flip: Int(time * 14) % 2 == 0, over: 0.03
+                    "grid", enemy.x, enemy.y, size: max(0.62, part), alpha: 0.9, lift: 50 * part, flip: Int(time * 14) % 2 == 0,
+                    over: 0.03, isLight: true
                 )
             }
             let isBlocking = enemy.kind == .brute && enemy.isAwake && enemy.y - swarm.y < 200
@@ -491,16 +493,41 @@ final class WorldNode: SKNode {
 
     // MARK: Short effects
 
-    private func drawFlashes() {
+    /// A painted effect that faces the eye.
+    private func show(_ flash: Flash, x: Double, y: Double) {
+        guard camera.shows(y) else { return }
+        let left = 1 - flash.share, seen = camera.see(x, y), texture = art.texture(flash.name), full = texture.size()
+        let size = CGFloat(flash.size * (0.65 + 0.35 * (1 - left * left * left))) * seen.scale
+        let sprite = (flash.isLight ? lights : solids).next(texture)
+        sprite.size = CGSize(width: full.width * size, height: full.height * size)
+        sprite.position = CGPoint(x: seen.point.x, y: seen.point.y + CGFloat(flash.lift) * seen.scale)
+        sprite.zRotation = CGFloat(-flash.turn - flash.spin * flash.share)
+        sprite.alpha = CGFloat(min(1, left * 2.2))
+        sprite.zPosition = Level.light - 0.6
+    }
+
+    private func drawFlashes(_ swarm: Swarm) {
         for flash in effects.flashes where flash.age >= 0 {
             let share = flash.share, left = 1 - share, seen = camera.see(flash.x, flash.y)
             switch flash.kind {
             case .slash, .bolt:
-                let name = flash.kind == .slash ? "slash" : flash.toX > flash.x ? "arc0" : "arc1"
+                // Bolts are painted, so they keep their own colors.
+                let isBolt = flash.kind == .bolt, name = !isBolt ? "slash" : flash.toX > flash.x ? "chain" : "zigzag"
                 line(
                     name, from: spot(flash.x, flash.y, up: 12), to: spot(flash.toX, flash.toY, up: 14), wide: CGFloat(flash.size) * seen.scale,
-                    color: flash.color, alpha: left, z: Level.light
+                    color: isBolt ? nil : flash.color, alpha: left, z: Level.light
                 )
+            case .dart:
+                let from = spot(flash.x, flash.y, up: 12), to = spot(flash.toX, flash.toY, up: 14), part = CGFloat(share), wide = 46 * seen.scale
+                let sprite = lights.next(art.texture("dart"))
+                sprite.anchorPoint = CGPoint(x: 0.7, y: 0.5)
+                sprite.size = CGSize(width: wide, height: wide * 0.45)
+                sprite.position = CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part)
+                sprite.zRotation = atan2(to.y - from.y, to.x - from.x)
+                sprite.alpha = CGFloat(min(1, left * 3))
+                sprite.zPosition = Level.light
+            case .art:
+                show(flash, x: flash.isBound ? swarm.x : flash.x + (flash.toX - flash.x) * share, y: flash.isBound ? swarm.y : flash.y + (flash.toY - flash.y) * share)
             case .pop:
                 let wide = CGFloat(flash.size * (0.5 + share)) * seen.scale
                 glow("glow", at: spot(flash.x, flash.y, up: 12), wide: wide, color: flash.color, alpha: left * 0.9)
@@ -512,7 +539,7 @@ final class WorldNode: SKNode {
                 sprite.size = CGSize(width: wide, height: wide)
                 sprite.position = spot(x, y, up: CGFloat(20 + 4 * flash.lift * share * left))
                 sprite.zRotation = CGFloat(-flash.turn * flash.age)
-                if flash.color != Theme.lime { paint(sprite, flash.color) }
+                paint(sprite, flash.color)
                 sprite.alpha = CGFloat(min(1, left * 2.5))
                 sprite.zPosition = Level.light - 1
             case .mote:
@@ -521,14 +548,14 @@ final class WorldNode: SKNode {
                 glow("spark", at: place, wide: CGFloat(flash.size * (1.2 - share * 0.6)) * seen.scale, color: flash.color, alpha: left)
             case .ward:
                 let size = flash.size * (0.35 + 0.65 * (1 - left * left * left))
-                lay("ward", flash.x, flash.y, size: size, alpha: min(1, left * 2), turn: share * 0.5, z: 4)
+                stand("ward", flash.x, flash.y, size: size * 1.2 / 230, alpha: min(1, left * 2))?.zPosition = Level.flat + 4
             case .sweep:
                 let x = flash.x + (flash.toX - flash.x) * share, y = flash.y + (flash.toY - flash.y) * share
                 let wide = flash.size * (0.7 + 0.6 * share)
                 lay("gust", x, y, size: wide, high: wide * 0.61, alpha: min(1, left * 2.5), z: 7.4)
             case .slab:
                 let high = min(1, share * 6) * (share > 0.6 ? 1 - (share - 0.6) * 1.6 : 1)
-                stand(flash.x > 0 ? "slab" : "slab-low", flash.x, flash.y, size: flash.size * high, alpha: min(1, left * 3))
+                stand(flash.name.isEmpty ? flash.x > 0 ? "slab" : "slab-low" : flash.name, flash.x, flash.y, size: flash.size * high, alpha: min(1, left * 3))
             case .flame:
                 stand(
                     "flame", flash.x, flash.y, size: flash.size * (0.7 + share * 0.5), alpha: left, lift: 8 + share * 16,

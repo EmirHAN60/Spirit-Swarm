@@ -1,7 +1,7 @@
 import SpriteKit
 
 /// The pictures in Resources/Assets.xcassets/Game.spriteatlas. Most are drawn in Web/src/art.js and saved by Tools/export-art.js.
-/// The gates and what Tools/cut-sprites.py cuts out of EmirHAN's sprite sheet are painted.
+/// The gates and what Tools/cut-sprites.py and Tools/cut-effects.py cut out of EmirHAN's sheets are painted.
 /// All of them share one atlas, so SpriteKit can draw the whole crowd in a few passes.
 @MainActor
 final class Art {
@@ -58,7 +58,10 @@ final class Art {
         let name = name.hasPrefix("white-") ? String(name.dropFirst(6)) : name
         switch name {
         case "imp", "cord", "cordcut": return 0.07
-        case "shrine", "shrinefree": return 0.14
+        case "shrine", "shrinefree": return 0.02
+        case "scorch": return 0.34
+        case "ward": return 0.42
+        case "crystal": return 0.16
         case "wall0", "wall1", "wall2", "wallbroken": return 0.22
         case "post", "post-stone", "lantern": return 0.05
         case "brute", "oni", "hexer": return 0.06
@@ -66,7 +69,7 @@ final class Art {
         case "flame": return 0.1
         default:
             if name.hasPrefix("gate-") { return 0.08 }
-            if name.hasPrefix("seal") { return 0.06 }
+            if name.hasPrefix("seal") { return 0.02 }
             if name.hasPrefix("spirit-wisp-") { return 0.18 }
             return name.hasPrefix("spirit-") ? 0.24 : 0.5
         }

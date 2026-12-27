@@ -783,7 +783,7 @@ final class SwarmTests: XCTestCase {
         }
     }
 
-    /// Everything that was cut out of EmirHAN's sprite sheet is in the app, at the size that the game expects.
+    /// Everything that was cut out of EmirHAN's sheets is in the app, at the size that the game expects.
     func testThePaintedSpritesAreInTheApp() {
         let sizes: [String: CGSize] = [
             "beam": CGSize(width: 72, height: 12), "beam-stone": CGSize(width: 72, height: 12), "panel": CGSize(width: 72, height: 46),
@@ -792,7 +792,16 @@ final class SwarmTests: XCTestCase {
             "cordcut": CGSize(width: 330, height: 74), "wall0": CGSize(width: 330, height: 130), "wallbroken": CGSize(width: 330, height: 130),
             "slab": CGSize(width: 46, height: 68), "slab-low": CGSize(width: 46, height: 68), "brute": CGSize(width: 128, height: 132),
             "oni": CGSize(width: 100, height: 140), "hexer": CGSize(width: 62, height: 86), "imp": CGSize(width: 44, height: 56),
-            "white-oni": CGSize(width: 100, height: 140), "spirit-group": CGSize(width: 96, height: 96), "spirit-wisp-none": CGSize(width: 48, height: 48)
+            "white-oni": CGSize(width: 100, height: 140), "spirit-group": CGSize(width: 96, height: 96), "spirit-wisp-none": CGSize(width: 48, height: 48),
+            "ember": CGSize(width: 104, height: 68), "volley": CGSize(width: 108, height: 72), "crescent": CGSize(width: 120, height: 115),
+            "scorch": CGSize(width: 144, height: 127), "chain": CGSize(width: 160, height: 74), "zigzag": CGSize(width: 160, height: 58),
+            "grid": CGSize(width: 100, height: 101), "web": CGSize(width: 150, height: 131), "gust": CGSize(width: 180, height: 92),
+            "swirl": CGSize(width: 110, height: 97), "vortex": CGSize(width: 96, height: 101), "dart": CGSize(width: 120, height: 54),
+            "ward": CGSize(width: 230, height: 202), "orbit": CGSize(width: 130, height: 120), "crystal": CGSize(width: 90, height: 80),
+            "dome": CGSize(width: 150, height: 109), "shrine": CGSize(width: 240, height: 218), "shrinefree": CGSize(width: 240, height: 218),
+            "seal0": CGSize(width: 330, height: 210), "seal1": CGSize(width: 330, height: 210), "seal2": CGSize(width: 330, height: 210),
+            "white-seal2": CGSize(width: 330, height: 210), "sealbroken": CGSize(width: 330, height: 210),
+            "sealburst": CGSize(width: 330, height: 279), "shard": CGSize(width: 32, height: 27)
         ]
         for (name, size) in sizes { XCTAssertEqual(UIImage(named: name)?.size, size, name) }
     }
