@@ -245,13 +245,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "More spirits, faster, slips from blasts"
+            "value": "Wind blades cut through whole rows"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Daha çok ruh, daha hızlı, patlamadan kaçar"
+            "value": "Rüzgâr bıçakları bütün sırayı keser"
           }
         }
       }
@@ -279,13 +279,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Armor, pushes foes, breaks brutes"
+            "value": "A stone ward throws foes back and gives armor"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zırh, düşman iter, devleri kırar"
+            "value": "Taş halka düşmanı iter, zırh verir"
           }
         }
       }
@@ -313,13 +313,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hits groups, burns barricades"
+            "value": "Embers burst and leave burning ground"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gruplara vurur, barikat yakar"
+            "value": "Korlar patlar, yeri yakar"
           }
         }
       }
@@ -347,13 +347,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jumps between foes, stronger link"
+            "value": "A bolt leaps between foes and holds them"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Düşmanlar arasında sıçrar, bağ güçlenir"
+            "value": "Yıldırım düşmandan düşmana atlar, durdurur"
           }
         }
       }

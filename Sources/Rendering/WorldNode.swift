@@ -99,6 +99,7 @@ final class WorldNode: SKNode {
         drawRailing()
         drawShadows(swarm)
         drawRings(swarm)
+        drawPowers(swarm)
         drawCords(swarm)
         drawGates(swarm)
         drawWalls(swarm)
@@ -365,6 +366,12 @@ final class WorldNode: SKNode {
             lay("shadow", enemy.x, enemy.y, size: Double(full.width), alpha: 0.8, z: 2)
             stand(name, enemy.x, enemy.y, size: size, lift: lift, flip: isFlipped)
             strikeLight(name, enemy.x, enemy.y, alpha: glow * 0.42, size: size, lift: lift, flip: isFlipped)
+            if enemy.held > 0 {
+                stand(
+                    "shackle", enemy.x, enemy.y, size: Double(full.width) / 52, alpha: 0.95, lift: Double(full.height) * 0.12,
+                    flip: Int(time * 14) % 2 == 0, over: 0.03
+                )
+            }
             let isBlocking = enemy.kind == .brute && enemy.isAwake && enemy.y - swarm.y < 200
             guard enemy.kind != .imp, isBlocking || enemy.hp < enemy.maxHP else { continue }
             bar(
@@ -417,6 +424,12 @@ final class WorldNode: SKNode {
                 let out = 1 - left * left, x = flash.x + (flash.toX - flash.x) * out, y = flash.y + (flash.toY - flash.y) * out
                 let place = spot(x, y, up: CGFloat(12 + sin(share * .pi) * 20))
                 glow("spark", at: place, wide: CGFloat(flash.size * (1.2 - share * 0.6)) * seen.scale, color: flash.color, alpha: left)
+            case .ward:
+                let size = flash.size * (0.35 + 0.65 * (1 - left * left * left))
+                lay("ward", flash.x, flash.y, size: size, alpha: min(1, left * 2), turn: share * 0.5, z: 4)
+            case .slab:
+                let high = min(1, share * 6) * (share > 0.6 ? 1 - (share - 0.6) * 1.6 : 1)
+                stand("slab", flash.x, flash.y, size: flash.size * high, alpha: min(1, left * 3))
             case .flame:
                 stand(
                     "flame", flash.x, flash.y, size: flash.size * (0.7 + share * 0.5), alpha: left, lift: 8 + share * 16,

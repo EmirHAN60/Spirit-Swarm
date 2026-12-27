@@ -59,6 +59,64 @@ final class SwarmTests: XCTestCase {
         XCTAssertLessThan(swarm.enemies[2].hp, 500)
     }
 
+    // MARK: One great attack for each form
+
+    /// A swarm that has this form, and still foes that never strike.
+    private func fight(as form: Form, foes: [(kind: EnemyKind, x: Double, y: Double)]) -> Swarm {
+        var swarm = emptySwarm()
+        swarm.form = form
+        swarm.level = 1
+        for (index, foe) in foes.enumerated() {
+            swarm.enemies.append(Enemy(id: 900 + index, kind: foe.kind, x: foe.x, y: foe.y, hp: 500, maxHP: 500, wait: 99, isAwake: true))
+        }
+        return swarm
+    }
+
+    func testAWindBladeCutsEveryFoeInItsWayOnce() {
+        var swarm = fight(as: .air, foes: [(.hexer, 0, 170), (.hexer, 0, 230), (.hexer, 0, 290), (.hexer, 140, 230)])
+        swarm.advance(dx: 0, isHeld: false)
+        let power = swarm.gusts[0].power
+        for _ in 0..<40 { swarm.advance(dx: 0, isHeld: false) }
+        XCTAssertLessThan(swarm.enemies[0].hp, 500 - power, "The spirits reach this one too")
+        for index in 1..<3 { XCTAssertEqual(swarm.enemies[index].hp, 500 - power, accuracy: 1e-9) }
+        XCTAssertEqual(swarm.enemies[3].hp, 500, "Beside its way")
+    }
+
+    func testAnEmberBurstsAmongFoesAndTheGroundBurnsOn() {
+        var swarm = fight(as: .fire, foes: [(.hexer, 0, 200), (.hexer, 40, 210), (.hexer, 0, 330)])
+        run(&swarm, seconds: 0.4)
+        XCTAssertEqual(swarm.enemies[0].hp, 500, "Still in the air")
+        run(&swarm, seconds: 0.1)
+        let hit = swarm.enemies[1].hp
+        XCTAssertLessThan(hit, 500)
+        XCTAssertEqual(swarm.enemies[2].hp, 500, "Too far away")
+        run(&swarm, seconds: 0.3)
+        XCTAssertLessThan(swarm.enemies[1].hp, hit)
+        XCTAssertFalse(swarm.fires.isEmpty)
+    }
+
+    func testAStoneWardPushesFoesBreaksSpellsAndRenewsArmor() {
+        var swarm = fight(as: .earth, foes: [(.hexer, 40, 60)])
+        swarm.cast(x: 0, y: 0, radius: 200, warn: 0.2, by: 900)
+        swarm.advance(dx: 0, isHeld: false)
+        XCTAssertTrue(swarm.blasts.isEmpty, "The spell is broken")
+        XCTAssertGreaterThan(swarm.enemies[0].y, 60)
+        XCTAssertTrue(swarm.spirits.allSatisfy { $0.armor == 1 })
+        XCTAssertLessThan(swarm.enemies[0].hp, 500)
+    }
+
+    func testABoltLeapsFromFoeToFoeAndHoldsThem() {
+        var swarm = fight(as: .lightning, foes: [(.imp, 0, 150), (.imp, 60, 210), (.imp, 0, 270), (.imp, 0, 420)])
+        swarm.advance(dx: 0, isHeld: false)
+        let places = swarm.enemies.map(\.y)
+        XCTAssertLessThan(swarm.enemies[0].hp, swarm.enemies[1].hp, "Every leap is weaker")
+        XCTAssertLessThan(swarm.enemies[2].hp, 500)
+        XCTAssertEqual(swarm.enemies[3].hp, 500, "Out of reach")
+        run(&swarm, seconds: 0.3)
+        XCTAssertEqual(swarm.enemies[2].y, places[2], "It stands still")
+        XCTAssertLessThan(swarm.enemies[3].y, places[3], "This one walks on")
+    }
+
     func testArmorTakesTheFirstHit() {
         var swarm = emptySwarm()
         swarm.form = .earth

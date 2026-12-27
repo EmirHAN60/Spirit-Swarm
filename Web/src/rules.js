@@ -13,21 +13,32 @@ const CONFIG = {
   form: {
     maxLevel: 3, power: 0.2, gift: 3,
     airGift: 7, airShare: 0.18, airWalk: 1.18, airCooldown: 0.68, airDodge: 0.35,
-    fireRadius: 34, fireRadiusStep: 7, fireSplash: 0.55, fireWall: 4.5,
-    earthPush: 7, earthBrute: 2.2, earthMend: 6,
-    boltJumps: 2, boltReach: 74, boltShare: 0.65
+    fireWall: 2.5, earthPush: 7, earthBrute: 2.2
+  },
+  // The great attack that the whole swarm makes together, another one in each form.
+  // It comes every `every` seconds, once something is within `sight` of the edge. Its damage grows with the swarm.
+  power: {
+    first: 0.3,
+    // Air: a crescent of wind that flies ahead and cuts through everything in its way.
+    air: { every: 1.6, sight: 210, damage: 1.7, perSpirit: 0.03, wall: 2, speed: 430, range: 330, half: 46, halfStep: 10 },
+    // Fire: an ember in a high arc. It bursts where it lands and leaves burning ground.
+    fire: { every: 1.35, sight: 150, damage: 2.6, perSpirit: 0.055, wall: 6, flight: 0.45, radius: 54, radiusStep: 8, burn: 3.2, burnSeconds: 1.6 },
+    // Earth: a ring of stone around the swarm. It throws shadows back, breaks raised arms and spells, and renews the armor.
+    earth: { every: 3.4, sight: 40, damage: 1.8, perSpirit: 0.04, wall: 3, reach: 62, reachStep: 8, push: 52, heavy: 0.2, brute: 3 },
+    // Lightning: one bolt that leaps from foe to foe and holds each of them for a moment.
+    lightning: { every: 1.2, sight: 130, damage: 2.8, perSpirit: 0.05, wall: 2, jumps: 4, leap: 95, keep: 0.88, hold: 0.6 }
   },
   link: { least: 10, ignite: 0.2, seconds: 3.6, restGathered: 9, restSpread: 3.6, reach: 20, sight: 55, damage: 3.5, perSpirit: 0.06, bolt: 1.5 },
   blast: { most: 14 },
   soul: { perSpirit: 1.7, pullGathered: 26, pullSpread: 88, speed: 330, life: 7, drift: 34 },
-  imp: { hp: 3, radius: 11, walk: 62, sight: 330, reach: 15, cooldown: 1.25, souls: 1 },
-  brute: { hp: 46, radius: 27, walk: 20, sight: 330, reach: 62, cooldown: 2.5, warn: 0.85, smash: 50, souls: 9 },
+  imp: { hp: 3, radius: 11, walk: 62, sight: 330, reach: 15, cooldown: 1.05, souls: 1 },
+  brute: { hp: 58, radius: 27, walk: 20, sight: 330, reach: 62, cooldown: 2.5, warn: 0.85, smash: 50, souls: 9 },
   hexer: { hp: 9, radius: 14, walk: 0, sight: 400, keep: 60, cooldown: 2.9, warn: 1.05, smash: 40, souls: 3 },
   wall: { thick: 16, souls: 6 },
   cord: { gap: 44, bite: 5 },
   ritual: {
     shrineY: 300, sealY: 200, charge: 190, leap: 130, seconds: 24, more: 10, cracks: 3, souls: 8, burst: 150,
-    fire: 1.3, linked: 6, wave: 4.2, cast: 3.1, warn: 1.15, smash: 42, pause: 2.2
+    fire: 1.3, linked: 6, power: 7, wave: 4.2, cast: 3.1, warn: 1.15, smash: 42, pause: 2.2
   },
   growth: 0.25,
   stars: [30, 55]
@@ -184,8 +195,11 @@ class Swarm {
     this.blasts = []
     this.souls = []
     this.soulBank = 0
-    this.mend = 0
     this.calm = 0
+    this.powerIn = 0
+    this.gusts = []
+    this.embers = []
+    this.fires = []
     this.harvested = 0
     this.lost = 0
     this.peak = 0
@@ -238,7 +252,7 @@ class Swarm {
 
   addEnemy(kind, x, y) {
     const hp = CONFIG[kind].hp * this.stage.corruption
-    this.enemies.push({ id: this.nextId++, kind, x, y, hp, maxHp: hp, wait: CONFIG[kind].cooldown * (0.4 + 0.6 * this.random()), warn: 0, isAwake: false })
+    this.enemies.push({ id: this.nextId++, kind, x, y, hp, maxHp: hp, wait: CONFIG[kind].cooldown * (0.4 + 0.6 * this.random()), warn: 0, held: 0, isAwake: false })
   }
 
   get count() { return this.spirits.length }
@@ -279,11 +293,12 @@ class Swarm {
     this.updateLink(dt)
     this.crossCords()
     this.attack(dt)
+    this.usePower(dt)
+    this.movePowers(dt)
     this.moveEnemies(dt)
     this.updateBlasts(dt)
     if (this.phase === 'ritual') this.updateRitual(dt)
     this.harvest(dt)
-    this.mendArmor(dt)
     this.bury()
     if (this.count === 0 && this.phase !== 'won') {
       this.phase = 'lost'
@@ -346,6 +361,7 @@ class Swarm {
     const c = CONFIG.form
     this.level = this.form === form ? Math.min(c.maxLevel, this.level + 1) : 1
     this.form = form
+    this.powerIn = CONFIG.power.first
     for (const spirit of this.spirits) spirit.armor = form === 'earth' ? (this.level > 1 ? 2 : 1) : 0
     const gift = form === 'air' ? c.airGift + Math.floor(this.count * c.airShare) : c.gift
     const added = this.grow(gift, this.x, this.y)
@@ -450,30 +466,145 @@ class Swarm {
     enemy.hp -= power * (this.form === 'earth' && enemy.kind === 'brute' ? f.earthBrute : 1)
     enemy.isAwake = true
     if (this.form === 'earth') enemy.y += f.earthPush * (enemy.kind === 'brute' ? 0.12 : 1)
-    if (this.form === 'fire') {
-      const reach = f.fireRadius + f.fireRadiusStep * this.level
-      for (const other of this.enemies) {
-        if (other === enemy) continue
-        const dx = other.x - enemy.x, dy = other.y - enemy.y
-        if (dx * dx + dy * dy < reach * reach) other.hp -= power * f.fireSplash
+  }
+
+  // MARK: The great attack of each form
+
+  usePower(dt) {
+    this.powerIn = Math.max(0, this.powerIn - dt)
+    if (!this.form || this.powerIn > 0 || this.count === 0) return
+    const c = CONFIG.power[this.form], sight = this.radius + c.sight
+    const foe = this.closestFoe(this.x, this.y, sight, this.form === 'earth' ? this.y - 200 : this.y, [])
+    const wall = this.walls.find(one => one.hp > 0 && one.y > this.y && one.y - this.y < sight)
+    const isSeal = this.phase === 'ritual' && this.sealY - this.y < sight
+    if (!foe && !wall && !isSeal) return
+    this.powerIn = c.every
+    const power = (c.damage + c.perSpirit * this.count) * (1 + CONFIG.form.power * (this.level - 1))
+    const edge = this.radius * 0.6
+    if (this.form === 'air') {
+      const x = foe ? clamp(foe.x, this.x - edge, this.x + edge) : this.x
+      this.gusts.push({ id: this.nextId++, x, y: this.y + edge, left: c.range, half: c.half + c.halfStep * this.level, power, struck: [] })
+      this.tell('gust', x, this.y + edge)
+    } else if (this.form === 'fire') {
+      // Planks burn best, so they come first.
+      const x = wall || !foe ? this.x : foe.x, y = wall ? wall.y : foe ? foe.y : this.sealY
+      this.embers.push({ id: this.nextId++, fromX: this.x, fromY: this.y + edge, x, y, left: c.flight, radius: c.radius + c.radiusStep * this.level, power })
+      this.tell('toss', this.x, this.y + edge)
+    } else if (this.form === 'earth') this.pulse(power, wall, isSeal)
+    else this.chain(foe, power, wall, isSeal)
+  }
+
+  closestFoe(x, y, reach, from, struck) {
+    let best = null, near = reach * reach
+    for (const enemy of this.enemies) {
+      if (enemy.hp <= 0 || !enemy.isAwake || enemy.y < from || struck.includes(enemy.id)) continue
+      const dx = enemy.x - x, dy = enemy.y - y, gap = dx * dx + dy * dy
+      if (gap < near) { near = gap; best = enemy }
+    }
+    return best
+  }
+
+  hitWall(wall, damage) {
+    if (wall.hp <= 0) return
+    wall.hp -= damage
+    if (wall.hp > 0) return
+    this.soulsAt(this.x, wall.y, CONFIG.wall.souls)
+    this.tell('wall', 0, wall.y)
+  }
+
+  pulse(power, wall, isSeal) {
+    const c = CONFIG.power.earth, reach = this.radius + c.reach + c.reachStep * this.level
+    this.tell('pulse', this.x, this.y, { radius: reach })
+    for (const enemy of this.enemies) {
+      const most = reach + CONFIG[enemy.kind].radius, dx = enemy.x - this.x, dy = enemy.y - this.y, gap = dx * dx + dy * dy
+      if (enemy.hp <= 0 || gap >= most * most) continue
+      const far = Math.max(1, Math.sqrt(gap)), push = c.push * (enemy.kind === 'imp' ? 1 : c.heavy)
+      enemy.hp -= power * (enemy.kind === 'brute' ? c.brute : 1)
+      enemy.isAwake = true
+      enemy.x = clamp(enemy.x + dx / far * push, -135, 135)
+      enemy.y += dy / far * push
+      enemy.warn = 0
+      for (const blast of this.blasts) if (blast.by === enemy.id) blast.by = -1
+    }
+    if (wall && wall.y - this.y < reach + CONFIG.wall.thick) this.hitWall(wall, power * c.wall)
+    if (isSeal) this.shrine.hp -= power * CONFIG.ritual.power
+    for (const spirit of this.spirits) spirit.armor = Math.max(spirit.armor, 1)
+  }
+
+  chain(foe, power, wall, isSeal) {
+    const c = CONFIG.power.lightning, struck = []
+    let next = foe, x = this.x, y = this.y + this.radius * 0.6, strength = power
+    this.tell('zap', x, y)
+    for (let jump = 0; next && jump < c.jumps + this.level; jump++) {
+      next.hp -= strength
+      next.held = c.hold
+      this.tell('bolt', next.x, next.y, { from: [x, y] })
+      struck.push(next.id)
+      x = next.x
+      y = next.y
+      strength *= c.keep
+      next = this.closestFoe(x, y, c.leap, this.y - 200, struck)
+    }
+    // The last leap goes into what blocks the way.
+    if (wall) {
+      this.tell('bolt', x, wall.y, { from: [x, y] })
+      this.hitWall(wall, power * c.wall)
+    } else if (isSeal) {
+      this.tell('bolt', x, this.sealY, { from: [x, y] })
+      this.shrine.hp -= power * CONFIG.ritual.power
+    }
+  }
+
+  movePowers(dt) {
+    const air = CONFIG.power.air, fire = CONFIG.power.fire, isRitual = this.phase === 'ritual'
+    for (const gust of this.gusts) {
+      const step = air.speed * dt
+      gust.y += step
+      gust.left -= step
+      for (const enemy of this.enemies) {
+        const radius = CONFIG[enemy.kind].radius
+        if (enemy.hp <= 0 || Math.abs(enemy.y - gust.y) > radius + 12 || Math.abs(enemy.x - gust.x) > gust.half + radius) continue
+        if (gust.struck.includes(enemy.id)) continue
+        gust.struck.push(enemy.id)
+        enemy.hp -= gust.power
+        enemy.isAwake = true
+        this.tell('slice', enemy.x, enemy.y)
+      }
+      const wall = this.walls.find(one => one.hp > 0 && one.y > this.y && gust.y >= one.y - CONFIG.wall.thick)
+      if (wall) {
+        gust.left = 0
+        this.tell('slice', gust.x, wall.y)
+        this.hitWall(wall, gust.power * air.wall)
+      } else if (isRitual && gust.y >= this.sealY) {
+        gust.left = 0
+        this.tell('slice', gust.x, this.sealY)
+        this.shrine.hp -= gust.power * CONFIG.ritual.power
       }
     }
-    if (this.form === 'lightning') {
-      const struck = [enemy]
-      let last = enemy
-      for (let jump = 0; jump < f.boltJumps + this.level - 1; jump++) {
-        let next = null, near = f.boltReach * f.boltReach
-        for (const other of this.enemies) {
-          if (other.hp <= 0 || struck.includes(other)) continue
-          const dx = other.x - last.x, dy = other.y - last.y, gap = dx * dx + dy * dy
-          if (gap < near) { near = gap; next = other }
-        }
-        if (!next) break
-        next.hp -= power * f.boltShare
-        this.tell('bolt', next.x, next.y, { from: [last.x, last.y] })
-        struck.push(next)
-        last = next
-      }
+    this.gusts = this.gusts.filter(gust => gust.left > 0)
+    for (const ember of this.embers) {
+      ember.left -= dt
+      if (ember.left > 0) continue
+      this.tell('burst', ember.x, ember.y, { radius: ember.radius })
+      this.fires.push({ id: this.nextId++, x: ember.x, y: ember.y, radius: ember.radius, left: fire.burnSeconds })
+      this.scorch(ember.x, ember.y, ember.radius, ember.power)
+      for (const wall of this.walls) if (Math.abs(wall.y - ember.y) < ember.radius) this.hitWall(wall, ember.power * fire.wall)
+      if (isRitual && Math.abs(this.sealY - ember.y) < ember.radius) this.shrine.hp -= ember.power * CONFIG.ritual.power
+    }
+    this.embers = this.embers.filter(ember => ember.left > 0)
+    for (const flame of this.fires) {
+      flame.left -= dt
+      this.scorch(flame.x, flame.y, flame.radius, fire.burn * dt)
+    }
+    this.fires = this.fires.filter(flame => flame.left > 0)
+  }
+
+  scorch(x, y, radius, damage) {
+    for (const enemy of this.enemies) {
+      const reach = radius + CONFIG[enemy.kind].radius * 0.5, dx = enemy.x - x, dy = enemy.y - y
+      if (enemy.hp <= 0 || dx * dx + dy * dy >= reach * reach) continue
+      enemy.hp -= damage
+      enemy.isAwake = true
     }
   }
 
@@ -499,6 +630,10 @@ class Swarm {
       if (!enemy.isAwake) {
         if (dy > -c.sight) enemy.isAwake = true
         else continue
+      }
+      if (enemy.held > 0) {
+        enemy.held -= dt
+        continue
       }
       enemy.wait -= dt
       const far = Math.sqrt(dx * dx + dy * dy)
@@ -554,7 +689,8 @@ class Swarm {
   updateBlasts(dt) {
     for (const blast of this.blasts) {
       blast.left -= dt
-      if (blast.by > 0 && !this.enemies.some(e => e.id === blast.by && e.hp > 0)) {
+      // A blast fails when its caster falls, or when the ring of stone broke the spell.
+      if (blast.by < 0 || (blast.by > 0 && !this.enemies.some(e => e.id === blast.by && e.hp > 0))) {
         blast.left = -1
         continue
       }
@@ -657,14 +793,6 @@ class Swarm {
     }
     if (isAny) this.tell('soul', this.x, this.y)
     this.souls = this.souls.filter(soul => soul.age < c.life)
-  }
-
-  mendArmor(dt) {
-    if (this.form !== 'earth') return
-    this.mend += dt
-    if (this.mend < CONFIG.form.earthMend / this.level) return
-    this.mend = 0
-    for (const spirit of this.spirits) spirit.armor = Math.max(spirit.armor, 1)
   }
 
   bury() {

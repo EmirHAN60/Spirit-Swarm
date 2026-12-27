@@ -35,6 +35,11 @@ function drawSpirit(g, skin, form) {
   // The shadow on the ground belongs to the picture, so a full swarm needs no second sprite for each spirit.
   g.save(); g.translate(0, 13.5); g.scale(1, 0.36); halo(g, 0, 0, 13, '#07051a', 'd8'); g.restore()
   drawCrest(g, form, main, deep, pale)
+  // The form also changes the build: air is slender, fire leans up, earth is broad and low, lightning is lean and sharp.
+  const [wide, high, down] = { none: [1, 1, 0], air: [0.84, 1.02, -1], fire: [0.94, 1.04, 0], earth: [1.2, 0.86, 2.5], lightning: [0.82, 1.08, 0] }[form]
+  g.save()
+  g.translate(0, down)
+  g.scale(wide, high)
   const body = g.createLinearGradient(0, -14, 0, 15)
   body.addColorStop(0, pale); body.addColorStop(0.45, main); body.addColorStop(1, deep)
   // A dark edge around each part keeps neighbours apart.
@@ -67,26 +72,39 @@ function drawSpirit(g, skin, form) {
   shape(g, '#fffaf0', null, 0, q => { q.moveTo(-8, eyeY - 4); q.quadraticCurveTo(0, eyeY - 7, 8, eyeY - 4); q.quadraticCurveTo(8.5, eyeY + 4, 0, eyeY + 7.5); q.quadraticCurveTo(-8.5, eyeY + 4, -8, eyeY - 4) })
   shape(g, NIGHT, null, 0, poly([-6.8, eyeY - 2.4], [-1.4, eyeY + 0.4], [-2.6, eyeY + 2.6], [-6, eyeY + 1.4]))
   shape(g, NIGHT, null, 0, poly([6.8, eyeY - 2.4], [1.4, eyeY + 0.4], [2.6, eyeY + 2.6], [6, eyeY + 1.4]))
-  shape(g, deep, null, 0, poly([0, eyeY - 5.6], [1.7, eyeY - 2.6], [0, eyeY - 0.8], [-1.7, eyeY - 2.6]))
+  g.restore()
+  drawBrow(g, form, main, deep, pale, eyeY + down)
 }
-/// What sticks out of the crowd: feathers, a burning crown, stone shoulders or jagged ears.
+/// What sticks out of the crowd: long wings, a burning mane, stone shoulders or jagged horns.
 function drawCrest(g, form, main, deep, pale) {
   const part = (fill, path) => { shape(g, NIGHT, NIGHT, 3, path); shape(g, fill, null, 0, path) }
+  if (form === 'fire') {
+    part(deep, q => { q.moveTo(-14, 8); q.quadraticCurveTo(-21, -4, -14, -16); q.quadraticCurveTo(-11, -10, -8, -11); q.quadraticCurveTo(-7, -20, 1, -23); q.quadraticCurveTo(1, -16, 7, -12); q.quadraticCurveTo(10, -11, 13, -18); q.quadraticCurveTo(21, -4, 14, 8) })
+    shape(g, '#ff9440', null, 0, q => { q.moveTo(-12, 6); q.quadraticCurveTo(-17, -3, -13, -11); q.quadraticCurveTo(-9, -6, -6, -8); q.quadraticCurveTo(-5, -16, 0, -19); q.quadraticCurveTo(1, -13, 6, -8); q.quadraticCurveTo(10, -7, 12.5, -12); q.quadraticCurveTo(17, -3, 12, 6) })
+    return
+  }
   for (const side of [-1, 1]) {
     if (form === 'air') {
-      part(main, q => { q.moveTo(side * 7, 4); q.quadraticCurveTo(side * 15, 3, side * 21, -8); q.quadraticCurveTo(side * 14, -7, side * 7, -4) })
-      part(pale, q => { q.moveTo(side * 7, 7); q.quadraticCurveTo(side * 14, 9, side * 20, 2); q.quadraticCurveTo(side * 13, 1, side * 7, 2) })
-    } else if (form === 'fire') {
-      part(deep, q => { q.moveTo(side * 12, 3); q.quadraticCurveTo(side * 16, -6, side * 12, -17); q.quadraticCurveTo(side * 7, -10, side * 3, -9) })
-      shape(g, '#ffd27a', null, 0, q => { q.moveTo(side * 10, -2); q.quadraticCurveTo(side * 13, -7, side * 11, -13); q.quadraticCurveTo(side * 8, -8, side * 5, -7) })
+      for (const [fill, tip, low, back] of [[main, -17, 1, -5], [pale, -4, 6, 0]]) part(fill, q => { q.moveTo(side * 6, low + 2); q.quadraticCurveTo(side * 15, low + 2, side * 23, tip); q.quadraticCurveTo(side * 14, tip + 5, side * 6, back) })
     } else if (form === 'earth') {
-      part('#8f7a5c', poly([side * 6, -5], [side * 13, -9], [side * 18, -2], [side * 16, 7], [side * 8, 9]))
-      shape(g, '#cdb48a', null, 0, poly([side * 8, -5], [side * 13, -7.5], [side * 16, -2], [side * 10, -1]))
+      part('#8f7a5c', poly([side * 7, -6], [side * 14, -11], [side * 22, -5], [side * 21, 8], [side * 10, 11]))
+      shape(g, '#cdb48a', null, 0, poly([side * 9, -6], [side * 14, -9.5], [side * 20, -4.5], [side * 12, -2]))
     } else if (form === 'lightning') {
-      part(main, poly([side * 4, -7], [side * 10, -11], [side * 8, -15], [side * 17, -21], [side * 13, -13], [side * 17, -11], [side * 10, -1]))
-      shape(g, pale, null, 0, poly([side * 7, -7], [side * 12, -11], [side * 11, -14], [side * 14, -17], [side * 11.5, -12], [side * 14, -11]))
+      part(main, poly([side * 4, -6], [side * 11, -12], [side * 8, -15], [side * 20, -23], [side * 15, -14], [side * 19, -12], [side * 10, 0]))
+      shape(g, pale, null, 0, poly([side * 7, -7], [side * 13, -12], [side * 11, -14.5], [side * 16, -18.5], [side * 13, -13], [side * 15.5, -11.5]))
+      part(pale, poly([side * 8, 5], [side * 15, 2], [side * 13, 6], [side * 19, 8], [side * 9, 10]))
     }
   }
+}
+/// The mark on the forehead: a feather, a flame, a slab of stone or a bolt.
+function drawBrow(g, form, main, deep, pale, y) {
+  if (form === 'air') shape(g, deep, null, 0, q => { q.moveTo(-6, y - 5.5); q.quadraticCurveTo(0, y - 10, 6, y - 5.5); q.quadraticCurveTo(0, y - 7, -6, y - 5.5) })
+  else if (form === 'fire') shape(g, '#ffd27a', NIGHT, 1, q => { q.moveTo(0, y - 13); q.quadraticCurveTo(4.5, y - 7, 0, y - 3.4); q.quadraticCurveTo(-4.5, y - 7, 0, y - 13) })
+  else if (form === 'earth') {
+    shape(g, '#b0946a', NIGHT, 1.8, poly([-12, y - 3.5], [-10, y - 11], [9, y - 12], [12, y - 3.5]))
+    shape(g, null, '#e7c583', 1.6, line([-8.5, y - 9.4], [7.6, y - 10.2]))
+  } else if (form === 'lightning') shape(g, pale, NIGHT, 1, poly([2, y - 14], [-4, y - 6.5], [-0.5, y - 6.5], [-2, y - 1], [4, y - 8.5], [0.6, y - 8.5]))
+  else shape(g, deep, null, 0, poly([0, y - 5.6], [1.7, y - 2.6], [0, y - 0.8], [-1.7, y - 2.6]))
 }
 /// The smallest foe: a horned shadow behind a cracked bone mask. The second kind has one crooked horn.
 function drawImp(g, isCrooked) {
@@ -221,19 +239,24 @@ function drawCord(g, isCut) {
   }
 }
 
+/// The sign of a form shows its attack: blades of wind, a bursting ember, a warding stone, a bolt that branches.
 function drawEmblem(g, form, size, color) {
   g.save()
   g.scale(size / 20, size / 20)
   if (form === 'air') {
-    for (const [y, w] of [[-9, 11], [0, 15], [9, 8]]) shape(g, null, color, 3.6, q => { q.moveTo(-15, y); q.lineTo(w - 7, y); q.arc(w - 7, y - 4.5, 4.5, Math.PI / 2, -Math.PI * 0.9, true) })
+    for (const [y, w, thick] of [[-13, 17, 9], [0, 13, 7], [11, 8, 5]]) shape(g, color, null, 0, q => { q.moveTo(-w, y + 8); q.quadraticCurveTo(0, y - 11, w, y + 8); q.quadraticCurveTo(0, y - 11 + thick * 1.7, -w, y + 8) })
   } else if (form === 'fire') {
-    shape(g, color, null, 0, q => { q.moveTo(2, -19); q.bezierCurveTo(4, -9, 15, -5, 12, 7); q.bezierCurveTo(9, 20, -10, 20, -12, 7); q.bezierCurveTo(-13, 0, -8, -4, -7, -10); q.bezierCurveTo(-3, -8, -2, -5, -2, -3); q.bezierCurveTo(2, -8, 2, -12, 2, -19) })
+    shape(g, color, null, 0, q => { q.moveTo(1, -13); q.bezierCurveTo(3, -6, 11, -3, 9, 6); q.bezierCurveTo(7, 14, -7, 14, -9, 6); q.bezierCurveTo(-10, 1, -6, -2, -5, -6); q.bezierCurveTo(-2, -4, 0, -7, 1, -13) })
+    for (let i = 0; i < 8; i++) { const turn = i * Math.PI / 4 + 0.39; shape(g, null, color, 3.4, line([Math.cos(turn) * 15, Math.sin(turn) * 15 + 1], [Math.cos(turn) * 19.5, Math.sin(turn) * 19.5 + 1])) }
   } else if (form === 'earth') {
-    shape(g, color, null, 0, poly([0, -17], [15, -9], [15, 8], [0, 17], [-15, 8], [-15, -9]))
-    shape(g, null, 'rgba(0,0,0,.45)', 2.6, line([-14, -8], [0, 0], [14, -8]))
-    shape(g, null, 'rgba(0,0,0,.45)', 2.6, line([0, 0], [0, 16]))
+    shape(g, null, color, 3.6, poly([0, -18], [15.5, -9], [15.5, 9], [0, 18], [-15.5, 9], [-15.5, -9]))
+    shape(g, color, null, 0, poly([0, -10], [8.6, -5], [8.6, 5], [0, 10], [-8.6, 5], [-8.6, -5]))
   } else {
     shape(g, color, null, 0, poly([4, -19], [-11, 3], [-2, 3], [-5, 19], [12, -5], [2, -5]))
+    for (const side of [-1, 1]) {
+      shape(g, null, color, 2.6, line([side * 7, side * -5], [side * 11, side * -13], [side * 16, side * -11]))
+      shape(g, color, null, 0, oval(side * 17, side * -11, 3.6, 3.6))
+    }
   }
   g.restore()
 }
@@ -321,8 +344,13 @@ function drawGate(g, form) {
     for (const [wide, color] of [[8, main + '88'], [3, '#ffffff']]) shape(g, null, color, wide, line([-28, -45], [-14, -54], [-6, -38], [6, -52], [14, -40], [28, -45]))
   }
   halo(g, 0, 14, 40, main, '99')
-  shape(g, 'rgba(12,9,28,.82)', main, 3.5, oval(0, 14, 25, 25))
-  shape(g, null, pale + '99', 1.2, oval(0, 14, 20.5, 20.5))
+  // The plate behind the sign has another outline in each form: a drop of wind, a burst, a block, a splinter.
+  const plate = size => {
+    if (form === 'air') return q => { q.moveTo(0, 14 - size * 1.25); q.bezierCurveTo(size * 0.7, 14 - size * 0.7, size * 1.35, 14 + size * 0.1, size * 0.75, 14 + size * 0.75); q.quadraticCurveTo(0, 14 + size * 1.3, -size * 0.75, 14 + size * 0.75); q.bezierCurveTo(-size * 1.35, 14 + size * 0.1, -size * 0.7, 14 - size * 0.7, 0, 14 - size * 1.25) }
+    const [corners, inner] = { fire: [20, 0.84], earth: [6, 1], lightning: [8, 0.78] }[form]
+    return poly(...Array.from({ length: corners }, (_, i) => { const turn = i / corners * Math.PI * 2 - Math.PI / 2, far = size * (inner < 1 ? (i % 2 ? inner : 1.16) : 1.1); return [Math.cos(turn) * far, 14 + Math.sin(turn) * far] }))
+  }
+  shape(g, 'rgba(12,9,28,.86)', main, 3.5, plate(26))
   g.save(); g.translate(0, 14); drawEmblem(g, form, 16, pale); g.restore()
 }
 
@@ -510,7 +538,65 @@ function drawArc(g, variant) {
   shape(g, null, '#ffffffaa', 1.4, line(points[3], [points[3][0] + 9, points[3][1] + (variant ? 9 : -9)]))
 }
 
+/// Air: a blade of wind, seen from above. Its edge points ahead.
+function drawGust(g) {
+  const blade = (x, y, wide, thick) => q => { q.moveTo(x - wide, y + wide * 0.42); q.quadraticCurveTo(x, y - wide * 0.62, x + wide, y + wide * 0.42); q.quadraticCurveTo(x, y - wide * 0.62 + thick, x - wide, y + wide * 0.42) }
+  shape(g, TINT.air + '44', null, 0, blade(0, 14, 84, 74))
+  shape(g, DEEP.air, NIGHT, 3, blade(0, 0, 80, 40))
+  shape(g, TINT.air, null, 0, blade(0, 0, 77, 31))
+  shape(g, '#ffffff', null, 0, blade(0, -1, 70, 15))
+  for (const x of [-46, -16, 18, 48]) shape(g, null, PALE.air + '99', 2.4, line([x, 12 + Math.abs(x) * 0.25], [x * 0.96, 34 + Math.abs(x) * 0.1]))
+}
+/// Fire: a ball of embers on its way down.
+function drawEmber(g) {
+  halo(g, 0, 2, 32, '#ff7a3a', 'aa')
+  shape(g, '#d8322f', NIGHT, 3, q => { q.moveTo(-15, 4); q.quadraticCurveTo(-15, -12, -9, -24); q.quadraticCurveTo(-5, -17, -2, -18); q.quadraticCurveTo(0, -27, 5, -29); q.quadraticCurveTo(6, -20, 10, -17); q.quadraticCurveTo(17, -6, 15, 4); q.bezierCurveTo(13, 21, -13, 21, -15, 4) })
+  shape(g, '#ff9440', null, 0, q => { q.moveTo(-10, 5); q.quadraticCurveTo(-9, -8, -1, -15); q.quadraticCurveTo(10, -6, 10, 5); q.bezierCurveTo(9, 16, -9, 16, -10, 5) })
+  shape(g, '#fff0b8', null, 0, oval(0, 6, 5.5, 6))
+}
+/// Fire: ground that burns, with glowing cracks.
+function drawScorch(g) {
+  const random = noise(41), edge = Array.from({ length: 22 }, (_, i) => { const far = 50 + random() * 16; return [Math.cos(i / 22 * Math.PI * 2) * far, Math.sin(i / 22 * Math.PI * 2) * far] })
+  halo(g, 0, 0, 70, '#ff6a2a', 'bb')
+  shape(g, 'rgba(30,10,20,.72)', '#ff7a3a', 4, poly(...edge))
+  for (let i = 0; i < 9; i++) {
+    const turn = i / 9 * Math.PI * 2 + random() * 0.4, path = line([Math.cos(turn) * 8, Math.sin(turn) * 8], [Math.cos(turn + 0.25) * 26, Math.sin(turn + 0.25) * 26], [Math.cos(turn) * 48, Math.sin(turn) * 48])
+    shape(g, null, '#ff8a3d', 5, path)
+    shape(g, null, '#ffe39a', 1.8, path)
+  }
+}
+/// Earth: a ring of blocks on the ground.
+function drawWard(g) {
+  for (let i = 0; i < 12; i++) {
+    const from = i / 12 * Math.PI * 2 + 0.05, to = from + Math.PI / 6 - 0.1, block = (near, far, trim) => q => { q.arc(0, 0, far, from + trim, to - trim); q.arc(0, 0, near, to - trim, from + trim, true); q.closePath() }
+    shape(g, i % 2 ? '#a27c4d' : '#8a6a45', NIGHT, 4, block(86, 110, 0))
+    shape(g, i % 2 ? '#d7b076' : '#c39a62', null, 0, block(101, 108, 0.02))
+    const turn = (from + to) / 2
+    shape(g, null, TINT.earth, 3, line([Math.cos(turn) * 90, Math.sin(turn) * 90], [Math.cos(turn) * 98, Math.sin(turn) * 98]))
+  }
+  shape(g, null, TINT.earth + 'bb', 3, oval(0, 0, 80, 80))
+}
+/// Earth: a slab that breaks out of the bridge.
+function drawSlab(g) {
+  shape(g, '#8a6a45', NIGHT, 3, poly([-17, 26], [-14, -10], [-3, -27], [10, -16], [17, 26]))
+  shape(g, '#c79f61', null, 0, poly([-13, 24], [-11, -9], [-3, -23], [0, -8], [-3, 24]))
+  shape(g, null, TINT.earth, 2.4, line([4, -14], [8, -2], [4, 8], [9, 20]))
+}
+/// Lightning: what holds a struck foe.
+function drawShackle(g) {
+  for (const [color, wide] of [[TINT.lightning + '88', 7], ['#ffffff', 2.2]]) {
+    shape(g, null, color, wide, line([-26, 2], [-17, -7], [-12, 3], [-2, -6], [4, 4], [13, -6], [17, 3], [26, -3]))
+    shape(g, null, color, wide * 0.7, line([-18, 9], [-8, 12], [-3, 7], [8, 13], [18, 8]))
+  }
+}
+
 const ART = {
+  gust: [180, 110, 0.5, drawGust],
+  ember: [64, 68, 0.5, drawEmber],
+  scorch: [144, 144, 0.5, drawScorch],
+  ward: [230, 230, 0.5, drawWard],
+  slab: [44, 60, 0.92, drawSlab],
+  shackle: [64, 36, 0.5, drawShackle],
   imp: [44, 42, 0.84, g => drawImp(g, false)],
   impcrooked: [44, 42, 0.84, g => drawImp(g, true)],
   brute: [116, 112, 0.9, drawBrute],

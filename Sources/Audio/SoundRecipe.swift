@@ -2,13 +2,13 @@ import Foundation
 
 /// Every sound, computed from a few layers. `SOUNDS` in Web/src/sound.js holds the same recipes.
 enum Sound: String, CaseIterable, Hashable, Sendable {
-    case hit, clank, kill, fell, soul, born, fade, shift, air, fire, earth, lightning, link, cut, tear, warn, blast, wall, ritual, tick,
-         crack, won, late, lost, press, buy
+    case hit, clank, kill, fell, soul, born, fade, shift, air, fire, earth, lightning,
+         gust, burst, pulse, zap, link, cut, tear, warn, blast, wall, ritual, tick, crack, won, late, lost, press, buy
 
     /// The sounds of a run, the most important ones first.
     static let byWeight: [Sound] = [
-        .won, .late, .lost, .crack, .ritual, .wall, .shift, .air, .fire, .earth, .lightning, .blast, .tick, .cut, .link, .warn, .tear,
-        .fell, .kill, .clank, .born, .soul, .fade, .hit
+        .won, .late, .lost, .crack, .ritual, .wall, .shift, .air, .fire, .earth, .lightning, .blast, .burst, .pulse,
+        .tick, .zap, .gust, .cut, .link, .warn, .tear, .fell, .kill, .clank, .born, .soul, .fade, .hit
     ]
 
     /// What is heard often exists in three pitches that take turns, so a fight does not sound like one drill.
@@ -34,6 +34,10 @@ enum Sound: String, CaseIterable, Hashable, Sendable {
         case .fire: 0.2
         case .earth: 0.3
         case .lightning: 0.17
+        case .gust: 0.12
+        case .burst: 0.24
+        case .pulse: 0.27
+        case .zap: 0.15
         case .link: 0.17
         case .cut: 0.22
         case .tear: 0.2
@@ -66,6 +70,10 @@ enum Sound: String, CaseIterable, Hashable, Sendable {
         case .fire: 2.2
         case .earth: 2.6
         case .lightning: 2.8
+        case .gust: 1.2
+        case .burst: 2.4
+        case .pulse: 2.6
+        case .zap: 2.8
         case .link: 1.6
         case .cut: 2
         case .tear: 1.6
@@ -143,6 +151,29 @@ enum Sound: String, CaseIterable, Hashable, Sendable {
             SoundLayer(wave: .hiss, start: 0.15, end: 0.8, delay: 0, seconds: 0.09, decay: 0.03, level: 1),
             SoundLayer(wave: .triangle, start: 2400, end: 300, delay: 0, seconds: 0.14, decay: 0.05, level: 0.7),
             SoundLayer(wave: .hiss, start: 0.4, end: 0.8, delay: 0.11, seconds: 0.06, decay: 0.015, level: 0.7)
+        ]
+        case .gust: [
+            SoundLayer(wave: .hiss, start: 0.75, end: 0.35, delay: 0, seconds: 0.2, decay: 0.07, level: 1),
+            SoundLayer(wave: .noise, start: 0.1, end: 0.6, delay: 0, seconds: 0.22, decay: 0.09, level: 0.7),
+            SoundLayer(wave: .sine, start: 880, end: 1320, delay: 0, seconds: 0.12, decay: 0.04, level: 0.25)
+        ]
+        case .burst: [
+            SoundLayer(wave: .hiss, start: 0.3, end: 0.6, delay: 0, seconds: 0.05, decay: 0.012, level: 0.8),
+            SoundLayer(wave: .sine, start: 190, end: 48, delay: 0, seconds: 0.32, decay: 0.09, level: 1.2),
+            SoundLayer(wave: .noise, start: 0.55, end: 0.06, delay: 0, seconds: 0.36, decay: 0.1, level: 1),
+            SoundLayer(wave: .hiss, start: 0.3, end: 0.5, delay: 0.12, seconds: 0.04, decay: 0.01, level: 0.5)
+        ]
+        case .pulse: [
+            SoundLayer(wave: .sine, start: 110, end: 40, delay: 0, seconds: 0.36, decay: 0.11, level: 1.3),
+            SoundLayer(wave: .noise, start: 0.25, end: 0.04, delay: 0, seconds: 0.24, decay: 0.06, level: 0.9),
+            SoundLayer(wave: .triangle, start: 240, end: 130, delay: 0.06, seconds: 0.08, decay: 0.02, level: 0.5),
+            SoundLayer(wave: .triangle, start: 190, end: 110, delay: 0.12, seconds: 0.08, decay: 0.02, level: 0.4)
+        ]
+        case .zap: [
+            SoundLayer(wave: .hiss, start: 0.15, end: 0.85, delay: 0, seconds: 0.07, decay: 0.02, level: 1),
+            SoundLayer(wave: .triangle, start: 3000, end: 420, delay: 0, seconds: 0.1, decay: 0.035, level: 0.8),
+            SoundLayer(wave: .hiss, start: 0.4, end: 0.8, delay: 0.06, seconds: 0.04, decay: 0.01, level: 0.6),
+            SoundLayer(wave: .triangle, start: 2200, end: 500, delay: 0.06, seconds: 0.07, decay: 0.02, level: 0.4)
         ]
         case .link: [
             SoundLayer(wave: .triangle, start: 196, end: 392, delay: 0, seconds: 0.3, decay: 0.14, level: 1),

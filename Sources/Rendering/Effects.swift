@@ -15,6 +15,8 @@ struct Flash {
         case flame
         /// A piece that flies up, turns and falls down again.
         case shard
+        /// Earth: a ring of blocks on the ground, and slabs that break out of it.
+        case ward, slab
     }
 
     let kind: Kind
@@ -55,14 +57,46 @@ struct Effects {
                     guard blows % 3 == 0 else { continue }
                     add(Flash(kind: .pop, x: x, y: y, size: 26, color: .white, seconds: 0.16))
                 }
-                add(Flash(kind: .slash, x: fromX, y: fromY, toX: x, toY: y, size: 6, color: color, seconds: 0.14))
+                // A single spirit strikes in the manner of its form: with a cut, a lick of flame, a flying stone or a spark.
                 switch form {
                 case .fire: add(Flash(kind: .flame, x: x + (fromX - x) * 0.3, y: y, toX: fromX, size: 0.9, color: .white, seconds: 0.34))
-                case .earth: add(Flash(kind: .pop, x: x, y: y, size: 46, color: Theme.dust, seconds: 0.26))
-                default: add(Flash(kind: .pop, x: x, y: y, size: 24, color: color, seconds: 0.12))
+                case .earth:
+                    add(Flash(kind: .pop, x: x, y: y, size: 40, color: Theme.dust, seconds: 0.26))
+                    add(Flash(
+                        kind: .shard, x: fromX, y: fromY, toX: x, toY: y, size: 11, color: Theme.dust, seconds: 0.24, lift: 14, turn: 14
+                    ))
+                case .lightning: add(Flash(kind: .bolt, x: fromX, y: fromY, toX: x, toY: y, size: 9, color: color, seconds: 0.11))
+                case .air, nil: add(Flash(kind: .slash, x: fromX, y: fromY, toX: x, toY: y, size: 6, color: color, seconds: 0.14))
                 }
             case .bolt(let x, let y, let fromX, let fromY):
-                add(Flash(kind: .bolt, x: fromX, y: fromY, toX: x, toY: y, size: 18, color: Theme.bolt, seconds: 0.2))
+                // The great bolt: a wide violet light with a white core, and a flash at every foe.
+                add(Flash(kind: .bolt, x: fromX, y: fromY, toX: x, toY: y, size: 44, color: Theme.tint(.lightning), seconds: 0.3))
+                add(Flash(kind: .bolt, x: fromX, y: fromY, toX: x, toY: y, size: 24, color: .white, seconds: 0.24))
+                add(Flash(kind: .pop, x: x, y: y, size: 62, color: Theme.bolt, seconds: 0.24))
+                scatter(x, y, count: 3, color: Theme.bolt)
+            case .gust(let x, let y):
+                add(Flash(kind: .ring, x: x, y: y, size: 120, color: Theme.tint(.air), seconds: 0.25))
+            case .slice(let x, let y):
+                add(Flash(kind: .slash, x: x - 26, y: y - 8, toX: x + 26, toY: y + 8, size: 12, color: Theme.pale(.air), seconds: 0.2))
+                scatter(x, y, count: 3, color: Theme.tint(.air))
+            case .toss(let x, let y):
+                add(Flash(kind: .pop, x: x, y: y, size: 60, color: Theme.tint(.fire), seconds: 0.2))
+            case .burst(let x, let y, let radius):
+                jolt(0.5)
+                add(Flash(kind: .pop, x: x, y: y, size: radius * 2.7, color: Theme.ember, seconds: 0.36))
+                add(Flash(kind: .ring, x: x, y: y, size: radius * 2.5, color: Theme.warm, seconds: 0.32))
+                scatter(x, y, count: 10, color: Theme.ember)
+            case .pulse(let x, let y, let radius):
+                jolt(0.8)
+                add(Flash(kind: .ward, x: x, y: y, size: radius * 2.1, color: .white, seconds: 0.5))
+                // Slabs break out of the bridge where the ring ends.
+                for index in 0..<9 {
+                    let turn = Double(index) / 9 * 2 * .pi + 0.3, far = radius * 0.82
+                    add(Flash(
+                        kind: .slab, x: x + cos(turn) * far, y: y + sin(turn) * far, size: 0.8 + Backdrop.number(index, 71) * 0.35,
+                        color: .white, seconds: 0.55
+                    ))
+                }
             case .kill(let kind, let x, let y):
                 let isBrute = kind == .brute
                 add(Flash(kind: .pop, x: x, y: y, size: isBrute ? 130 : 44, color: Theme.lime, seconds: 0.35))
@@ -114,7 +148,7 @@ struct Effects {
                     scatter(x, place, count: 18, color: .white)
                     add(Flash(kind: .ring, x: x, y: place, size: 560, color: Theme.pale(form), seconds: 1.1))
                 }
-            case .warn, .link, .soul, .ritual, .lost:
+            case .zap, .warn, .link, .soul, .ritual, .lost:
                 break
             }
         }

@@ -300,7 +300,7 @@ function fit() {
 addEventListener('resize', fit)
 
 /// The loudest moments of a frame. `Sounds` plays only the first few of them.
-const LOUD = ['won', 'late', 'lost', 'crack', 'ritual', 'wall', 'shift', ...FORMS, 'blast', 'tick', 'cut', 'link', 'warn', 'tear', 'fell', 'kill', 'clank', 'born', 'soul', 'fade', 'hit']
+const LOUD = ['won', 'late', 'lost', 'crack', 'ritual', 'wall', 'shift', ...FORMS, 'blast', 'burst', 'pulse', 'tick', 'zap', 'gust', 'cut', 'link', 'warn', 'tear', 'fell', 'kill', 'clank', 'born', 'soul', 'fade', 'hit']
 const heard = new Set()
 function hum() {
   for (const event of swarm.events) {

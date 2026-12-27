@@ -109,7 +109,11 @@ final class GameModel: ObservableObject {
         case .won: [.won]
         case .late: [.late]
         case .lost: [.lost]
-        case .bolt, .block: []
+        case .gust: [.gust]
+        case .burst: [.burst]
+        case .pulse: [.pulse]
+        case .zap: [.zap]
+        case .bolt, .block, .slice, .toss: []
         }
     }
 

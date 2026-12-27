@@ -133,13 +133,38 @@ class View {
       const { kind, x, y } = event
       // At the seal the whole swarm strikes, so only every third blow is shown: the spirits have to stay visible.
       if (kind === 'hit' && this.flashes.length < 60 && (event.on !== 'seal' || this.blows++ % 3 === 0)) {
-        this.flash('slash', event.from[0], event.from[1], 0.14, { toX: x, toY: y, color })
-        if (swarm.form === 'fire') this.flash('flame', x + (event.from[0] - x) * 0.3, y, 0.34, { size: 0.9 })
-        else if (swarm.form === 'earth') this.flash('pop', x, y, 0.26, { color: '#c79f61', size: 46 })
-        else this.flash('pop', x, y, 0.12, { color, size: 24 })
+        // A single spirit strikes in the manner of its form: with a cut, a lick of flame, a flying stone or a spark.
+        const [fromX, fromY] = event.from
+        if (swarm.form === 'fire') this.flash('flame', x + (fromX - x) * 0.3, y, 0.34, { size: 0.9 })
+        else if (swarm.form === 'earth') {
+          this.flash('pop', x, y, 0.26, { color: '#c79f61', size: 40 })
+          this.flash('shard', fromX, fromY, 0.24, { toX: x, toY: y, color: '#c79f61', size: 11, lift: 14, turn: 14 })
+        } else if (swarm.form === 'lightning') this.flash('bolt', fromX, fromY, 0.11, { toX: x, toY: y, color, wide: 9 })
+        else this.flash('slash', fromX, fromY, 0.14, { toX: x, toY: y, color })
         if (event.on === 'seal') this.flash('pop', x, y, 0.16, { color: '#ffffff', size: 26 })
       }
-      if (kind === 'bolt') this.flash('bolt', event.from[0], event.from[1], 0.2, { toX: x, toY: y, color: '#e2d2ff' })
+      if (kind === 'bolt') {
+        // The great bolt: a wide violet light with a white core, and a flash at every foe.
+        this.flash('bolt', event.from[0], event.from[1], 0.3, { toX: x, toY: y, color: TINT.lightning, wide: 44 })
+        this.flash('bolt', event.from[0], event.from[1], 0.24, { toX: x, toY: y, color: '#ffffff', wide: 24 })
+        this.flash('pop', x, y, 0.24, { color: '#e2d2ff', size: 62 })
+        this.scatter(x, y, 3, '#e2d2ff')
+      }
+      if (kind === 'gust') this.flash('ring', x, y, 0.25, { color: TINT.air, size: 120 })
+      if (kind === 'slice') { this.flash('slash', x - 26, y - 8, 0.2, { toX: x + 26, toY: y + 8, color: PALE.air, wide: 12 }); this.scatter(x, y, 3, TINT.air) }
+      if (kind === 'toss') this.flash('pop', x, y, 0.2, { color: TINT.fire, size: 60 })
+      if (kind === 'burst') {
+        this.jolt(0.5)
+        this.flash('pop', x, y, 0.36, { color: '#ff8a3d', size: event.radius * 2.7 })
+        this.flash('ring', x, y, 0.32, { color: '#ffd27a', size: event.radius * 2.5 })
+        this.scatter(x, y, 10, '#ffb060')
+      }
+      if (kind === 'pulse') {
+        this.jolt(0.8)
+        this.flash('ward', x, y, 0.5, { size: event.radius * 2.1 })
+        // Slabs break out of the bridge where the ring ends.
+        for (let i = 0; i < 9; i++) { const turn = i / 9 * Math.PI * 2 + 0.3; this.flash('slab', x + Math.cos(turn) * event.radius * 0.82, y + Math.sin(turn) * event.radius * 0.82, 0.55, { size: 0.8 + placeNumber(i, 71) * 0.35 }) }
+      }
       if (kind === 'kill') {
         this.flash('pop', x, y, 0.35, { color: LIME, size: event.enemy === 'brute' ? 130 : 44 })
         this.scatter(x, y, event.enemy === 'brute' ? 12 : 3, '#fff3b8')
@@ -382,6 +407,20 @@ class View {
       const size = (swarm.radius + 12) * 2.1, color = TINT[swarm.form || 'none']
       this.flat(tint('aura-' + this.aura, color, 2), swarm.x, swarm.y, size, size, swarm.isLinked ? 1 : 0.4, time * (swarm.isLinked ? 1.6 : 0.3))
     }
+    for (const flame of swarm.fires) {
+      const size = flame.radius * 2.3
+      this.flat(picture('scorch', 2), flame.x, flame.y, size, size, Math.min(1, flame.left * 2.2) * (0.85 + 0.15 * Math.sin(time * 13)), flame.id)
+    }
+    for (const flash of this.flashes) if (flash.kind === 'ward') {
+      const share = Math.min(1, flash.age / flash.seconds), size = flash.size * (0.35 + 0.65 * (1 - (1 - share) ** 3))
+      this.flat(picture('ward', 2), flash.x, flash.y, size, size, Math.min(1, (1 - share) * 2), share * 0.5)
+    }
+    // Where an ember will land.
+    for (const ember of swarm.embers) this.flat(tint('circle', TINT.fire, 2), ember.x, ember.y, ember.radius * 2, ember.radius * 2, 0.7, time * 2)
+    for (const gust of swarm.gusts) {
+      const wide = gust.half * 2.5
+      for (const [back, alpha] of [[34, 0.25], [17, 0.5], [0, 1]]) this.flat(picture('gust', 2), gust.x, gust.y - back, wide * (1 - back * 0.006), wide * 0.61, alpha * Math.min(1, gust.left / 60))
+    }
     for (const blast of swarm.blasts) {
       const size = blast.radius * 2.15, share = 1 - blast.left / blast.warn
       this.flat(picture('target', 2), blast.x, blast.y, size, size, 0.95, time)
@@ -424,10 +463,19 @@ class View {
         const name = enemy.kind === 'imp' && enemy.id % 3 === 0 ? 'impcrooked' : enemy.kind
         this.stand(name, enemy.x, enemy.y, size, 1, lift, flip)
         this.strikeLight(name, enemy.x, enemy.y, glow * 0.42, size, lift, flip)
+        if (enemy.held > 0) this.stand('shackle', enemy.x, enemy.y, art[0] / 52, 0.95, art[1] * 0.12, Math.floor(this.time * 14) % 2 ? 1 : -1)
         const isBlocking = enemy.kind === 'brute' && enemy.isAwake && enemy.y - swarm.y < 200
         if (enemy.kind !== 'imp' && (isBlocking || enemy.hp < enemy.maxHp)) this.bar(enemy.x, enemy.y, art[1] * 0.95, art[0] * 0.7, enemy.hp / enemy.maxHp, LIME, enemy.kind === 'brute' ? 'earth' : '')
       })
     }
+    for (const flame of swarm.fires) for (let i = 0; i < 6; i++) {
+      const turn = i * 2.4 + flame.id, far = flame.radius * 0.85 * Math.sqrt((i + 0.5) / 6), y = flame.y + Math.sin(turn) * far
+      add(y, () => this.stand('flame', flame.x + Math.cos(turn) * far, y, (0.9 + 0.35 * Math.sin(this.time * 15 + i * 2)) * Math.min(1, flame.left * 2.5), 0.95, 0, (Math.floor(this.time * 9) + i) % 2 ? 1 : -1))
+    }
+    for (const flash of this.flashes) if (flash.kind === 'slab') add(flash.y, () => {
+      const share = Math.min(1, flash.age / flash.seconds)
+      this.stand('slab', flash.x, flash.y, flash.size * Math.min(1, share * 6) * (share > 0.6 ? 1 - (share - 0.6) * 1.6 : 1), Math.min(1, (1 - share) * 3))
+    })
     if (swarm.y > swarm.arena - 1400) {
       add(swarm.shrine.y, () => this.stand(swarm.phase === 'won' ? 'shrinefree' : 'shrine', 0, swarm.shrine.y, 1.1))
       add(swarm.sealY, () => {
@@ -584,6 +632,14 @@ class View {
       g.globalAlpha = 1 - rise
       g.drawImage(tint('spark', '#ffb060', 3), at.x + Math.sin(this.time * 4 + i) * 6 - size / 2, at.y - (14 + rise * 62) * at.scale, size, size)
     }
+    g.globalCompositeOperation = 'source-over'
+    for (const ember of swarm.embers) {
+      const share = 1 - ember.left / CONFIG.power.fire.flight, at = camera.see(ember.fromX + (ember.x - ember.fromX) * share, ember.fromY + (ember.y - ember.fromY) * share)
+      const size = 58 * at.scale
+      g.globalAlpha = 1
+      g.drawImage(picture('ember', 2), at.x - size / 2, at.y - (20 + 340 * share * (1 - share)) * at.scale - size / 2, size, size * 1.06)
+    }
+    g.globalCompositeOperation = 'lighter'
     for (const soul of swarm.souls) if (swarm.phase !== 'won' && this.isNear(soul.y)) {
       const at = camera.see(soul.x, soul.y), size = 30 * at.scale
       if (soul.isCaught) {
@@ -602,6 +658,8 @@ class View {
         const to = camera.see(flash.toX, flash.toY)
         at.y -= 12 * at.scale; to.y -= 14 * to.scale
         this.between(tint(flash.kind === 'bolt' ? 'arc' + (flash.toX > flash.x ? 0 : 1) : 'slash', flash.color, 2), at, to, (flash.wide ?? (flash.kind === 'bolt' ? 18 : 6)) * at.scale, 1 - share)
+      } else if (flash.kind === 'slab' || flash.kind === 'ward') {
+        // These two lie and stand between the others, see drawFlat and drawStanding.
       } else if (flash.kind === 'mote') {
         const out = 1 - (1 - share) ** 2, to = camera.see(flash.x + (flash.toX - flash.x) * out, flash.y + (flash.toY - flash.y) * out), size = flash.size * (1.2 - share * 0.6) * to.scale
         g.globalAlpha = 1 - share

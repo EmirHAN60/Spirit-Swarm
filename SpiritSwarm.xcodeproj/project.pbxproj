@@ -28,6 +28,7 @@
 		345184B88334DA350EF9DD88 /* SeededRandom.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77B80E94C18C41A1B82FF08 /* SeededRandom.swift */; };
 		DE4A2D8491AB54CF99FC3683 /* Swarm+Combat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84E2B3EA6F99A71DA760F4F4 /* Swarm+Combat.swift */; };
 		ECC9448C64801A145184A4E2 /* Swarm+Movement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4290C99242951FC12FF22083 /* Swarm+Movement.swift */; };
+		BBE34323019F195CFE5621E8 /* Swarm+Powers.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF655AF970B279F89527E88E /* Swarm+Powers.swift */; };
 		C7E251057A11AF91FFF4B25D /* Swarm+Ritual.swift in Sources */ = {isa = PBXBuildFile; fileRef = D26A494C26C692643DE95010 /* Swarm+Ritual.swift */; };
 		F33A72B1BC5EF0CC16CF4F55 /* Swarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2414D675D233521D9DD9F5B8 /* Swarm.swift */; };
 		2CDBA3229BEA742B29192CD5 /* SwarmTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49F7BDF73F970F3854C86305 /* SwarmTypes.swift */; };
@@ -96,6 +97,7 @@
 		A77B80E94C18C41A1B82FF08 /* SeededRandom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeededRandom.swift; sourceTree = "<group>"; };
 		84E2B3EA6F99A71DA760F4F4 /* Swarm+Combat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Swarm+Combat.swift"; sourceTree = "<group>"; };
 		4290C99242951FC12FF22083 /* Swarm+Movement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Swarm+Movement.swift"; sourceTree = "<group>"; };
+		CF655AF970B279F89527E88E /* Swarm+Powers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Swarm+Powers.swift"; sourceTree = "<group>"; };
 		D26A494C26C692643DE95010 /* Swarm+Ritual.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Swarm+Ritual.swift"; sourceTree = "<group>"; };
 		2414D675D233521D9DD9F5B8 /* Swarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swarm.swift; sourceTree = "<group>"; };
 		49F7BDF73F970F3854C86305 /* SwarmTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwarmTypes.swift; sourceTree = "<group>"; };
@@ -199,6 +201,7 @@
 				A77B80E94C18C41A1B82FF08 /* SeededRandom.swift */,
 				84E2B3EA6F99A71DA760F4F4 /* Swarm+Combat.swift */,
 				4290C99242951FC12FF22083 /* Swarm+Movement.swift */,
+				CF655AF970B279F89527E88E /* Swarm+Powers.swift */,
 				D26A494C26C692643DE95010 /* Swarm+Ritual.swift */,
 				2414D675D233521D9DD9F5B8 /* Swarm.swift */,
 				49F7BDF73F970F3854C86305 /* SwarmTypes.swift */,
@@ -453,6 +456,7 @@
 				345184B88334DA350EF9DD88 /* SeededRandom.swift in Sources */,
 				DE4A2D8491AB54CF99FC3683 /* Swarm+Combat.swift in Sources */,
 				ECC9448C64801A145184A4E2 /* Swarm+Movement.swift in Sources */,
+				BBE34323019F195CFE5621E8 /* Swarm+Powers.swift in Sources */,
 				C7E251057A11AF91FFF4B25D /* Swarm+Ritual.swift in Sources */,
 				F33A72B1BC5EF0CC16CF4F55 /* Swarm.swift in Sources */,
 				2CDBA3229BEA742B29192CD5 /* SwarmTypes.swift in Sources */,

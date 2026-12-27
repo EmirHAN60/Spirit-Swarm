@@ -19,15 +19,17 @@ One finger does everything. **Dragging** steers. **Holding** gathers the swarm, 
 | Mechanic | What happens |
 | --- | --- |
 | Form shifting | Each pair of gates offers two forms. The same form again raises it, up to level 3. Another form starts at level 1. |
-| Air | More spirits, faster walk and strikes, slips from some blasts |
-| Fire | Strikes hit groups, barricades burn 4.5 times as fast |
-| Earth | Armor for each spirit, pushes foes back, 2.2 times the damage to brutes |
-| Lightning | Strikes jump to other foes, a stronger link |
+| Air | **Wind blade:** flies ahead and cuts every foe in its way. Also more spirits, a faster walk, and it slips from some blasts. |
+| Fire | **Ember:** flies in an arc, bursts among foes and leaves burning ground. Best against barricades. |
+| Earth | **Stone ward:** a ring that throws foes back, breaks spells and raised arms, and renews the armor of each spirit. Best against brutes. |
+| Lightning | **Chain bolt:** leaps from foe to foe and holds each one for 0.6 seconds. Also a stronger Spirit Link. |
 | Soul Harvest | Fallen foes leave sparks. The swarm absorbs them in the middle of the fight and grows. A spread swarm reaches further. |
 | Spirit Link | A gathered swarm of 10 or more ties itself together while there is something to cut: it cuts roots and hurts every foe it touches. The link runs out and comes back faster while the swarm is spread. |
 | Ritual Assault | The swarm charges the seal in front of the shrine by itself. One large bar shows the seal, one clock counts down 24 seconds. Every spirit strikes, fire strikes the seal 1.3 times as hard, and the Spirit Link tears at it. The player steers out of the shrine's rings. The seal cracks at each third, which clears the small foes around it and stops the shrine for a moment. It breaks and the shrine is free, or the time runs out and the run is lost. There is no third way. |
 
 A sign beside a strength bar shows the form that hurts it most. Barricades crack and burn as they lose strength. Once nothing is left on the path, the swarm runs to the shrine. Two arrows over a gate mean that it raises the present form. Hints are signs without words. Each one shows once, for two seconds.
+
+The great attack of a form comes by itself every 1.2 to 3.4 seconds, as soon as something is in reach. More spirits and higher levels make it stronger (`GameConfig.power`, rules in `Swarm+Powers`). Each form also has its own spirit shape, gate, sign, single strike and sound.
 
 There are five stages. After them the path starts again with more corruption, without an end.
 
@@ -51,7 +53,7 @@ There are five stages. After them the path starts again with more corruption, wi
 | --- | --- |
 | `Backdrop` | Six layers cut from EmirHAN's painting (sky, woods, torii, shrine, two sakura islands), mist, petals, embers, dark edges |
 | `WorldNode+Bridge` | Floor tiled from `bridge.png`, railing, lanterns |
-| `WorldNode+Swarm` | Spirits, trails and light of each form, Spirit Link, flying sparks |
+| `WorldNode+Swarm` | Spirits, trails and light of each form, the great attacks, Spirit Link, flying sparks |
 | `WorldNode` | Gates, barricades, foes, ritual, short effects |
 | `HitWatch` | What lights up when it is hit, and the numbers |
 

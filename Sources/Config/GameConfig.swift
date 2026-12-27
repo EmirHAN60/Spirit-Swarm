@@ -41,16 +41,68 @@ enum GameConfig {
         static let airWalk = 1.18
         static let airCooldown = 0.68
         static let airDodge = 0.35
-        static let fireRadius = 34.0
-        static let fireRadiusStep = 7.0
-        static let fireSplash = 0.55
-        static let fireWall = 4.5
+        static let fireWall = 2.5
         static let earthPush = 7.0
         static let earthBrute = 2.2
-        static let earthMend = 6.0
-        static let boltJumps = 2
-        static let boltReach = 74.0
-        static let boltShare = 0.65
+    }
+
+    /// The great attack of a form. It comes every `every` seconds, once something is within `sight` of the edge of the swarm.
+    struct Power {
+        let every, sight, damage, perSpirit: Double
+        /// How much harder it hits barricades.
+        let wall: Double
+    }
+
+    /// Until the first great attack after a gate.
+    static let firstPower = 0.3
+
+    static func power(_ form: SpiritSwarm.Form) -> Power {
+        switch form {
+        case .air: airPower
+        case .fire: firePower
+        case .earth: earthPower
+        case .lightning: lightningPower
+        }
+    }
+
+    private static let airPower = Power(every: 1.6, sight: 210, damage: 1.7, perSpirit: 0.03, wall: 2)
+    private static let firePower = Power(every: 1.35, sight: 150, damage: 2.6, perSpirit: 0.055, wall: 6)
+    private static let earthPower = Power(every: 3.4, sight: 40, damage: 1.8, perSpirit: 0.04, wall: 3)
+    private static let lightningPower = Power(every: 1.2, sight: 130, damage: 2.8, perSpirit: 0.05, wall: 2)
+
+    /// Air: a blade of wind.
+    enum Gust {
+        static let speed = 430.0
+        static let range = 330.0
+        static let half = 46.0
+        static let halfStep = 10.0
+    }
+
+    /// Fire: a bursting ember and the ground that burns after it.
+    enum Ember {
+        static let flight = 0.45
+        static let radius = 54.0
+        static let radiusStep = 8.0
+        static let burn = 3.2
+        static let burnSeconds = 1.6
+    }
+
+    /// Earth: a ring of stone.
+    enum Ward {
+        static let reach = 62.0
+        static let reachStep = 8.0
+        static let push = 52.0
+        /// Brutes and hexers move only this part of it.
+        static let heavy = 0.2
+        static let brute = 3.0
+    }
+
+    /// Lightning: a bolt from foe to foe.
+    enum Chain {
+        static let jumps = 4
+        static let leap = 95.0
+        static let keep = 0.88
+        static let hold = 0.6
     }
 
     /// Spirit Link.
@@ -111,6 +163,8 @@ enum GameConfig {
         static let fire = 1.3
         /// How much harder the Spirit Link burns the seal than a foe.
         static let linked = 6.0
+        /// And how much harder the great attacks do.
+        static let power = 7.0
         static let wave = 4.2
         static let cast = 3.1
         static let warn = 1.15
@@ -134,7 +188,7 @@ enum GameConfig {
         }
     }
 
-    private static let imp = Foe(hp: 3, radius: 11, walk: 62, sight: 330, cooldown: 1.25, reach: 15, souls: 1)
-    private static let brute = Foe(hp: 46, radius: 27, walk: 20, sight: 330, cooldown: 2.5, reach: 62, warn: 0.85, smash: 50, souls: 9)
+    private static let imp = Foe(hp: 3, radius: 11, walk: 62, sight: 330, cooldown: 1.05, reach: 15, souls: 1)
+    private static let brute = Foe(hp: 58, radius: 27, walk: 20, sight: 330, cooldown: 2.5, reach: 62, warn: 0.85, smash: 50, souls: 9)
     private static let hexer = Foe(hp: 9, radius: 14, walk: 0, sight: 400, cooldown: 2.9, keep: 60, warn: 1.05, smash: 40, souls: 3)
 }

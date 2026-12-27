@@ -66,6 +66,40 @@ extension WorldNode {
         }
     }
 
+    /// The great attacks: burning ground, an ember in the air and blades of wind.
+    func drawPowers(_ swarm: Swarm) {
+        for fire in swarm.fires {
+            let size = fire.radius * 2.3, beat = 0.85 + 0.15 * sin(time * 13)
+            lay("scorch", fire.x, fire.y, size: size, alpha: min(1, fire.left * 2.2) * beat, turn: Double(fire.id), z: 1)
+            for index in 0..<6 {
+                let turn = Double(index) * 2.4 + Double(fire.id), far = fire.radius * 0.85 * ((Double(index) + 0.5) / 6).squareRoot()
+                let size = (0.9 + 0.35 * sin(time * 15 + Double(index) * 2)) * min(1, fire.left * 2.5)
+                stand(
+                    "flame", fire.x + cos(turn) * far, fire.y + sin(turn) * far, size: size, alpha: 0.95,
+                    flip: (Int(time * 9) + index) % 2 == 0
+                )
+            }
+        }
+        for ember in swarm.embers {
+            // The ring shows where it will land.
+            lay("circle", ember.x, ember.y, size: ember.radius * 2, color: Theme.tint(.fire), alpha: 0.7, turn: time * 2, z: 5)
+            let share = 1 - ember.left / GameConfig.Ember.flight
+            let x = ember.fromX + (ember.x - ember.fromX) * share, y = ember.fromY + (ember.y - ember.fromY) * share
+            let scale = camera.see(x, y).scale, sprite = solids.next(art.texture("ember"))
+            sprite.size = CGSize(width: 58 * scale, height: 61.5 * scale)
+            sprite.position = spot(x, y, up: CGFloat(20 + 340 * share * (1 - share)))
+            sprite.alpha = 1
+            sprite.zPosition = Level.light - 1
+        }
+        for gust in swarm.gusts {
+            let wide = gust.half * 2.5, left = min(1, gust.left / 60)
+            for (index, (back, alpha)) in [(34.0, 0.25), (17.0, 0.5), (0.0, 1.0)].enumerated() {
+                let size = wide * (1 - back * 0.006)
+                lay("gust", gust.x, gust.y - back, size: size, high: wide * 0.61, alpha: alpha * left, z: 7.5 + CGFloat(index) * 0.1)
+            }
+        }
+    }
+
     // MARK: Spirit Link
 
     /// The outermost spirits hold a net of light: thin while the link is charged, bright while it cuts.

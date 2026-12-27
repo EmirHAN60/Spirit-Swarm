@@ -31,6 +31,9 @@ struct Swarm {
     var enemies: [Enemy] = []
     var blasts: [Blast] = []
     var souls: [Soul] = []
+    var gusts: [Gust] = []
+    var embers: [Ember] = []
+    var fires: [Fire] = []
     var gates: [Gate] = []
     var walls: [Barricade] = []
     var cords: [Cord] = []
@@ -48,7 +51,8 @@ struct Swarm {
     private(set) var wasRevived = false
 
     var soulBank = 0.0
-    var mend = 0.0
+    /// Until the next great attack.
+    var powerIn = 0.0
     var waveIn = 0.4, castIn = 2.4
     var waves = 0
     var random: SeededRandom
@@ -159,11 +163,12 @@ struct Swarm {
         updateLink(dt)
         crossCords()
         attack(dt)
+        usePower(dt)
+        movePowers(dt)
         moveEnemies(dt)
         updateBlasts(dt)
         if phase == .ritual { updateRitual(dt) }
         harvest(dt)
-        mendArmor(dt)
         bury()
         if count == 0, phase != .won {
             phase = .lost

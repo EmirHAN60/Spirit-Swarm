@@ -55,43 +55,7 @@ extension Swarm {
         events.append(.hit(.foe(enemies[target].kind), x: enemies[target].x, y: enemies[target].y, fromX: spirit.x, fromY: spirit.y))
         enemies[target].hp -= power * (form == .earth && isBrute ? Config.earthBrute : 1)
         enemies[target].isAwake = true
-        switch form {
-        case .earth:
-            enemies[target].y += Config.earthPush * (isBrute ? 0.12 : 1)
-        case .fire:
-            let reach = Config.fireRadius + Config.fireRadiusStep * Double(level)
-            for other in enemies.indices where other != target {
-                let dx = enemies[other].x - enemies[target].x, dy = enemies[other].y - enemies[target].y
-                if dx * dx + dy * dy < reach * reach { enemies[other].hp -= power * Config.fireSplash }
-            }
-        case .lightning:
-            jump(from: target, power: power * Config.boltShare)
-        case .air, nil:
-            break
-        }
-    }
-
-    /// Lightning goes on to the closest foe that it has not struck yet.
-    private mutating func jump(from first: Int, power: Double) {
-        var struck = [first]
-        var last = first
-        for _ in 0..<(GameConfig.Form.boltJumps + level - 1) {
-            var next: Int?
-            var near = GameConfig.Form.boltReach * GameConfig.Form.boltReach
-            for other in enemies.indices where enemies[other].hp > 0 && !struck.contains(other) {
-                let dx = enemies[other].x - enemies[last].x, dy = enemies[other].y - enemies[last].y
-                let gap = dx * dx + dy * dy
-                if gap < near {
-                    near = gap
-                    next = other
-                }
-            }
-            guard let next else { return }
-            enemies[next].hp -= power
-            events.append(.bolt(x: enemies[next].x, y: enemies[next].y, fromX: enemies[last].x, fromY: enemies[last].y))
-            struck.append(next)
-            last = next
-        }
+        if form == .earth { enemies[target].y += Config.earthPush * (isBrute ? 0.12 : 1) }
     }
 
     // MARK: The foes strike
@@ -120,6 +84,10 @@ extension Swarm {
             if !enemies[index].isAwake {
                 guard dy > -foe.sight else { continue }
                 enemies[index].isAwake = true
+            }
+            if enemies[index].held > 0 {
+                enemies[index].held -= dt
+                continue
             }
             enemies[index].wait -= dt
             let far = (dx * dx + dy * dy).squareRoot()
@@ -175,12 +143,13 @@ extension Swarm {
         events.append(.warn)
     }
 
-    /// A blast fails when the foe that casts it falls first.
+    /// A blast fails when the foe that casts it falls first, or when a ring of stone broke the spell.
     mutating func updateBlasts(_ dt: Double) {
         for index in blasts.indices {
             blasts[index].left -= dt
             let blast = blasts[index]
-            if blast.caster > 0, !enemies.contains(where: { $0.id == blast.caster && $0.hp > 0 }) {
+            let isAlone = blast.caster > 0 && !enemies.contains { $0.id == blast.caster && $0.hp > 0 }
+            if blast.caster == Blast.broken || isAlone {
                 blasts[index].left = -1
                 continue
             }
@@ -197,14 +166,6 @@ extension Swarm {
             }
         }
         blasts.removeAll { $0.left <= 0 }
-    }
-
-    mutating func mendArmor(_ dt: Double) {
-        guard form == .earth else { return }
-        mend += dt
-        guard mend >= GameConfig.Form.earthMend / Double(level) else { return }
-        mend = 0
-        for index in spirits.indices { spirits[index].armor = max(spirits[index].armor, 1) }
     }
 
     /// Fallen foes leave sparks. Those far behind are forgotten.

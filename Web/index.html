@@ -123,21 +123,32 @@ const CONFIG = {
   form: {
     maxLevel: 3, power: 0.2, gift: 3,
     airGift: 7, airShare: 0.18, airWalk: 1.18, airCooldown: 0.68, airDodge: 0.35,
-    fireRadius: 34, fireRadiusStep: 7, fireSplash: 0.55, fireWall: 4.5,
-    earthPush: 7, earthBrute: 2.2, earthMend: 6,
-    boltJumps: 2, boltReach: 74, boltShare: 0.65
+    fireWall: 2.5, earthPush: 7, earthBrute: 2.2
+  },
+  // The great attack that the whole swarm makes together, another one in each form.
+  // It comes every `every` seconds, once something is within `sight` of the edge. Its damage grows with the swarm.
+  power: {
+    first: 0.3,
+    // Air: a crescent of wind that flies ahead and cuts through everything in its way.
+    air: { every: 1.6, sight: 210, damage: 1.7, perSpirit: 0.03, wall: 2, speed: 430, range: 330, half: 46, halfStep: 10 },
+    // Fire: an ember in a high arc. It bursts where it lands and leaves burning ground.
+    fire: { every: 1.35, sight: 150, damage: 2.6, perSpirit: 0.055, wall: 6, flight: 0.45, radius: 54, radiusStep: 8, burn: 3.2, burnSeconds: 1.6 },
+    // Earth: a ring of stone around the swarm. It throws shadows back, breaks raised arms and spells, and renews the armor.
+    earth: { every: 3.4, sight: 40, damage: 1.8, perSpirit: 0.04, wall: 3, reach: 62, reachStep: 8, push: 52, heavy: 0.2, brute: 3 },
+    // Lightning: one bolt that leaps from foe to foe and holds each of them for a moment.
+    lightning: { every: 1.2, sight: 130, damage: 2.8, perSpirit: 0.05, wall: 2, jumps: 4, leap: 95, keep: 0.88, hold: 0.6 }
   },
   link: { least: 10, ignite: 0.2, seconds: 3.6, restGathered: 9, restSpread: 3.6, reach: 20, sight: 55, damage: 3.5, perSpirit: 0.06, bolt: 1.5 },
   blast: { most: 14 },
   soul: { perSpirit: 1.7, pullGathered: 26, pullSpread: 88, speed: 330, life: 7, drift: 34 },
-  imp: { hp: 3, radius: 11, walk: 62, sight: 330, reach: 15, cooldown: 1.25, souls: 1 },
-  brute: { hp: 46, radius: 27, walk: 20, sight: 330, reach: 62, cooldown: 2.5, warn: 0.85, smash: 50, souls: 9 },
+  imp: { hp: 3, radius: 11, walk: 62, sight: 330, reach: 15, cooldown: 1.05, souls: 1 },
+  brute: { hp: 58, radius: 27, walk: 20, sight: 330, reach: 62, cooldown: 2.5, warn: 0.85, smash: 50, souls: 9 },
   hexer: { hp: 9, radius: 14, walk: 0, sight: 400, keep: 60, cooldown: 2.9, warn: 1.05, smash: 40, souls: 3 },
   wall: { thick: 16, souls: 6 },
   cord: { gap: 44, bite: 5 },
   ritual: {
     shrineY: 300, sealY: 200, charge: 190, leap: 130, seconds: 24, more: 10, cracks: 3, souls: 8, burst: 150,
-    fire: 1.3, linked: 6, wave: 4.2, cast: 3.1, warn: 1.15, smash: 42, pause: 2.2
+    fire: 1.3, linked: 6, power: 7, wave: 4.2, cast: 3.1, warn: 1.15, smash: 42, pause: 2.2
   },
   growth: 0.25,
   stars: [30, 55]
@@ -294,8 +305,11 @@ class Swarm {
     this.blasts = []
     this.souls = []
     this.soulBank = 0
-    this.mend = 0
     this.calm = 0
+    this.powerIn = 0
+    this.gusts = []
+    this.embers = []
+    this.fires = []
     this.harvested = 0
     this.lost = 0
     this.peak = 0
@@ -348,7 +362,7 @@ class Swarm {
 
   addEnemy(kind, x, y) {
     const hp = CONFIG[kind].hp * this.stage.corruption
-    this.enemies.push({ id: this.nextId++, kind, x, y, hp, maxHp: hp, wait: CONFIG[kind].cooldown * (0.4 + 0.6 * this.random()), warn: 0, isAwake: false })
+    this.enemies.push({ id: this.nextId++, kind, x, y, hp, maxHp: hp, wait: CONFIG[kind].cooldown * (0.4 + 0.6 * this.random()), warn: 0, held: 0, isAwake: false })
   }
 
   get count() { return this.spirits.length }
@@ -389,11 +403,12 @@ class Swarm {
     this.updateLink(dt)
     this.crossCords()
     this.attack(dt)
+    this.usePower(dt)
+    this.movePowers(dt)
     this.moveEnemies(dt)
     this.updateBlasts(dt)
     if (this.phase === 'ritual') this.updateRitual(dt)
     this.harvest(dt)
-    this.mendArmor(dt)
     this.bury()
     if (this.count === 0 && this.phase !== 'won') {
       this.phase = 'lost'
@@ -456,6 +471,7 @@ class Swarm {
     const c = CONFIG.form
     this.level = this.form === form ? Math.min(c.maxLevel, this.level + 1) : 1
     this.form = form
+    this.powerIn = CONFIG.power.first
     for (const spirit of this.spirits) spirit.armor = form === 'earth' ? (this.level > 1 ? 2 : 1) : 0
     const gift = form === 'air' ? c.airGift + Math.floor(this.count * c.airShare) : c.gift
     const added = this.grow(gift, this.x, this.y)
@@ -560,30 +576,145 @@ class Swarm {
     enemy.hp -= power * (this.form === 'earth' && enemy.kind === 'brute' ? f.earthBrute : 1)
     enemy.isAwake = true
     if (this.form === 'earth') enemy.y += f.earthPush * (enemy.kind === 'brute' ? 0.12 : 1)
-    if (this.form === 'fire') {
-      const reach = f.fireRadius + f.fireRadiusStep * this.level
-      for (const other of this.enemies) {
-        if (other === enemy) continue
-        const dx = other.x - enemy.x, dy = other.y - enemy.y
-        if (dx * dx + dy * dy < reach * reach) other.hp -= power * f.fireSplash
+  }
+
+  // MARK: The great attack of each form
+
+  usePower(dt) {
+    this.powerIn = Math.max(0, this.powerIn - dt)
+    if (!this.form || this.powerIn > 0 || this.count === 0) return
+    const c = CONFIG.power[this.form], sight = this.radius + c.sight
+    const foe = this.closestFoe(this.x, this.y, sight, this.form === 'earth' ? this.y - 200 : this.y, [])
+    const wall = this.walls.find(one => one.hp > 0 && one.y > this.y && one.y - this.y < sight)
+    const isSeal = this.phase === 'ritual' && this.sealY - this.y < sight
+    if (!foe && !wall && !isSeal) return
+    this.powerIn = c.every
+    const power = (c.damage + c.perSpirit * this.count) * (1 + CONFIG.form.power * (this.level - 1))
+    const edge = this.radius * 0.6
+    if (this.form === 'air') {
+      const x = foe ? clamp(foe.x, this.x - edge, this.x + edge) : this.x
+      this.gusts.push({ id: this.nextId++, x, y: this.y + edge, left: c.range, half: c.half + c.halfStep * this.level, power, struck: [] })
+      this.tell('gust', x, this.y + edge)
+    } else if (this.form === 'fire') {
+      // Planks burn best, so they come first.
+      const x = wall || !foe ? this.x : foe.x, y = wall ? wall.y : foe ? foe.y : this.sealY
+      this.embers.push({ id: this.nextId++, fromX: this.x, fromY: this.y + edge, x, y, left: c.flight, radius: c.radius + c.radiusStep * this.level, power })
+      this.tell('toss', this.x, this.y + edge)
+    } else if (this.form === 'earth') this.pulse(power, wall, isSeal)
+    else this.chain(foe, power, wall, isSeal)
+  }
+
+  closestFoe(x, y, reach, from, struck) {
+    let best = null, near = reach * reach
+    for (const enemy of this.enemies) {
+      if (enemy.hp <= 0 || !enemy.isAwake || enemy.y < from || struck.includes(enemy.id)) continue
+      const dx = enemy.x - x, dy = enemy.y - y, gap = dx * dx + dy * dy
+      if (gap < near) { near = gap; best = enemy }
+    }
+    return best
+  }
+
+  hitWall(wall, damage) {
+    if (wall.hp <= 0) return
+    wall.hp -= damage
+    if (wall.hp > 0) return
+    this.soulsAt(this.x, wall.y, CONFIG.wall.souls)
+    this.tell('wall', 0, wall.y)
+  }
+
+  pulse(power, wall, isSeal) {
+    const c = CONFIG.power.earth, reach = this.radius + c.reach + c.reachStep * this.level
+    this.tell('pulse', this.x, this.y, { radius: reach })
+    for (const enemy of this.enemies) {
+      const most = reach + CONFIG[enemy.kind].radius, dx = enemy.x - this.x, dy = enemy.y - this.y, gap = dx * dx + dy * dy
+      if (enemy.hp <= 0 || gap >= most * most) continue
+      const far = Math.max(1, Math.sqrt(gap)), push = c.push * (enemy.kind === 'imp' ? 1 : c.heavy)
+      enemy.hp -= power * (enemy.kind === 'brute' ? c.brute : 1)
+      enemy.isAwake = true
+      enemy.x = clamp(enemy.x + dx / far * push, -135, 135)
+      enemy.y += dy / far * push
+      enemy.warn = 0
+      for (const blast of this.blasts) if (blast.by === enemy.id) blast.by = -1
+    }
+    if (wall && wall.y - this.y < reach + CONFIG.wall.thick) this.hitWall(wall, power * c.wall)
+    if (isSeal) this.shrine.hp -= power * CONFIG.ritual.power
+    for (const spirit of this.spirits) spirit.armor = Math.max(spirit.armor, 1)
+  }
+
+  chain(foe, power, wall, isSeal) {
+    const c = CONFIG.power.lightning, struck = []
+    let next = foe, x = this.x, y = this.y + this.radius * 0.6, strength = power
+    this.tell('zap', x, y)
+    for (let jump = 0; next && jump < c.jumps + this.level; jump++) {
+      next.hp -= strength
+      next.held = c.hold
+      this.tell('bolt', next.x, next.y, { from: [x, y] })
+      struck.push(next.id)
+      x = next.x
+      y = next.y
+      strength *= c.keep
+      next = this.closestFoe(x, y, c.leap, this.y - 200, struck)
+    }
+    // The last leap goes into what blocks the way.
+    if (wall) {
+      this.tell('bolt', x, wall.y, { from: [x, y] })
+      this.hitWall(wall, power * c.wall)
+    } else if (isSeal) {
+      this.tell('bolt', x, this.sealY, { from: [x, y] })
+      this.shrine.hp -= power * CONFIG.ritual.power
+    }
+  }
+
+  movePowers(dt) {
+    const air = CONFIG.power.air, fire = CONFIG.power.fire, isRitual = this.phase === 'ritual'
+    for (const gust of this.gusts) {
+      const step = air.speed * dt
+      gust.y += step
+      gust.left -= step
+      for (const enemy of this.enemies) {
+        const radius = CONFIG[enemy.kind].radius
+        if (enemy.hp <= 0 || Math.abs(enemy.y - gust.y) > radius + 12 || Math.abs(enemy.x - gust.x) > gust.half + radius) continue
+        if (gust.struck.includes(enemy.id)) continue
+        gust.struck.push(enemy.id)
+        enemy.hp -= gust.power
+        enemy.isAwake = true
+        this.tell('slice', enemy.x, enemy.y)
+      }
+      const wall = this.walls.find(one => one.hp > 0 && one.y > this.y && gust.y >= one.y - CONFIG.wall.thick)
+      if (wall) {
+        gust.left = 0
+        this.tell('slice', gust.x, wall.y)
+        this.hitWall(wall, gust.power * air.wall)
+      } else if (isRitual && gust.y >= this.sealY) {
+        gust.left = 0
+        this.tell('slice', gust.x, this.sealY)
+        this.shrine.hp -= gust.power * CONFIG.ritual.power
       }
     }
-    if (this.form === 'lightning') {
-      const struck = [enemy]
-      let last = enemy
-      for (let jump = 0; jump < f.boltJumps + this.level - 1; jump++) {
-        let next = null, near = f.boltReach * f.boltReach
-        for (const other of this.enemies) {
-          if (other.hp <= 0 || struck.includes(other)) continue
-          const dx = other.x - last.x, dy = other.y - last.y, gap = dx * dx + dy * dy
-          if (gap < near) { near = gap; next = other }
-        }
-        if (!next) break
-        next.hp -= power * f.boltShare
-        this.tell('bolt', next.x, next.y, { from: [last.x, last.y] })
-        struck.push(next)
-        last = next
-      }
+    this.gusts = this.gusts.filter(gust => gust.left > 0)
+    for (const ember of this.embers) {
+      ember.left -= dt
+      if (ember.left > 0) continue
+      this.tell('burst', ember.x, ember.y, { radius: ember.radius })
+      this.fires.push({ id: this.nextId++, x: ember.x, y: ember.y, radius: ember.radius, left: fire.burnSeconds })
+      this.scorch(ember.x, ember.y, ember.radius, ember.power)
+      for (const wall of this.walls) if (Math.abs(wall.y - ember.y) < ember.radius) this.hitWall(wall, ember.power * fire.wall)
+      if (isRitual && Math.abs(this.sealY - ember.y) < ember.radius) this.shrine.hp -= ember.power * CONFIG.ritual.power
+    }
+    this.embers = this.embers.filter(ember => ember.left > 0)
+    for (const flame of this.fires) {
+      flame.left -= dt
+      this.scorch(flame.x, flame.y, flame.radius, fire.burn * dt)
+    }
+    this.fires = this.fires.filter(flame => flame.left > 0)
+  }
+
+  scorch(x, y, radius, damage) {
+    for (const enemy of this.enemies) {
+      const reach = radius + CONFIG[enemy.kind].radius * 0.5, dx = enemy.x - x, dy = enemy.y - y
+      if (enemy.hp <= 0 || dx * dx + dy * dy >= reach * reach) continue
+      enemy.hp -= damage
+      enemy.isAwake = true
     }
   }
 
@@ -609,6 +740,10 @@ class Swarm {
       if (!enemy.isAwake) {
         if (dy > -c.sight) enemy.isAwake = true
         else continue
+      }
+      if (enemy.held > 0) {
+        enemy.held -= dt
+        continue
       }
       enemy.wait -= dt
       const far = Math.sqrt(dx * dx + dy * dy)
@@ -664,7 +799,8 @@ class Swarm {
   updateBlasts(dt) {
     for (const blast of this.blasts) {
       blast.left -= dt
-      if (blast.by > 0 && !this.enemies.some(e => e.id === blast.by && e.hp > 0)) {
+      // A blast fails when its caster falls, or when the ring of stone broke the spell.
+      if (blast.by < 0 || (blast.by > 0 && !this.enemies.some(e => e.id === blast.by && e.hp > 0))) {
         blast.left = -1
         continue
       }
@@ -767,14 +903,6 @@ class Swarm {
     }
     if (isAny) this.tell('soul', this.x, this.y)
     this.souls = this.souls.filter(soul => soul.age < c.life)
-  }
-
-  mendArmor(dt) {
-    if (this.form !== 'earth') return
-    this.mend += dt
-    if (this.mend < CONFIG.form.earthMend / this.level) return
-    this.mend = 0
-    for (const spirit of this.spirits) spirit.armor = Math.max(spirit.armor, 1)
   }
 
   bury() {
@@ -894,6 +1022,11 @@ function drawSpirit(g, skin, form) {
   // The shadow on the ground belongs to the picture, so a full swarm needs no second sprite for each spirit.
   g.save(); g.translate(0, 13.5); g.scale(1, 0.36); halo(g, 0, 0, 13, '#07051a', 'd8'); g.restore()
   drawCrest(g, form, main, deep, pale)
+  // The form also changes the build: air is slender, fire leans up, earth is broad and low, lightning is lean and sharp.
+  const [wide, high, down] = { none: [1, 1, 0], air: [0.84, 1.02, -1], fire: [0.94, 1.04, 0], earth: [1.2, 0.86, 2.5], lightning: [0.82, 1.08, 0] }[form]
+  g.save()
+  g.translate(0, down)
+  g.scale(wide, high)
   const body = g.createLinearGradient(0, -14, 0, 15)
   body.addColorStop(0, pale); body.addColorStop(0.45, main); body.addColorStop(1, deep)
   // A dark edge around each part keeps neighbours apart.
@@ -926,26 +1059,39 @@ function drawSpirit(g, skin, form) {
   shape(g, '#fffaf0', null, 0, q => { q.moveTo(-8, eyeY - 4); q.quadraticCurveTo(0, eyeY - 7, 8, eyeY - 4); q.quadraticCurveTo(8.5, eyeY + 4, 0, eyeY + 7.5); q.quadraticCurveTo(-8.5, eyeY + 4, -8, eyeY - 4) })
   shape(g, NIGHT, null, 0, poly([-6.8, eyeY - 2.4], [-1.4, eyeY + 0.4], [-2.6, eyeY + 2.6], [-6, eyeY + 1.4]))
   shape(g, NIGHT, null, 0, poly([6.8, eyeY - 2.4], [1.4, eyeY + 0.4], [2.6, eyeY + 2.6], [6, eyeY + 1.4]))
-  shape(g, deep, null, 0, poly([0, eyeY - 5.6], [1.7, eyeY - 2.6], [0, eyeY - 0.8], [-1.7, eyeY - 2.6]))
+  g.restore()
+  drawBrow(g, form, main, deep, pale, eyeY + down)
 }
-/// What sticks out of the crowd: feathers, a burning crown, stone shoulders or jagged ears.
+/// What sticks out of the crowd: long wings, a burning mane, stone shoulders or jagged horns.
 function drawCrest(g, form, main, deep, pale) {
   const part = (fill, path) => { shape(g, NIGHT, NIGHT, 3, path); shape(g, fill, null, 0, path) }
+  if (form === 'fire') {
+    part(deep, q => { q.moveTo(-14, 8); q.quadraticCurveTo(-21, -4, -14, -16); q.quadraticCurveTo(-11, -10, -8, -11); q.quadraticCurveTo(-7, -20, 1, -23); q.quadraticCurveTo(1, -16, 7, -12); q.quadraticCurveTo(10, -11, 13, -18); q.quadraticCurveTo(21, -4, 14, 8) })
+    shape(g, '#ff9440', null, 0, q => { q.moveTo(-12, 6); q.quadraticCurveTo(-17, -3, -13, -11); q.quadraticCurveTo(-9, -6, -6, -8); q.quadraticCurveTo(-5, -16, 0, -19); q.quadraticCurveTo(1, -13, 6, -8); q.quadraticCurveTo(10, -7, 12.5, -12); q.quadraticCurveTo(17, -3, 12, 6) })
+    return
+  }
   for (const side of [-1, 1]) {
     if (form === 'air') {
-      part(main, q => { q.moveTo(side * 7, 4); q.quadraticCurveTo(side * 15, 3, side * 21, -8); q.quadraticCurveTo(side * 14, -7, side * 7, -4) })
-      part(pale, q => { q.moveTo(side * 7, 7); q.quadraticCurveTo(side * 14, 9, side * 20, 2); q.quadraticCurveTo(side * 13, 1, side * 7, 2) })
-    } else if (form === 'fire') {
-      part(deep, q => { q.moveTo(side * 12, 3); q.quadraticCurveTo(side * 16, -6, side * 12, -17); q.quadraticCurveTo(side * 7, -10, side * 3, -9) })
-      shape(g, '#ffd27a', null, 0, q => { q.moveTo(side * 10, -2); q.quadraticCurveTo(side * 13, -7, side * 11, -13); q.quadraticCurveTo(side * 8, -8, side * 5, -7) })
+      for (const [fill, tip, low, back] of [[main, -17, 1, -5], [pale, -4, 6, 0]]) part(fill, q => { q.moveTo(side * 6, low + 2); q.quadraticCurveTo(side * 15, low + 2, side * 23, tip); q.quadraticCurveTo(side * 14, tip + 5, side * 6, back) })
     } else if (form === 'earth') {
-      part('#8f7a5c', poly([side * 6, -5], [side * 13, -9], [side * 18, -2], [side * 16, 7], [side * 8, 9]))
-      shape(g, '#cdb48a', null, 0, poly([side * 8, -5], [side * 13, -7.5], [side * 16, -2], [side * 10, -1]))
+      part('#8f7a5c', poly([side * 7, -6], [side * 14, -11], [side * 22, -5], [side * 21, 8], [side * 10, 11]))
+      shape(g, '#cdb48a', null, 0, poly([side * 9, -6], [side * 14, -9.5], [side * 20, -4.5], [side * 12, -2]))
     } else if (form === 'lightning') {
-      part(main, poly([side * 4, -7], [side * 10, -11], [side * 8, -15], [side * 17, -21], [side * 13, -13], [side * 17, -11], [side * 10, -1]))
-      shape(g, pale, null, 0, poly([side * 7, -7], [side * 12, -11], [side * 11, -14], [side * 14, -17], [side * 11.5, -12], [side * 14, -11]))
+      part(main, poly([side * 4, -6], [side * 11, -12], [side * 8, -15], [side * 20, -23], [side * 15, -14], [side * 19, -12], [side * 10, 0]))
+      shape(g, pale, null, 0, poly([side * 7, -7], [side * 13, -12], [side * 11, -14.5], [side * 16, -18.5], [side * 13, -13], [side * 15.5, -11.5]))
+      part(pale, poly([side * 8, 5], [side * 15, 2], [side * 13, 6], [side * 19, 8], [side * 9, 10]))
     }
   }
+}
+/// The mark on the forehead: a feather, a flame, a slab of stone or a bolt.
+function drawBrow(g, form, main, deep, pale, y) {
+  if (form === 'air') shape(g, deep, null, 0, q => { q.moveTo(-6, y - 5.5); q.quadraticCurveTo(0, y - 10, 6, y - 5.5); q.quadraticCurveTo(0, y - 7, -6, y - 5.5) })
+  else if (form === 'fire') shape(g, '#ffd27a', NIGHT, 1, q => { q.moveTo(0, y - 13); q.quadraticCurveTo(4.5, y - 7, 0, y - 3.4); q.quadraticCurveTo(-4.5, y - 7, 0, y - 13) })
+  else if (form === 'earth') {
+    shape(g, '#b0946a', NIGHT, 1.8, poly([-12, y - 3.5], [-10, y - 11], [9, y - 12], [12, y - 3.5]))
+    shape(g, null, '#e7c583', 1.6, line([-8.5, y - 9.4], [7.6, y - 10.2]))
+  } else if (form === 'lightning') shape(g, pale, NIGHT, 1, poly([2, y - 14], [-4, y - 6.5], [-0.5, y - 6.5], [-2, y - 1], [4, y - 8.5], [0.6, y - 8.5]))
+  else shape(g, deep, null, 0, poly([0, y - 5.6], [1.7, y - 2.6], [0, y - 0.8], [-1.7, y - 2.6]))
 }
 /// The smallest foe: a horned shadow behind a cracked bone mask. The second kind has one crooked horn.
 function drawImp(g, isCrooked) {
@@ -1080,19 +1226,24 @@ function drawCord(g, isCut) {
   }
 }
 
+/// The sign of a form shows its attack: blades of wind, a bursting ember, a warding stone, a bolt that branches.
 function drawEmblem(g, form, size, color) {
   g.save()
   g.scale(size / 20, size / 20)
   if (form === 'air') {
-    for (const [y, w] of [[-9, 11], [0, 15], [9, 8]]) shape(g, null, color, 3.6, q => { q.moveTo(-15, y); q.lineTo(w - 7, y); q.arc(w - 7, y - 4.5, 4.5, Math.PI / 2, -Math.PI * 0.9, true) })
+    for (const [y, w, thick] of [[-13, 17, 9], [0, 13, 7], [11, 8, 5]]) shape(g, color, null, 0, q => { q.moveTo(-w, y + 8); q.quadraticCurveTo(0, y - 11, w, y + 8); q.quadraticCurveTo(0, y - 11 + thick * 1.7, -w, y + 8) })
   } else if (form === 'fire') {
-    shape(g, color, null, 0, q => { q.moveTo(2, -19); q.bezierCurveTo(4, -9, 15, -5, 12, 7); q.bezierCurveTo(9, 20, -10, 20, -12, 7); q.bezierCurveTo(-13, 0, -8, -4, -7, -10); q.bezierCurveTo(-3, -8, -2, -5, -2, -3); q.bezierCurveTo(2, -8, 2, -12, 2, -19) })
+    shape(g, color, null, 0, q => { q.moveTo(1, -13); q.bezierCurveTo(3, -6, 11, -3, 9, 6); q.bezierCurveTo(7, 14, -7, 14, -9, 6); q.bezierCurveTo(-10, 1, -6, -2, -5, -6); q.bezierCurveTo(-2, -4, 0, -7, 1, -13) })
+    for (let i = 0; i < 8; i++) { const turn = i * Math.PI / 4 + 0.39; shape(g, null, color, 3.4, line([Math.cos(turn) * 15, Math.sin(turn) * 15 + 1], [Math.cos(turn) * 19.5, Math.sin(turn) * 19.5 + 1])) }
   } else if (form === 'earth') {
-    shape(g, color, null, 0, poly([0, -17], [15, -9], [15, 8], [0, 17], [-15, 8], [-15, -9]))
-    shape(g, null, 'rgba(0,0,0,.45)', 2.6, line([-14, -8], [0, 0], [14, -8]))
-    shape(g, null, 'rgba(0,0,0,.45)', 2.6, line([0, 0], [0, 16]))
+    shape(g, null, color, 3.6, poly([0, -18], [15.5, -9], [15.5, 9], [0, 18], [-15.5, 9], [-15.5, -9]))
+    shape(g, color, null, 0, poly([0, -10], [8.6, -5], [8.6, 5], [0, 10], [-8.6, 5], [-8.6, -5]))
   } else {
     shape(g, color, null, 0, poly([4, -19], [-11, 3], [-2, 3], [-5, 19], [12, -5], [2, -5]))
+    for (const side of [-1, 1]) {
+      shape(g, null, color, 2.6, line([side * 7, side * -5], [side * 11, side * -13], [side * 16, side * -11]))
+      shape(g, color, null, 0, oval(side * 17, side * -11, 3.6, 3.6))
+    }
   }
   g.restore()
 }
@@ -1180,8 +1331,13 @@ function drawGate(g, form) {
     for (const [wide, color] of [[8, main + '88'], [3, '#ffffff']]) shape(g, null, color, wide, line([-28, -45], [-14, -54], [-6, -38], [6, -52], [14, -40], [28, -45]))
   }
   halo(g, 0, 14, 40, main, '99')
-  shape(g, 'rgba(12,9,28,.82)', main, 3.5, oval(0, 14, 25, 25))
-  shape(g, null, pale + '99', 1.2, oval(0, 14, 20.5, 20.5))
+  // The plate behind the sign has another outline in each form: a drop of wind, a burst, a block, a splinter.
+  const plate = size => {
+    if (form === 'air') return q => { q.moveTo(0, 14 - size * 1.25); q.bezierCurveTo(size * 0.7, 14 - size * 0.7, size * 1.35, 14 + size * 0.1, size * 0.75, 14 + size * 0.75); q.quadraticCurveTo(0, 14 + size * 1.3, -size * 0.75, 14 + size * 0.75); q.bezierCurveTo(-size * 1.35, 14 + size * 0.1, -size * 0.7, 14 - size * 0.7, 0, 14 - size * 1.25) }
+    const [corners, inner] = { fire: [20, 0.84], earth: [6, 1], lightning: [8, 0.78] }[form]
+    return poly(...Array.from({ length: corners }, (_, i) => { const turn = i / corners * Math.PI * 2 - Math.PI / 2, far = size * (inner < 1 ? (i % 2 ? inner : 1.16) : 1.1); return [Math.cos(turn) * far, 14 + Math.sin(turn) * far] }))
+  }
+  shape(g, 'rgba(12,9,28,.86)', main, 3.5, plate(26))
   g.save(); g.translate(0, 14); drawEmblem(g, form, 16, pale); g.restore()
 }
 
@@ -1369,7 +1525,65 @@ function drawArc(g, variant) {
   shape(g, null, '#ffffffaa', 1.4, line(points[3], [points[3][0] + 9, points[3][1] + (variant ? 9 : -9)]))
 }
 
+/// Air: a blade of wind, seen from above. Its edge points ahead.
+function drawGust(g) {
+  const blade = (x, y, wide, thick) => q => { q.moveTo(x - wide, y + wide * 0.42); q.quadraticCurveTo(x, y - wide * 0.62, x + wide, y + wide * 0.42); q.quadraticCurveTo(x, y - wide * 0.62 + thick, x - wide, y + wide * 0.42) }
+  shape(g, TINT.air + '44', null, 0, blade(0, 14, 84, 74))
+  shape(g, DEEP.air, NIGHT, 3, blade(0, 0, 80, 40))
+  shape(g, TINT.air, null, 0, blade(0, 0, 77, 31))
+  shape(g, '#ffffff', null, 0, blade(0, -1, 70, 15))
+  for (const x of [-46, -16, 18, 48]) shape(g, null, PALE.air + '99', 2.4, line([x, 12 + Math.abs(x) * 0.25], [x * 0.96, 34 + Math.abs(x) * 0.1]))
+}
+/// Fire: a ball of embers on its way down.
+function drawEmber(g) {
+  halo(g, 0, 2, 32, '#ff7a3a', 'aa')
+  shape(g, '#d8322f', NIGHT, 3, q => { q.moveTo(-15, 4); q.quadraticCurveTo(-15, -12, -9, -24); q.quadraticCurveTo(-5, -17, -2, -18); q.quadraticCurveTo(0, -27, 5, -29); q.quadraticCurveTo(6, -20, 10, -17); q.quadraticCurveTo(17, -6, 15, 4); q.bezierCurveTo(13, 21, -13, 21, -15, 4) })
+  shape(g, '#ff9440', null, 0, q => { q.moveTo(-10, 5); q.quadraticCurveTo(-9, -8, -1, -15); q.quadraticCurveTo(10, -6, 10, 5); q.bezierCurveTo(9, 16, -9, 16, -10, 5) })
+  shape(g, '#fff0b8', null, 0, oval(0, 6, 5.5, 6))
+}
+/// Fire: ground that burns, with glowing cracks.
+function drawScorch(g) {
+  const random = noise(41), edge = Array.from({ length: 22 }, (_, i) => { const far = 50 + random() * 16; return [Math.cos(i / 22 * Math.PI * 2) * far, Math.sin(i / 22 * Math.PI * 2) * far] })
+  halo(g, 0, 0, 70, '#ff6a2a', 'bb')
+  shape(g, 'rgba(30,10,20,.72)', '#ff7a3a', 4, poly(...edge))
+  for (let i = 0; i < 9; i++) {
+    const turn = i / 9 * Math.PI * 2 + random() * 0.4, path = line([Math.cos(turn) * 8, Math.sin(turn) * 8], [Math.cos(turn + 0.25) * 26, Math.sin(turn + 0.25) * 26], [Math.cos(turn) * 48, Math.sin(turn) * 48])
+    shape(g, null, '#ff8a3d', 5, path)
+    shape(g, null, '#ffe39a', 1.8, path)
+  }
+}
+/// Earth: a ring of blocks on the ground.
+function drawWard(g) {
+  for (let i = 0; i < 12; i++) {
+    const from = i / 12 * Math.PI * 2 + 0.05, to = from + Math.PI / 6 - 0.1, block = (near, far, trim) => q => { q.arc(0, 0, far, from + trim, to - trim); q.arc(0, 0, near, to - trim, from + trim, true); q.closePath() }
+    shape(g, i % 2 ? '#a27c4d' : '#8a6a45', NIGHT, 4, block(86, 110, 0))
+    shape(g, i % 2 ? '#d7b076' : '#c39a62', null, 0, block(101, 108, 0.02))
+    const turn = (from + to) / 2
+    shape(g, null, TINT.earth, 3, line([Math.cos(turn) * 90, Math.sin(turn) * 90], [Math.cos(turn) * 98, Math.sin(turn) * 98]))
+  }
+  shape(g, null, TINT.earth + 'bb', 3, oval(0, 0, 80, 80))
+}
+/// Earth: a slab that breaks out of the bridge.
+function drawSlab(g) {
+  shape(g, '#8a6a45', NIGHT, 3, poly([-17, 26], [-14, -10], [-3, -27], [10, -16], [17, 26]))
+  shape(g, '#c79f61', null, 0, poly([-13, 24], [-11, -9], [-3, -23], [0, -8], [-3, 24]))
+  shape(g, null, TINT.earth, 2.4, line([4, -14], [8, -2], [4, 8], [9, 20]))
+}
+/// Lightning: what holds a struck foe.
+function drawShackle(g) {
+  for (const [color, wide] of [[TINT.lightning + '88', 7], ['#ffffff', 2.2]]) {
+    shape(g, null, color, wide, line([-26, 2], [-17, -7], [-12, 3], [-2, -6], [4, 4], [13, -6], [17, 3], [26, -3]))
+    shape(g, null, color, wide * 0.7, line([-18, 9], [-8, 12], [-3, 7], [8, 13], [18, 8]))
+  }
+}
+
 const ART = {
+  gust: [180, 110, 0.5, drawGust],
+  ember: [64, 68, 0.5, drawEmber],
+  scorch: [144, 144, 0.5, drawScorch],
+  ward: [230, 230, 0.5, drawWard],
+  slab: [44, 60, 0.92, drawSlab],
+  shackle: [64, 36, 0.5, drawShackle],
   imp: [44, 42, 0.84, g => drawImp(g, false)],
   impcrooked: [44, 42, 0.84, g => drawImp(g, true)],
   brute: [116, 112, 0.9, drawBrute],
@@ -1577,13 +1791,38 @@ class View {
       const { kind, x, y } = event
       // At the seal the whole swarm strikes, so only every third blow is shown: the spirits have to stay visible.
       if (kind === 'hit' && this.flashes.length < 60 && (event.on !== 'seal' || this.blows++ % 3 === 0)) {
-        this.flash('slash', event.from[0], event.from[1], 0.14, { toX: x, toY: y, color })
-        if (swarm.form === 'fire') this.flash('flame', x + (event.from[0] - x) * 0.3, y, 0.34, { size: 0.9 })
-        else if (swarm.form === 'earth') this.flash('pop', x, y, 0.26, { color: '#c79f61', size: 46 })
-        else this.flash('pop', x, y, 0.12, { color, size: 24 })
+        // A single spirit strikes in the manner of its form: with a cut, a lick of flame, a flying stone or a spark.
+        const [fromX, fromY] = event.from
+        if (swarm.form === 'fire') this.flash('flame', x + (fromX - x) * 0.3, y, 0.34, { size: 0.9 })
+        else if (swarm.form === 'earth') {
+          this.flash('pop', x, y, 0.26, { color: '#c79f61', size: 40 })
+          this.flash('shard', fromX, fromY, 0.24, { toX: x, toY: y, color: '#c79f61', size: 11, lift: 14, turn: 14 })
+        } else if (swarm.form === 'lightning') this.flash('bolt', fromX, fromY, 0.11, { toX: x, toY: y, color, wide: 9 })
+        else this.flash('slash', fromX, fromY, 0.14, { toX: x, toY: y, color })
         if (event.on === 'seal') this.flash('pop', x, y, 0.16, { color: '#ffffff', size: 26 })
       }
-      if (kind === 'bolt') this.flash('bolt', event.from[0], event.from[1], 0.2, { toX: x, toY: y, color: '#e2d2ff' })
+      if (kind === 'bolt') {
+        // The great bolt: a wide violet light with a white core, and a flash at every foe.
+        this.flash('bolt', event.from[0], event.from[1], 0.3, { toX: x, toY: y, color: TINT.lightning, wide: 44 })
+        this.flash('bolt', event.from[0], event.from[1], 0.24, { toX: x, toY: y, color: '#ffffff', wide: 24 })
+        this.flash('pop', x, y, 0.24, { color: '#e2d2ff', size: 62 })
+        this.scatter(x, y, 3, '#e2d2ff')
+      }
+      if (kind === 'gust') this.flash('ring', x, y, 0.25, { color: TINT.air, size: 120 })
+      if (kind === 'slice') { this.flash('slash', x - 26, y - 8, 0.2, { toX: x + 26, toY: y + 8, color: PALE.air, wide: 12 }); this.scatter(x, y, 3, TINT.air) }
+      if (kind === 'toss') this.flash('pop', x, y, 0.2, { color: TINT.fire, size: 60 })
+      if (kind === 'burst') {
+        this.jolt(0.5)
+        this.flash('pop', x, y, 0.36, { color: '#ff8a3d', size: event.radius * 2.7 })
+        this.flash('ring', x, y, 0.32, { color: '#ffd27a', size: event.radius * 2.5 })
+        this.scatter(x, y, 10, '#ffb060')
+      }
+      if (kind === 'pulse') {
+        this.jolt(0.8)
+        this.flash('ward', x, y, 0.5, { size: event.radius * 2.1 })
+        // Slabs break out of the bridge where the ring ends.
+        for (let i = 0; i < 9; i++) { const turn = i / 9 * Math.PI * 2 + 0.3; this.flash('slab', x + Math.cos(turn) * event.radius * 0.82, y + Math.sin(turn) * event.radius * 0.82, 0.55, { size: 0.8 + placeNumber(i, 71) * 0.35 }) }
+      }
       if (kind === 'kill') {
         this.flash('pop', x, y, 0.35, { color: LIME, size: event.enemy === 'brute' ? 130 : 44 })
         this.scatter(x, y, event.enemy === 'brute' ? 12 : 3, '#fff3b8')
@@ -1826,6 +2065,20 @@ class View {
       const size = (swarm.radius + 12) * 2.1, color = TINT[swarm.form || 'none']
       this.flat(tint('aura-' + this.aura, color, 2), swarm.x, swarm.y, size, size, swarm.isLinked ? 1 : 0.4, time * (swarm.isLinked ? 1.6 : 0.3))
     }
+    for (const flame of swarm.fires) {
+      const size = flame.radius * 2.3
+      this.flat(picture('scorch', 2), flame.x, flame.y, size, size, Math.min(1, flame.left * 2.2) * (0.85 + 0.15 * Math.sin(time * 13)), flame.id)
+    }
+    for (const flash of this.flashes) if (flash.kind === 'ward') {
+      const share = Math.min(1, flash.age / flash.seconds), size = flash.size * (0.35 + 0.65 * (1 - (1 - share) ** 3))
+      this.flat(picture('ward', 2), flash.x, flash.y, size, size, Math.min(1, (1 - share) * 2), share * 0.5)
+    }
+    // Where an ember will land.
+    for (const ember of swarm.embers) this.flat(tint('circle', TINT.fire, 2), ember.x, ember.y, ember.radius * 2, ember.radius * 2, 0.7, time * 2)
+    for (const gust of swarm.gusts) {
+      const wide = gust.half * 2.5
+      for (const [back, alpha] of [[34, 0.25], [17, 0.5], [0, 1]]) this.flat(picture('gust', 2), gust.x, gust.y - back, wide * (1 - back * 0.006), wide * 0.61, alpha * Math.min(1, gust.left / 60))
+    }
     for (const blast of swarm.blasts) {
       const size = blast.radius * 2.15, share = 1 - blast.left / blast.warn
       this.flat(picture('target', 2), blast.x, blast.y, size, size, 0.95, time)
@@ -1868,10 +2121,19 @@ class View {
         const name = enemy.kind === 'imp' && enemy.id % 3 === 0 ? 'impcrooked' : enemy.kind
         this.stand(name, enemy.x, enemy.y, size, 1, lift, flip)
         this.strikeLight(name, enemy.x, enemy.y, glow * 0.42, size, lift, flip)
+        if (enemy.held > 0) this.stand('shackle', enemy.x, enemy.y, art[0] / 52, 0.95, art[1] * 0.12, Math.floor(this.time * 14) % 2 ? 1 : -1)
         const isBlocking = enemy.kind === 'brute' && enemy.isAwake && enemy.y - swarm.y < 200
         if (enemy.kind !== 'imp' && (isBlocking || enemy.hp < enemy.maxHp)) this.bar(enemy.x, enemy.y, art[1] * 0.95, art[0] * 0.7, enemy.hp / enemy.maxHp, LIME, enemy.kind === 'brute' ? 'earth' : '')
       })
     }
+    for (const flame of swarm.fires) for (let i = 0; i < 6; i++) {
+      const turn = i * 2.4 + flame.id, far = flame.radius * 0.85 * Math.sqrt((i + 0.5) / 6), y = flame.y + Math.sin(turn) * far
+      add(y, () => this.stand('flame', flame.x + Math.cos(turn) * far, y, (0.9 + 0.35 * Math.sin(this.time * 15 + i * 2)) * Math.min(1, flame.left * 2.5), 0.95, 0, (Math.floor(this.time * 9) + i) % 2 ? 1 : -1))
+    }
+    for (const flash of this.flashes) if (flash.kind === 'slab') add(flash.y, () => {
+      const share = Math.min(1, flash.age / flash.seconds)
+      this.stand('slab', flash.x, flash.y, flash.size * Math.min(1, share * 6) * (share > 0.6 ? 1 - (share - 0.6) * 1.6 : 1), Math.min(1, (1 - share) * 3))
+    })
     if (swarm.y > swarm.arena - 1400) {
       add(swarm.shrine.y, () => this.stand(swarm.phase === 'won' ? 'shrinefree' : 'shrine', 0, swarm.shrine.y, 1.1))
       add(swarm.sealY, () => {
@@ -2028,6 +2290,14 @@ class View {
       g.globalAlpha = 1 - rise
       g.drawImage(tint('spark', '#ffb060', 3), at.x + Math.sin(this.time * 4 + i) * 6 - size / 2, at.y - (14 + rise * 62) * at.scale, size, size)
     }
+    g.globalCompositeOperation = 'source-over'
+    for (const ember of swarm.embers) {
+      const share = 1 - ember.left / CONFIG.power.fire.flight, at = camera.see(ember.fromX + (ember.x - ember.fromX) * share, ember.fromY + (ember.y - ember.fromY) * share)
+      const size = 58 * at.scale
+      g.globalAlpha = 1
+      g.drawImage(picture('ember', 2), at.x - size / 2, at.y - (20 + 340 * share * (1 - share)) * at.scale - size / 2, size, size * 1.06)
+    }
+    g.globalCompositeOperation = 'lighter'
     for (const soul of swarm.souls) if (swarm.phase !== 'won' && this.isNear(soul.y)) {
       const at = camera.see(soul.x, soul.y), size = 30 * at.scale
       if (soul.isCaught) {
@@ -2046,6 +2316,8 @@ class View {
         const to = camera.see(flash.toX, flash.toY)
         at.y -= 12 * at.scale; to.y -= 14 * to.scale
         this.between(tint(flash.kind === 'bolt' ? 'arc' + (flash.toX > flash.x ? 0 : 1) : 'slash', flash.color, 2), at, to, (flash.wide ?? (flash.kind === 'bolt' ? 18 : 6)) * at.scale, 1 - share)
+      } else if (flash.kind === 'slab' || flash.kind === 'ward') {
+        // These two lie and stand between the others, see drawFlat and drawStanding.
       } else if (flash.kind === 'mote') {
         const out = 1 - (1 - share) ** 2, to = camera.see(flash.x + (flash.toX - flash.x) * out, flash.y + (flash.toY - flash.y) * out), size = flash.size * (1.2 - share * 0.6) * to.scale
         g.globalAlpha = 1 - share
@@ -2111,6 +2383,10 @@ const SOUNDS = {
   fire: [0.2, 2.2, [['noise', 0.5, 0.06, 0, 0.45, 0.14, 1], ['hiss', 0.3, 0.5, 0.05, 0.05, 0.012, 0.8], ['hiss', 0.3, 0.5, 0.14, 0.04, 0.01, 0.6], ['hiss', 0.3, 0.5, 0.19, 0.04, 0.01, 0.5]]],
   earth: [0.3, 2.6, [['sine', 95, 36, 0, 0.4, 0.12, 1.2], ['noise', 0.3, 0.04, 0, 0.3, 0.07, 0.9], ['triangle', 210, 120, 0.09, 0.12, 0.03, 0.5]]],
   lightning: [0.17, 2.8, [['hiss', 0.15, 0.8, 0, 0.09, 0.03, 1], ['triangle', 2400, 300, 0, 0.14, 0.05, 0.7], ['hiss', 0.4, 0.8, 0.11, 0.06, 0.015, 0.7]]],
+  gust: [0.12, 1.2, [['hiss', 0.75, 0.35, 0, 0.2, 0.07, 1], ['noise', 0.1, 0.6, 0, 0.22, 0.09, 0.7], ['sine', 880, 1320, 0, 0.12, 0.04, 0.25]]],
+  burst: [0.24, 2.4, [['hiss', 0.3, 0.6, 0, 0.05, 0.012, 0.8], ['sine', 190, 48, 0, 0.32, 0.09, 1.2], ['noise', 0.55, 0.06, 0, 0.36, 0.1, 1], ['hiss', 0.3, 0.5, 0.12, 0.04, 0.01, 0.5]]],
+  pulse: [0.27, 2.6, [['sine', 110, 40, 0, 0.36, 0.11, 1.3], ['noise', 0.25, 0.04, 0, 0.24, 0.06, 0.9], ['triangle', 240, 130, 0.06, 0.08, 0.02, 0.5], ['triangle', 190, 110, 0.12, 0.08, 0.02, 0.4]]],
+  zap: [0.15, 2.8, [['hiss', 0.15, 0.85, 0, 0.07, 0.02, 1], ['triangle', 3000, 420, 0, 0.1, 0.035, 0.8], ['hiss', 0.4, 0.8, 0.06, 0.04, 0.01, 0.6], ['triangle', 2200, 500, 0.06, 0.07, 0.02, 0.4]]],
   link: [0.17, 1.6, [['triangle', 196, 392, 0, 0.3, 0.14, 1], ['sine', 1174.66, 1567.98, 0.05, 0.25, 0.08, 0.5], ['hiss', 0.7, 0.4, 0, 0.12, 0.03, 0.4]]],
   cut: [0.22, 2, [['hiss', 0.5, 0.9, 0, 0.09, 0.022, 1], ['triangle', 1100, 200, 0, 0.15, 0.04, 0.8], ['sine', 140, 60, 0.02, 0.12, 0.04, 0.8]]],
   tear: [0.2, 1.6, [['noise', 0.4, 0.05, 0, 0.25, 0.08, 1], ['triangle', 160, 70, 0, 0.25, 0.09, 0.8]]],
@@ -2245,10 +2521,10 @@ const STRINGS = {
 "form.fire": ["Fire", "Ateş"],
 "form.earth": ["Earth", "Toprak"],
 "form.lightning": ["Lightning", "Yıldırım"],
-"form.air.how": ["More spirits, faster, slips from blasts", "Daha çok ruh, daha hızlı, patlamadan kaçar"],
-"form.fire.how": ["Hits groups, burns barricades", "Gruplara vurur, barikat yakar"],
-"form.earth.how": ["Armor, pushes foes, breaks brutes", "Zırh, düşman iter, devleri kırar"],
-"form.lightning.how": ["Jumps between foes, stronger link", "Düşmanlar arasında sıçrar, bağ güçlenir"],
+"form.air.how": ["Wind blades cut through whole rows", "Rüzgâr bıçakları bütün sırayı keser"],
+"form.fire.how": ["Embers burst and leave burning ground", "Korlar patlar, yeri yakar"],
+"form.earth.how": ["A stone ward throws foes back and gives armor", "Taş halka düşmanı iter, zırh verir"],
+"form.lightning.how": ["A bolt leaps between foes and holds them", "Yıldırım düşmandan düşmana atlar, durdurur"],
 "link": ["Spirit Link", "Ruh Bağı"],
 "hint.start": ["Drag to steer. Holding gathers the swarm, letting go spreads it.", "Sürükleyerek yönlendir. Basılı tutunca sürü toplanır, bırakınca yayılır."],
 "hint.cords": ["Hold! A gathered swarm links up and cuts the roots.", "Basılı tut! Toplanan sürü bağ kurar ve kökleri keser."],
@@ -2611,7 +2887,7 @@ function fit() {
 addEventListener('resize', fit)
 
 /// The loudest moments of a frame. `Sounds` plays only the first few of them.
-const LOUD = ['won', 'late', 'lost', 'crack', 'ritual', 'wall', 'shift', ...FORMS, 'blast', 'tick', 'cut', 'link', 'warn', 'tear', 'fell', 'kill', 'clank', 'born', 'soul', 'fade', 'hit']
+const LOUD = ['won', 'late', 'lost', 'crack', 'ritual', 'wall', 'shift', ...FORMS, 'blast', 'burst', 'pulse', 'tick', 'zap', 'gust', 'cut', 'link', 'warn', 'tear', 'fell', 'kill', 'clank', 'born', 'soul', 'fade', 'hit']
 const heard = new Set()
 function hum() {
   for (const event of swarm.events) {

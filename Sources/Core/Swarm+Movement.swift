@@ -81,6 +81,7 @@ extension Swarm {
         typealias Config = GameConfig.Form
         level = form == new ? min(Config.maxLevel, level + 1) : 1
         form = new
+        powerIn = GameConfig.firstPower
         let armor = new == .earth ? (level > 1 ? 2 : 1) : 0
         for index in spirits.indices { spirits[index].armor = armor }
         let gift = new == .air ? Config.airGift + Int(Double(count) * Config.airShare) : Config.gift

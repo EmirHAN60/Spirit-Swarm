@@ -26,6 +26,8 @@ struct Enemy {
     var wait: Double
     /// A brute with its arms up.
     var warn = 0.0
+    /// Lightning holds it for this long.
+    var held = 0.0
     var isAwake = false
 }
 
@@ -36,7 +38,37 @@ struct Blast {
     var left: Double
     let warn: Double
     /// The foe that casts it, or 0 for the shrine.
-    let caster: Int
+    var caster: Int
+
+    /// The caster of a spell that a ring of stone broke.
+    static let broken = -1
+}
+
+/// Air: a blade of wind on its way.
+struct Gust {
+    let id: Int
+    let x: Double
+    var y: Double
+    /// How far it still flies.
+    var left: Double
+    let half, power: Double
+    /// Every foe is cut only once.
+    var struck: [Int] = []
+}
+
+/// Fire: an ember in the air.
+struct Ember {
+    let id: Int
+    let fromX, fromY, x, y: Double
+    var left: Double
+    let radius, power: Double
+}
+
+/// Fire: ground that burns.
+struct Fire {
+    let id: Int
+    let x, y, radius: Double
+    var left: Double
 }
 
 /// A spark of a fallen foe.
@@ -83,6 +115,13 @@ enum Target: Equatable {
 enum SwarmEvent {
     case hit(Target, x: Double, y: Double, fromX: Double, fromY: Double)
     case bolt(x: Double, y: Double, fromX: Double, fromY: Double)
+    case gust(x: Double, y: Double)
+    /// A blade of wind went through something.
+    case slice(x: Double, y: Double)
+    case toss(x: Double, y: Double)
+    case burst(x: Double, y: Double, radius: Double)
+    case pulse(x: Double, y: Double, radius: Double)
+    case zap
     case kill(EnemyKind, x: Double, y: Double)
     case fade(x: Double, y: Double)
     case block(x: Double, y: Double)

@@ -50,7 +50,7 @@ final class Art {
         case "shrine", "shrinefree": return 0.14
         case "wall0", "wall1", "wall2", "wallbroken": return 0.25
         case "post": return 0.05
-        case "hexer": return 0.08
+        case "hexer", "slab": return 0.08
         case "brute", "flame": return 0.1
         default:
             if name.hasPrefix("gate-") { return 0.08 }
