@@ -109,7 +109,9 @@ private struct ReviveMenu: View {
 
     var body: some View {
         Sheet {
-            SheetTitle("revive.title")
+            SheetTitle((model.scene.swarm.end ?? .lost).rawValue)
+            Text(L10n.ending(model.scene.swarm)).multilineTextAlignment(.center)
+            Text(L10n.text("revive.title")).font(.forest(19, .bold)).padding(.top, 6)
             Text(L10n.text(model.scene.swarm.count > 0 ? "revive.late" : "revive.how")).multilineTextAlignment(.center)
             Button(L10n.text("revive.yes")) { model.watchToRevive() }.buttonStyle(StoneButton(look: .main))
             Button(L10n.text("revive.no")) { model.answerRevive(false) }.buttonStyle(StoneButton())
@@ -123,8 +125,8 @@ private struct ResultMenu: View {
     var body: some View {
         if let result = model.result {
             Sheet {
-                SheetTitle(result.isLate ? "late" : "lost")
-                if let seal = result.seal { row("seal.broken", (Double(seal) / 100).formatted(.percent.precision(.fractionLength(0)))) }
+                SheetTitle(result.end.rawValue)
+                Text(result.ending).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 row("cycle.reached", "\(result.cycle)")
                 row("seals", "\(result.seals)")
                 row("multiplier", "×" + result.multiplier.formatted())

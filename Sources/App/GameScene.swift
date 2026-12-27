@@ -140,6 +140,7 @@ final class GameScene: SKScene {
                     swarm.phase = .lost
                     if !swarm.wasRevived { swarm.revive() }
                 }
+                swarm.spirits = []
                 finishStep()
             }
             return
@@ -153,7 +154,8 @@ final class GameScene: SKScene {
     private func finishStep() {
         world.note(swarm)
         onStep(swarm)
-        if swarm.isOver { ending = swarm.count > 0 ? 1.1 : 0.7 }
+        // Long enough to read why.
+        if swarm.isOver { ending = 1.1 }
     }
 
     private func countDown(_ dt: Double) {

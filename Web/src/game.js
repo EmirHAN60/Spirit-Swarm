@@ -1,6 +1,6 @@
 // Menus, saving and the pretend shop of the browser version. The iPhone version has the same screens in SwiftUI.
 const lang = (navigator.language || 'en').startsWith('tr') ? 1 : 0
-const text = (key, value) => (STRINGS[key]?.[lang] ?? key).replace(/%[d@]/, value ?? '')
+const text = (key, value) => (STRINGS[key]?.[lang] ?? key).replace(/%([%d@])/g, (_, kind) => kind === '%' ? '%' : value ?? '')
 
 const ITEMS = {
   skin: [{ id: 'wisp' }, { id: 'leaf', essence: 500 }, { id: 'lantern', essence: 1200 }, { id: 'fox', gems: 300 }, { id: 'moon', gems: 500 }],
@@ -127,6 +127,8 @@ const money = () => `<div class="money"><span class="essence">${save.essence}<sm
 const stars = count => `<div class="stars" role="img" aria-label="${text('stars', count)}">${[1, 2, 3].map(i => `<i class="${i <= count ? 'lit' : ''}"></i>`).join('')}</div>`
 const heading = title => `<header>${button(text('back'), 'back', 'quiet')}<h2>${title}</h2></header>${money()}`
 
+/// What exactly ended the run.
+const ending = () => swarm.reason === 'late' ? text('late.how', 100 - sealBroken()) : swarm.y >= swarm.arena ? text('lost.seal', 100 - sealBroken()) : text('lost.path', Math.floor(swarm.way * 100))
 const SCREENS = {
   menu() {
     const cycle = Math.floor((stage - 1) / STAGES.length)
@@ -138,11 +140,10 @@ const SCREENS = {
       <div class="row">${button(text('upgrades'), 'upgrades')}${button(text('shop'), 'shop')}${button(text('settings'), 'settings')}</div></div>`
   },
   pause: () => `<div class="sheet"><h2>${text('paused')}</h2>${button(text('resume'), 'resume', 'main')}${button(text('restart'), 'again')}${button(text('settings'), 'settings')}${button(text('menu'), 'leave')}</div>`,
-  revive: () => `<div class="sheet"><h2>${text('revive.title')}</h2><p>${text(swarm.count > 0 ? 'revive.late' : 'revive.how')}</p>${button(text('revive.yes'), 'revive', 'main')}${button(text('revive.no'), 'end')}</div>`,
+  revive: () => `<div class="sheet"><h2>${text(swarm.reason)}</h2><p>${ending()}</p><p><b>${text('revive.title')}</b><br>${text(swarm.count > 0 ? 'revive.late' : 'revive.how')}</p>${button(text('revive.yes'), 'revive', 'main')}${button(text('revive.no'), 'end')}</div>`,
   result() {
     const rows = [['cycle.reached', swarm.stage.number], ['seals', result.seals], ['multiplier', '×' + swarm.multiplier], ['spirits.most', swarm.peak], ['harvested', swarm.harvested]]
-    if (swarm.y >= swarm.arena) rows.unshift(['seal.broken', `${sealBroken()}%`])
-    return `<div class="sheet"><h2>${text(swarm.count > 0 ? 'late' : 'lost')}</h2>
+    return `<div class="sheet"><h2>${text(swarm.reason)}</h2><p>${ending()}</p>
       <dl>${rows.map(([key, value]) => `<dt>${text(key)}</dt><dd>${value}</dd>`).join('')}</dl>
       <p class="essence big">${text('essence.earned', result.essence * (result.isDoubled ? 2 : 1))}</p>
       ${result.isDoubled ? `<p>${text('essence.doubled')}</p>` : button(text('essence.double'), 'double')}
@@ -308,7 +309,7 @@ function fit() {
 addEventListener('resize', fit)
 
 /// The loudest moments of a frame. `Sounds` plays only the first few of them.
-const LOUD = ['won', 'late', 'lost', 'crack', 'ritual', 'wall', 'shift', ...FORMS, 'blast', 'burst', 'pulse', 'tick', 'zap', 'gust', 'cut', 'link', 'warn', 'tear', 'fell', 'kill', 'clank', 'born', 'soul', 'fade', 'hit']
+const LOUD = ['won', 'late', 'lost', 'crack', 'alarm', 'ritual', 'wall', 'shift', ...FORMS, 'blast', 'burst', 'pulse', 'tick', 'zap', 'gust', 'cut', 'link', 'warn', 'tear', 'fell', 'kill', 'clank', 'born', 'soul', 'fade', 'hit']
 const heard = new Set()
 function hum() {
   for (const event of swarm.events) {
@@ -316,7 +317,11 @@ function hum() {
     else heard.add(event.kind === 'kill' && event.enemy === 'brute' ? 'fell' : event.kind)
     if (event.kind === 'shift') heard.add(event.form)
   }
-  if (swarm.phase === 'ritual' && isLate() && Math.ceil(swarm.timeLeft) !== Math.ceil(swarm.timeLeft + CONFIG.step)) heard.add('tick')
+  // Every one of the last seconds is heard, the last three louder and felt too.
+  if (swarm.phase === 'ritual' && isLate() && swarm.timeLeft > 0 && Math.ceil(swarm.timeLeft) !== Math.ceil(swarm.timeLeft + CONFIG.step)) {
+    heard.add(isLast() ? 'alarm' : 'tick')
+    if (save.hapticsOn && navigator.vibrate) navigator.vibrate(isLast() ? [30, 50, 30] : 10)
+  }
   if (save.hapticsOn && navigator.vibrate && swarm.events.some(e => ['blast', 'shift', 'crack', 'won'].includes(e.kind))) navigator.vibrate(18)
 }
 function playHeard() {
@@ -324,7 +329,8 @@ function playHeard() {
   heard.clear()
 }
 /// The last seconds are red and tick.
-const isLate = () => swarm.timeLeft <= 8
+const isLate = () => swarm.timeLeft <= CONFIG.ritual.late
+const isLast = () => swarm.timeLeft <= 3
 const sealBroken = () => Math.min(99, Math.floor(100 * (1 - swarm.shrine.hp / swarm.shrine.maxHp)))
 function updateHud() {
   const isRitual = swarm.y >= swarm.arena
@@ -333,8 +339,14 @@ function updateHud() {
   if (isRitual) {
     $('strength').style.width = `${swarm.shrine.hp / swarm.shrine.maxHp * 100}%`
     $('clock').textContent = Math.ceil(swarm.timeLeft)
-    $('seal').classList.toggle('late', isLate() && swarm.phase === 'ritual')
+    $('seal').classList.toggle('late', isLate() && swarm.y >= swarm.arena)
   }
+  const danger = $('danger'), isDanger = swarm.phase === 'ritual' && isLate() && screen !== 'menu'
+  danger.hidden = !isDanger
+  $('gift').classList.toggle('quiet', isDanger)
+  danger.classList.toggle('last', isLast())
+  // The edge of the screen lights up red with every second.
+  if (isDanger) danger.style.opacity = view.isCalm ? 0.5 : (isLast() ? 1 : 0.6) * (0.2 + 0.8 * (swarm.timeLeft % 1))
   const set = (id, value) => { if ($(id).textContent !== String(value)) $(id).textContent = value }
   set('count', swarm.count)
   set('space', swarm.multiplier > 1 ? '×' + swarm.multiplier : '')
@@ -382,7 +394,10 @@ function tick() {
     space.classList.remove('pop'); void space.offsetWidth; space.classList.add('pop')
   }
   if (swarm.events.some(event => event.kind === 'ritual')) sayBriefly(text('ritual'))
-  if (swarm.phase === 'lost') wait = swarm.count > 0 ? 1.1 : 0.7
+  if (swarm.phase === 'lost') {
+    wait = 1.1
+    sayBriefly(text(swarm.reason))
+  }
 }
 let before = performance.now(), spare = 0, wait = 0
 function loop(now) {

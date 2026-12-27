@@ -1,3 +1,4 @@
+import SpriteKit
 import XCTest
 @testable import SpiritSwarm
 
@@ -321,6 +322,7 @@ final class SwarmTests: XCTestCase {
         }
         XCTAssertEqual(Double(steps) * GameConfig.step, GameConfig.Cycle.burst, accuracy: 0.05)
         XCTAssertEqual(swarm.phase, .path)
+        XCTAssertNil(swarm.passed)
         XCTAssertGreaterThan(swarm.y, shrineY)
         XCTAssertEqual(swarm.y, swarm.origin, accuracy: 5)
         XCTAssertEqual(swarm.lost, 0)
@@ -374,6 +376,7 @@ final class SwarmTests: XCTestCase {
         }
         XCTAssertEqual(swarm.phase, .lost)
         XCTAssertGreaterThan(swarm.count, 0, "Lost by time, not by strength")
+        XCTAssertEqual(swarm.end, .late)
         XCTAssertEqual(Double(steps) * GameConfig.step, GameConfig.Ritual.seconds, accuracy: 0.1)
         XCTAssertTrue(swarm.events.contains { if case .late = $0 { true } else { false } })
         let count = swarm.count
@@ -381,6 +384,68 @@ final class SwarmTests: XCTestCase {
         XCTAssertEqual(swarm.phase, .ritual)
         XCTAssertEqual(swarm.timeLeft, GameConfig.Ritual.more)
         XCTAssertEqual(swarm.count, count + GameConfig.Swarm.revive)
+    }
+
+    func testTheEndHasItsReason() {
+        var swarm = emptySwarm()
+        XCTAssertNil(swarm.end)
+        swarm.spirits = []
+        swarm.advance(dx: 0, isHeld: false)
+        XCTAssertEqual(swarm.end, .lost)
+        XCTAssertTrue(L10n.ending(swarm).contains("0%") || L10n.ending(swarm).contains("%0"), L10n.ending(swarm))
+        for key in ["late", "lost", "late.how", "lost.path", "lost.seal"] { XCTAssertNotEqual(L10n.text(key), key) }
+    }
+
+    /// Each spirit of a small swarm counts more at the seal, and all of them more in the last seconds.
+    func testTheSealIsFairToEverySize() {
+        func damage(_ count: Int, timeLeft: Double = 20) -> Double {
+            var swarm = swarmAtTheShrine()
+            swarm.spirits = []
+            swarm.grow(count, x: 0, y: swarm.y)
+            swarm.timeLeft = timeLeft
+            let before = swarm.shrine.hp
+            swarm.strikeSeal(10)
+            return before - swarm.shrine.hp
+        }
+        XCTAssertEqual(damage(45), 10, accuracy: 1e-6)
+        XCTAssertGreaterThan(damage(12), damage(45))
+        XCTAssertLessThan(damage(120), damage(45))
+        XCTAssertGreaterThan(damage(120) * 120, damage(45) * 45, "A larger swarm is still faster")
+        XCTAssertGreaterThan(damage(45) * 45, damage(12) * 12)
+        XCTAssertEqual(damage(45, timeLeft: 5), 13, accuracy: 1e-6)
+    }
+
+    /// A tiny swarm in front of a barricade gets on after all.
+    func testLongWaitsMakeTheSwarmStrikeHarder() {
+        var swarm = emptySwarm()
+        swarm.walls = [Barricade(y: swarm.y + 60, hp: 1e6, maxHP: 1e6)]
+        run(&swarm, seconds: 3)
+        let early = swarm.walls[0].hp
+        run(&swarm, seconds: 2)
+        let first = early - swarm.walls[0].hp
+        run(&swarm, seconds: 5)
+        let late = swarm.walls[0].hp
+        run(&swarm, seconds: 2)
+        XCTAssertGreaterThan(late - swarm.walls[0].hp, first * 1.5)
+    }
+
+    @MainActor
+    func testTheLastSecondsWarn() {
+        var swarm = swarmAtTheShrine()
+        swarm.shrine.hp = 1e9
+        let hud = HUD()
+        var ticks = 0, alarms = 0
+        for _ in 0..<1800 where swarm.phase == .ritual {
+            swarm.calm = 9
+            swarm.advance(dx: 0, isHeld: false)
+            hud.show(swarm)
+            if swarm.phase == .ritual, swarm.timeLeft > 8.1 { XCTAssertFalse(hud.values.isInDanger) }
+            if hud.isTicking { if hud.values.isLast { alarms += 1 } else { ticks += 1 } }
+        }
+        XCTAssertEqual(ticks, 5)
+        XCTAssertEqual(alarms, 3)
+        XCTAssertFalse(hud.values.isInDanger, "The warning ends with the run")
+        XCTAssertEqual(hud.line, L10n.text("late"))
     }
 
     /// The seal breaks and the clock ends in the same step: that is a victory.
@@ -474,16 +539,94 @@ final class SwarmTests: XCTestCase {
         XCTAssertNil(hud.sign, "The next run does not show it again")
     }
 
+    /// Looks for a time and collects the numbers. `hasRoom` is what the screen answers.
+    private func numbers(_ watch: inout HitWatch, _ swarm: Swarm, dt: Double = 1.0 / 60, hasRoom: Bool = true) -> [HitWatch.Number] {
+        var all: [HitWatch.Number] = []
+        watch.look(at: swarm, dt: dt) {
+            if hasRoom { all.append($0) }
+            return hasRoom
+        }
+        return all
+    }
+
     func testHitsAreAddedUpToOneNumber() {
         var swarm = Swarm(number: 1), watch = HitWatch()
-        XCTAssertTrue(watch.look(at: swarm, dt: 1.0 / 60).isEmpty)
+        swarm.gates = []
+        XCTAssertTrue(numbers(&watch, swarm).isEmpty)
         swarm.walls[0].hp -= 4
-        let numbers = watch.look(at: swarm, dt: 1.0 / 60)
-        XCTAssertEqual(numbers.map(\.amount), [4])
+        XCTAssertTrue(numbers(&watch, swarm).isEmpty, "Too little to tell")
         XCTAssertGreaterThan(watch.glow(HitWatch.wall(0)), 0.5)
         swarm.walls[0].hp -= 3
-        XCTAssertTrue(watch.look(at: swarm, dt: 1.0 / 60).isEmpty, "The next number waits a moment")
-        XCTAssertEqual(watch.look(at: swarm, dt: 0.4).map(\.amount), [3])
+        XCTAssertTrue(numbers(&watch, swarm, hasRoom: false).isEmpty)
+        XCTAssertEqual(numbers(&watch, swarm).map(\.amount), [7], "Without room it waits and grows")
+        swarm.walls[0].hp -= 9
+        XCTAssertTrue(numbers(&watch, swarm).isEmpty, "The next number waits a moment")
+        XCTAssertEqual(numbers(&watch, swarm, dt: 0.8).map(\.amount), [9])
+    }
+
+    func testGatesAndTheSealSilenceTheNumbers() {
+        var swarm = Swarm(number: 1), watch = HitWatch()
+        swarm.gates = [Gate(y: swarm.y + 150, left: .air, right: .fire)]
+        _ = numbers(&watch, swarm)
+        swarm.walls[0].hp -= 20
+        XCTAssertTrue(numbers(&watch, swarm).isEmpty, "A choice is close")
+        var ritual = swarmAtTheShrine(), other = HitWatch()
+        _ = numbers(&other, ritual)
+        ritual.shrine.hp -= 200
+        XCTAssertTrue(numbers(&other, ritual).isEmpty, "The bar tells it")
+        XCTAssertGreaterThan(other.glow(HitWatch.seal), 0.5)
+    }
+
+    func testWonAndLostSpiritsAreOneNumber() {
+        let swarm = emptySwarm()
+        var watch = HitWatch()
+        watch.note([.born(x: 0, y: 0), .born(x: 0, y: 0), .born(x: 0, y: 0), .fade(x: 0, y: 0)])
+        let all = numbers(&watch, swarm)
+        XCTAssertEqual(all.map(\.amount), [2])
+        XCTAssertEqual(all.first?.kind, .won)
+        watch.note([.born(x: 0, y: 0)])
+        watch.clear(isAll: false)
+        XCTAssertTrue(numbers(&watch, swarm, dt: 2).isEmpty, "Nothing old is told after a gate")
+    }
+
+    @MainActor
+    func testSmallWordsLeaveRoomAndLargeOnesClearThem() {
+        var camera = PathCamera()
+        camera.fit(CGSize(width: 390, height: 844), bottom: 34)
+        let words = WordPool(parent: SKNode(), level: 0)
+        XCTAssertTrue(words.murmur("7", x: 0, y: 0, color: .white, camera: camera))
+        XCTAssertFalse(words.murmur("8", x: 5, y: 0, color: .white, camera: camera), "Not over another one")
+        XCTAssertTrue(words.murmur("8", x: 100, y: 0, color: .white, camera: camera))
+        XCTAssertTrue(words.murmur("9", x: -100, y: 0, color: .white, camera: camera))
+        XCTAssertFalse(words.murmur("9", x: 0, y: 200, color: .white, camera: camera), "Three are enough")
+        words.say("+5", x: 0, y: 0, color: .white, size: 34)
+        XCTAssertEqual(words.shown, 1)
+    }
+
+    /// Nothing of the last moment hangs over the next gate, phase or cycle.
+    @MainActor
+    func testEffectsAreClearedBetweenPhases() {
+        let world = WorldNode(art: Art())
+        world.fit(CGSize(width: 390, height: 844), bottom: 34)
+        var swarm = Swarm(number: 1)
+        swarm.events = [.shift(.air, x: 0, y: 0, added: 5)]
+        world.note(swarm)
+        XCTAssertTrue(world.effects.flashes.contains { $0.age < 0 }, "The later gusts still wait")
+        XCTAssertEqual(world.words.shown, 1)
+        swarm.events = [.ritual]
+        world.note(swarm)
+        XCTAssertFalse(world.effects.flashes.contains { $0.age < 0 })
+        XCTAssertEqual(world.words.shown, 0)
+        swarm.events = [.blast(x: 0, y: 0, radius: 50)]
+        world.note(swarm)
+        world.linkGlow = 1
+        var fresh = Effects()
+        swarm.events = [.won(x: 0, y: 100, shrineY: 200)]
+        fresh.note(swarm)
+        world.note(swarm)
+        XCTAssertEqual(world.effects.flashes.count, fresh.flashes.count, "Only what belongs to the break")
+        XCTAssertEqual(world.linkGlow, 0)
+        XCTAssertEqual(world.words.shown, 1, "The new multiplier")
     }
 
     func testAHeavyHitHoldsTheGameOnlyForABlink() {

@@ -82,6 +82,7 @@ final class WordPool {
     private struct Word {
         let sprite: SKSpriteNode
         var x = 0.0, y = 0.0
+        var size: CGFloat = 0
         var age = Double.infinity
     }
 
@@ -100,7 +101,31 @@ final class WordPool {
         }
     }
 
+    /// Large words, like the gift of a gate, take the place of all others.
     func say(_ text: String, x: Double, y: Double, color: UIColor, size: CGFloat) {
+        clear()
+        put(text, x: x, y: y, color: color, size: size)
+    }
+
+    /// A small number appears only where it can be read: not over another one, and at most three at a time. Returns whether it did.
+    func murmur(_ text: String, x: Double, y: Double, color: UIColor, camera: PathCamera) -> Bool {
+        let own = camera.see(x, y), unit = CGFloat(camera.unit)
+        var shown = 0
+        for word in words where word.age < Self.life {
+            shown += 1
+            let other = camera.see(word.x, word.y), size = word.size / 22
+            let aside = abs(other.point.x - own.point.x)
+            let above = abs(other.point.y + CGFloat(30 + word.age * 50) * other.scale - own.point.y - 30 * own.scale)
+            if shown == 3 || (aside < 44 * unit * size && above < 24 * unit * size) { return false }
+        }
+        put(text, x: x, y: y, color: color, size: 22)
+        return true
+    }
+
+    /// How many can be seen.
+    var shown: Int { words.filter { $0.age < Self.life }.count }
+
+    private func put(_ text: String, x: Double, y: Double, color: UIColor, size: CGFloat) {
         guard let index = words.indices.max(by: { words[$0].age < words[$1].age }) else { return }
         let image = Self.picture(text, color: color, size: size), sprite = words[index].sprite
         sprite.setScale(1)
@@ -108,6 +133,7 @@ final class WordPool {
         sprite.size = image.size
         words[index].x = x
         words[index].y = y
+        words[index].size = size
         words[index].age = 0
     }
 

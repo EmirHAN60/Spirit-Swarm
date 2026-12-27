@@ -17,13 +17,14 @@ struct HUDView: View {
                 } else {
                     track(Double(hud.values.way) / 100, color: .cream, height: 6).padding(.top, 8).accessibilityHidden(true)
                 }
-                if let line = hud.line { BriefLine(words: line, tint: tint).id(hud.lines).padding(.top, 12) }
+                if let line = hud.line, !hud.values.isInDanger { BriefLine(words: line, tint: tint).id(hud.lines).padding(.top, 12) }
                 Spacer()
                 hint
                 link.padding(.top, 12)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
+            .background { if hud.values.isInDanger { DangerEdge(seconds: hud.values.seconds, isLast: hud.values.isLast) } }
         }
     }
 
@@ -110,6 +111,45 @@ struct HUDView: View {
         .background { Capsule().fill(Color.night.opacity(0.75)) }
         .clipShape(Capsule())
         .allowsHitTesting(false)
+    }
+}
+
+/// The edge of the screen lights up red with each of the last seconds.
+private struct DangerEdge: View {
+    let seconds: Int
+    let isLast: Bool
+    @Environment(\.accessibilityReduceMotion) private var isCalm
+
+    init(seconds: Int, isLast: Bool) {
+        self.seconds = seconds
+        self.isLast = isLast
+    }
+
+    var body: some View {
+        edge
+            .keyframeAnimator(initialValue: 0.2, trigger: seconds) { edge, light in
+                edge.opacity(isCalm ? 0.5 : light * (isLast ? 1 : 0.6))
+            } keyframes: { _ in
+                CubicKeyframe(1, duration: 0.08)
+                CubicKeyframe(0.2, duration: 0.85)
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private var edge: some View {
+        let width: CGFloat = isLast ? 58 : 40
+        return ZStack {
+            side(.top, .bottom).frame(height: width).frame(maxHeight: .infinity, alignment: .top)
+            side(.bottom, .top).frame(height: width).frame(maxHeight: .infinity, alignment: .bottom)
+            side(.leading, .trailing).frame(width: width).frame(maxWidth: .infinity, alignment: .leading)
+            side(.trailing, .leading).frame(width: width).frame(maxWidth: .infinity, alignment: .trailing)
+        }
+    }
+
+    private func side(_ from: UnitPoint, _ to: UnitPoint) -> some View {
+        LinearGradient(colors: [Color(uiColor: Theme.alarm), Color(uiColor: Theme.alarm).opacity(0)], startPoint: from, endPoint: to)
     }
 }
 

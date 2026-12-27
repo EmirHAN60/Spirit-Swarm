@@ -9,6 +9,14 @@ struct Swarm {
         case burst
     }
 
+    /// Why a run ended. The names are also the keys of the words for it.
+    enum End: String {
+        /// The clock at the seal ran out.
+        case late
+        /// No spirit was left.
+        case lost
+    }
+
     private(set) var stage: Stage
     let levels: UpgradeLevels
     /// Where the present path begins.
@@ -67,6 +75,8 @@ struct Swarm {
     var powerIn = 0.0
     /// For so long the swarm goes at `rushBy` times its pace, right after a gate.
     var rush = 0.0, rushBy = 1.0
+    /// For so long a barricade or a brute has held the swarm.
+    var blocked = 0.0
     var waveIn = 0.4, castIn = 2.4
     var waves = 0
     var random: SeededRandom
@@ -84,6 +94,8 @@ struct Swarm {
 
     var count: Int { spirits.count }
     var isOver: Bool { phase == .lost }
+    /// Nothing while the run goes on.
+    var end: End? { isOver ? (count > 0 ? .late : .lost) : nil }
     var spacing: Double { GameConfig.Swarm.gathered + (GameConfig.Swarm.spread - GameConfig.Swarm.gathered) * spread }
     var radius: Double { spacing * Double(count).squareRoot() + GameConfig.Swarm.bodies }
     var linkSeconds: Double { GameConfig.Link.seconds * (1 + Upgrade.link.step * Double(levels.link)) }
@@ -192,6 +204,12 @@ struct Swarm {
         gusts = []
         embers = []
         fires = []
+        souls = []
+        isLinked = false
+        rush = 0
+        rushBy = 1
+        powerIn = GameConfig.firstPower
+        blocked = 0
         passed = (sealY, shrine.y)
         multiplier = min(Config.mostMultiplier, multiplier + Config.multiplier)
         energy = 1
@@ -203,6 +221,12 @@ struct Swarm {
         stage = Stage.numbered(stage.number + 1)
         layPath()
         grow(Config.gift, x: x, y: y)
+    }
+
+    /// The next path has begun, and the freed shrine is out of sight.
+    mutating func endBurst() {
+        phase = .path
+        passed = nil
     }
 
     mutating func addEnemy(_ kind: EnemyKind, x: Double, y: Double, isAwake: Bool = false) {

@@ -8,7 +8,7 @@ const CONFIG = {
   swarm: {
     start: 20, cap: 120, walk: 100, busyWalk: 0.55, briskWalk: 1.25, steer: 620, follow: 11,
     gathered: 7.6, spread: 13.5, change: 4.5, bodies: 7, edge: 14,
-    range: 46, cooldown: 0.55, damage: 1, revive: 24, reviveCalm: 2.5
+    range: 46, cooldown: 0.55, damage: 1, patience: 4, fury: 0.3, revive: 24, reviveCalm: 2.5
   },
   form: {
     maxLevel: 3, power: 0.2, gift: 3,
@@ -51,7 +51,7 @@ const CONFIG = {
   cord: { gap: 44, bite: 5 },
   ritual: {
     shrineY: 300, sealY: 200, charge: 190, leap: 130, seconds: 24, more: 10, cracks: 3, souls: 8, burst: 150,
-    fire: 1.5, linked: 6, power: 7, wave: 4.2, cast: 3.1, warn: 1.15, smash: 42, pause: 2.2
+    fire: 1.2, fair: 45, leastShare: 0.62, mostShare: 1.6, late: 8, lastPush: 1.3, linked: 6, power: 7, wave: 4.2, cast: 3.1, warn: 1.15, smash: 42, pause: 2.2
   },
   growth: 0.25,
   // A broken seal is not the end: the swarm bursts through the shrine and is on the next path at once.
@@ -77,7 +77,7 @@ function upgradeCost(kind, level) { return Math.round(UPGRADES[kind].cost * Math
 // Each stage teaches one thing and then mixes it with what came before.
 const STAGES = [
   {
-    id: 1, length: 2360, shrine: 1250, wave: 3,
+    id: 1, length: 2360, shrine: 1600, wave: 3,
     items: [
       // The first gate comes within two seconds, and its answer hits the first shadows.
       { at: 190, kind: 'gate', left: 'lightning', right: 'fire' },
@@ -93,7 +93,7 @@ const STAGES = [
     ]
   },
   {
-    id: 2, length: 2730, shrine: 1700, wave: 4,
+    id: 2, length: 2730, shrine: 1900, wave: 4,
     items: [
       { at: 260, kind: 'imps', count: 9, x: 0 },
       { at: 500, kind: 'gate', left: 'earth', right: 'lightning' },
@@ -109,7 +109,7 @@ const STAGES = [
     ]
   },
   {
-    id: 3, length: 3040, shrine: 2400, wave: 4,
+    id: 3, length: 3040, shrine: 2150, wave: 4,
     items: [
       { at: 250, kind: 'imps', count: 12, x: 0 },
       { at: 480, kind: 'gate', left: 'fire', right: 'air' },
@@ -127,7 +127,7 @@ const STAGES = [
     ]
   },
   {
-    id: 4, length: 3300, shrine: 2700, wave: 4,
+    id: 4, length: 3300, shrine: 2400, wave: 4,
     items: [
       { at: 250, kind: 'imps', count: 14, x: -30 },
       { at: 470, kind: 'gate', left: 'lightning', right: 'earth' },
@@ -147,7 +147,7 @@ const STAGES = [
     ]
   },
   {
-    id: 5, length: 3720, shrine: 2700, wave: 4,
+    id: 5, length: 3720, shrine: 2400, wave: 4,
     items: [
       { at: 250, kind: 'imps', count: 16, x: 0 },
       { at: 460, kind: 'gate', left: 'air', right: 'earth' },
@@ -225,6 +225,7 @@ class Swarm {
     this.fires = []
     this.rush = 0
     this.rushBy = 1
+    this.blocked = 0
     this.harvested = 0
     this.lost = 0
     this.peak = 0
@@ -376,7 +377,10 @@ class Swarm {
     if (this.phase === 'burst') {
       this.y += this.burstSpeed * dt
       this.burstLeft -= dt
-      if (this.burstLeft <= 0) this.phase = 'path'
+      if (this.burstLeft <= 0) {
+        this.phase = 'path'
+        this.passed = null
+      }
       return
     }
     if (this.phase === 'ritual') {
@@ -398,10 +402,13 @@ class Swarm {
     if (this.isPathClear) speed = CONFIG.ritual.charge
     if (this.rush > 0) speed *= this.rushBy
     this.rush = Math.max(0, this.rush - dt)
+    const before = this.y
     this.y = Math.max(this.y, Math.min(this.y + speed * dt, limit))
+    this.blocked = this.y > before ? 0 : this.blocked + dt
     if (this.y >= this.arena) {
       this.phase = 'ritual'
       this.y = this.arena
+      this.blocked = 0
       this.tell('ritual', 0, this.arena)
     }
   }
@@ -519,7 +526,7 @@ class Swarm {
     for (const enemy of this.enemies) {
       if (enemy.isAwake && this.isWithin(enemy, radius + c.reach + CONFIG[enemy.kind].radius)) enemy.hp -= damage
     }
-    if (isAtSeal) this.shrine.hp -= damage * CONFIG.ritual.linked
+    if (isAtSeal) this.strikeSeal(damage * CONFIG.ritual.linked)
   }
 
   isWithin(thing, reach) {
@@ -554,7 +561,8 @@ class Swarm {
   attack(dt) {
     const c = CONFIG.swarm, f = CONFIG.form
     const pause = c.cooldown * (this.form === 'air' ? f.airCooldown : 1)
-    const power = c.damage * (1 + f.power * Math.max(0, this.level - 1))
+    // Whoever is held up for long strikes harder and harder, so even a tiny swarm gets on.
+    const power = c.damage * (1 + f.power * Math.max(0, this.level - 1)) * (1 + c.fury * Math.max(0, this.blocked - c.patience))
     const wall = this.walls.find(one => one.hp > 0 && one.y > this.y - 40)
     const isRitual = this.phase === 'ritual', reach = CONFIG.ritual.leap
     for (const spirit of this.spirits) {
@@ -583,7 +591,7 @@ class Swarm {
         }
       } else if (isRitual && this.sealY - spirit.y < reach) {
         // Every spirit counts here, also the ones in the last row.
-        this.shrine.hp -= power * (this.form === 'fire' ? CONFIG.ritual.fire : 1)
+        this.strikeSeal(power * (this.form === 'fire' ? CONFIG.ritual.fire : 1))
         this.tell('hit', spirit.x, this.sealY - 6, { from: [spirit.x, spirit.y], on: 'seal' })
         spirit.wait = pause
       }
@@ -659,7 +667,7 @@ class Swarm {
     // The ward also swallows what the shrine casts at the swarm.
     for (const blast of this.blasts) if (blast.by === 0 && this.isWithin(blast, reach)) blast.by = -1
     if (wall && wall.y - this.y < reach + CONFIG.wall.thick) this.hitWall(wall, power * c.wall)
-    if (isSeal) this.shrine.hp -= power * CONFIG.ritual.power
+    if (isSeal) this.strikeSeal(power * CONFIG.ritual.power)
     // Every third spirit gets new armor.
     for (let i = 0; i < this.count; i += 3) this.spirits[i].armor = Math.max(this.spirits[i].armor, 1)
   }
@@ -684,7 +692,7 @@ class Swarm {
       this.hitWall(wall, power * c.wall)
     } else if (isSeal) {
       this.tell('bolt', x, this.sealY, { from: [x, y] })
-      this.shrine.hp -= power * CONFIG.ritual.power
+      this.strikeSeal(power * CONFIG.ritual.power)
     }
   }
 
@@ -719,7 +727,7 @@ class Swarm {
       } else if (isRitual && gust.y >= this.sealY) {
         gust.left = 0
         this.tell('slice', gust.x, this.sealY)
-        this.shrine.hp -= gust.power * CONFIG.ritual.power
+        this.strikeSeal(gust.power * CONFIG.ritual.power)
       }
     }
     this.gusts = this.gusts.filter(gust => gust.left > 0)
@@ -730,7 +738,7 @@ class Swarm {
       this.fires.push({ id: this.nextId++, x: ember.x, y: ember.y, radius: ember.radius, left: fire.burnSeconds })
       this.scorch(ember.x, ember.y, ember.radius, ember.power)
       for (const wall of this.walls) if (Math.abs(wall.y - ember.y) < ember.radius) this.hitWall(wall, ember.power * fire.wall)
-      if (isRitual && Math.abs(this.sealY - ember.y) < ember.radius) this.shrine.hp -= ember.power * CONFIG.ritual.power
+      if (isRitual && Math.abs(this.sealY - ember.y) < ember.radius) this.strikeSeal(ember.power * CONFIG.ritual.power)
     }
     this.embers = this.embers.filter(ember => ember.left > 0)
     for (const flame of this.fires) {
@@ -895,11 +903,17 @@ class Swarm {
     this.gusts = []
     this.embers = []
     this.fires = []
+    this.souls = []
+    this.isLinked = false
+    this.rush = 0
+    this.rushBy = 1
+    this.powerIn = CONFIG.power.first
     this.passed = { sealY: this.sealY, shrineY: this.shrine.y }
     this.multiplier = Math.min(c.mostMultiplier, this.multiplier + c.multiplier)
     this.energy = 1
     this.calm = c.burst + c.calm
     this.phase = 'burst'
+    this.blocked = 0
     this.burstLeft = c.burst
     this.origin = this.shrine.y + c.beyond
     this.burstSpeed = (this.origin - this.y) / c.burst
@@ -908,6 +922,16 @@ class Swarm {
     this.open()
     this.grow(c.gift, this.x, this.y)
   }
+
+  /// A small swarm strikes harder and a large one weaker for each spirit, so the clock is tight for both.
+  /// In the last seconds all of them give everything.
+  strikeSeal(damage) {
+    const c = CONFIG.ritual, share = clamp(Math.sqrt(c.fair / Math.max(1, this.count)), c.leastShare, c.mostShare)
+    this.shrine.hp -= damage * share * (this.timeLeft <= c.late ? c.lastPush : 1)
+  }
+
+  /// Why the run ended: the clock at the seal ran out, or no spirit was left.
+  get reason() { return this.phase !== 'lost' ? null : this.count > 0 ? 'late' : 'lost' }
 
   /// Every third of the seal that breaks throws back the shadows, frees sparks and silences the shrine for a moment.
   crackSeal() {

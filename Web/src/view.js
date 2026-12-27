@@ -138,10 +138,13 @@ class View {
     this.edge = edge
   }
 
-  reset() { this.flashes = []; this.words = []; this.seen.clear(); this.sums = { won: 0, lost: 0, wait: 0 }; this.stop = 0; this.bump = null; this.isNew = true }
+  reset() { this.flashes = []; this.words = []; this.seen.clear(); this.sums = { won: 0, lost: 0, wait: 0 }; this.linkGlow = this.readyGlow = 0; this.stop = 0; this.bump = null; this.isNew = true }
 
   /// Turns what happened in the rules into short effects. They never change the rules.
   note(events, swarm) {
+    // Before anything new is shown, what belongs to the last gate, phase or cycle goes.
+    if (events.some(event => event.kind === 'won')) this.clear(true)
+    else if (events.some(event => ['shift', 'ritual', 'lost', 'late'].includes(event.kind))) this.clear(false)
     const color = TINT[swarm.form || 'none']
     for (const event of events) {
       const { kind, x, y } = event
@@ -298,13 +301,32 @@ class View {
     }
   }
   flash(kind, x, y, seconds, extra) { if (this.flashes.length < 130) this.flashes.push({ kind, x, y, age: 0, seconds, ...extra }) }
-  say(text, x, y, color, size) {
-    if (this.words.length > 11) this.words.shift()
-    this.words.push({ text, x, y, color, size, age: 0 })
+  /// Large words, like the gift of a gate, take the place of all others.
+  say(text, x, y, color, size) { this.words = [{ text, x, y, color, size, age: 0 }] }
+  /// A small number appears only where it can be read: not over another one, and at most three at a time. Returns whether it did.
+  murmur(text, x, y, color) {
+    const at = this.camera.see(x, y), unit = this.camera.unit
+    const isFree = this.words.length < 3 && this.words.every(word => {
+      const other = this.camera.see(word.x, word.y), size = word.size / 22
+      return Math.abs(other.x - at.x) > 44 * unit * size || Math.abs(other.y - (30 + word.age * 50) * other.scale - at.y + 30 * at.scale) > 24 * unit * size
+    })
+    if (isFree) this.words.push({ text, x, y, color, size: 22, age: 0 })
+    return isFree
+  }
+  /// Nothing of an earlier moment stays: at a broken seal everything goes, otherwise only what still waits for its turn.
+  clear(isAll) {
+    this.flashes = isAll ? [] : this.flashes.filter(flash => flash.age >= 0)
+    this.words = []
+    this.sums = { won: 0, lost: 0, wait: 0.4 }
+    if (!isAll) return
+    this.seen.clear()
+    this.linkGlow = this.readyGlow = 0
   }
 
   /// Compares strength with the last frame: what was hit lights up, and its losses are added up to one number.
   watch(swarm, dt) {
+    // A gate that is close or the seal, which has its own bar, matters more than the damage of single blows.
+    const isQuiet = swarm.phase !== 'path' || swarm.gates.some(gate => gate.taken === 0 && gate.y > swarm.y && gate.y - swarm.y < 200)
     const now = new Map(), look = (key, thing, x, y, isBig) => {
       const mark = this.seen.get(key) ?? { hp: thing.hp, sum: 0, wait: 0, glow: 0, rest: 0 }
       if (thing.hp < mark.hp) { mark.sum += mark.hp - thing.hp; if (mark.rest <= 0) { mark.glow = 1; mark.rest = 0.2 } }
@@ -312,10 +334,10 @@ class View {
       mark.wait -= dt
       mark.rest -= dt
       mark.glow = Math.max(0, mark.glow - dt * 9)
-      if (isBig && mark.wait <= 0 && mark.sum >= 1) {
-        this.say(String(Math.round(mark.sum)), x + (now.size % 3 - 1) * 14 + Math.sin(this.time * 9) * 16, y, '#fff3d6', 21)
+      if (isQuiet) mark.sum = 0
+      if (isBig && mark.wait <= 0 && mark.sum >= 5 && this.murmur(String(Math.round(mark.sum)), x, y, '#fff3d6')) {
         mark.sum = 0
-        mark.wait = 0.32
+        mark.wait = 0.7
       }
       now.set(key, mark)
     }
@@ -325,11 +347,11 @@ class View {
     this.seen = now
     const sums = this.sums
     sums.wait -= dt
-    if (sums.wait <= 0 && sums.won + sums.lost > 0) {
-      if (sums.won) this.say('+' + sums.won, swarm.x + 34, swarm.y + swarm.radius * 0.6, PALE[swarm.form || 'none'], 22)
-      if (sums.lost) this.say('−' + sums.lost, swarm.x - 34, swarm.y + swarm.radius * 0.6, '#ff8f8f', 22)
-      this.sums = { won: 0, lost: 0, wait: 0.4 }
-    }
+    if (sums.wait > 0 || sums.won + sums.lost === 0) return
+    // Won and lost spirits are one number beside the swarm: what changed in the end.
+    const change = sums.won - sums.lost, side = swarm.x > 0 ? -1 : 1
+    const isSaid = change === 0 || this.murmur((change > 0 ? '+' : '−') + Math.abs(change), swarm.x + side * (swarm.radius + 22), swarm.y - 10, change > 0 ? PALE[swarm.form || 'none'] : '#ff8f8f')
+    if (isSaid) this.sums = { won: 0, lost: 0, wait: 0.7 }
   }
   glowOf(key) { return this.seen.get(key)?.glow ?? 0 }
 

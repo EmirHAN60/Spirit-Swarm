@@ -15,9 +15,9 @@ final class GameModel: ObservableObject {
         let cycle, seals: Int
         let multiplier: Double
         let peak, harvested, essence: Int
-        /// In hundredths, if the swarm reached the seal and could not break it.
-        var seal: Int?
-        var isLate = false
+        let end: Swarm.End
+        /// Where and how it ended, in one sentence.
+        let ending: String
         var isDoubled = false
     }
 
@@ -77,8 +77,11 @@ final class GameModel: ObservableObject {
             guard let self else { return }
             hud.show(swarm)
             for event in swarm.events { for sound in Self.sounds(of: event) { sounds.hear(sound) } }
-            if hud.isTicking { sounds.hear(.tick) }
             haptics.feel(swarm.events)
+            if hud.isTicking {
+                sounds.hear(hud.values.isLast ? .alarm : .tick)
+                haptics.count(isLast: hud.values.isLast)
+            }
             for case .won in swarm.events { payForSeal(swarm) }
         }
         scene.onFrame = { [weak self] in self?.sounds.playHeard() }
@@ -222,7 +225,7 @@ final class GameModel: ObservableObject {
         result = Result(
             cycle: swarm.stage.number, seals: swarm.broken.count, multiplier: swarm.multiplier, peak: swarm.peak,
             harvested: swarm.harvested, essence: earned,
-            seal: swarm.y < swarm.arena ? nil : min(99, Int(swarm.sealBroken * 100)), isLate: swarm.count > 0
+            end: swarm.end ?? .lost, ending: L10n.ending(swarm)
         )
         ads.runEnded()
         screen = .result

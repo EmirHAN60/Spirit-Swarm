@@ -77,7 +77,7 @@ extension Swarm {
             } else if phase == .ritual, gust.y >= sealY {
                 gusts[index].left = 0
                 events.append(.slice(x: gust.x, y: sealY))
-                shrine.hp -= gust.power * GameConfig.Ritual.power
+                strikeSeal(gust.power * GameConfig.Ritual.power)
             }
         }
         gusts.removeAll { $0.left <= 0 }
@@ -116,7 +116,7 @@ extension Swarm {
             for wall in walls.indices where abs(walls[wall].y - ember.y) < ember.radius {
                 hitWall(wall, ember.power * GameConfig.power(.fire).wall)
             }
-            if phase == .ritual, abs(sealY - ember.y) < ember.radius { shrine.hp -= ember.power * GameConfig.Ritual.power }
+            if phase == .ritual, abs(sealY - ember.y) < ember.radius { strikeSeal(ember.power * GameConfig.Ritual.power) }
         }
         embers.removeAll { $0.left <= 0 }
         for index in fires.indices {
@@ -160,7 +160,7 @@ extension Swarm {
             blasts[index].caster = Blast.broken
         }
         if let wall, walls[wall].y - y < reach + GameConfig.Wall.thick { hitWall(wall, power * GameConfig.power(.earth).wall) }
-        if isSeal { shrine.hp -= power * GameConfig.Ritual.power }
+        if isSeal { strikeSeal(power * GameConfig.Ritual.power) }
         // Every third spirit gets new armor.
         for index in stride(from: 0, to: count, by: 3) { spirits[index].armor = max(spirits[index].armor, 1) }
     }
@@ -189,7 +189,7 @@ extension Swarm {
             hitWall(wall, power * GameConfig.power(.lightning).wall)
         } else if isSeal {
             events.append(.bolt(x: atX, y: sealY, fromX: atX, fromY: atY))
-            shrine.hp -= power * GameConfig.Ritual.power
+            strikeSeal(power * GameConfig.Ritual.power)
         }
     }
 

@@ -585,13 +585,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The seal held"
+            "value": "Time ran out"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mühür dayandı"
+            "value": "Süre doldu"
+          }
+        }
+      }
+    },
+    "late.how": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d%% of the seal was still left."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mührün %%%d kadarı hâlâ duruyordu."
           }
         }
       }
@@ -653,13 +670,47 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The swarm faded"
+            "value": "Swarm wiped out"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sürü söndü"
+            "value": "Sürü yok oldu"
+          }
+        }
+      }
+    },
+    "lost.path": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last spirit fell at %d%% of the way to the shrine."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son ruh, tapınak yolunun %%%d noktasında düştü."
+          }
+        }
+      }
+    },
+    "lost.seal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last spirit fell at the shrine. %d%% of the seal was left."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son ruh tapınakta düştü. Mührün %%%d kadarı kalmıştı."
           }
         }
       }
@@ -1357,23 +1408,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tapınağın mührü"
-          }
-        }
-      }
-    },
-    "seal.broken": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last seal"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son mühür"
           }
         }
       }

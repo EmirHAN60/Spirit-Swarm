@@ -3,11 +3,11 @@ import Foundation
 /// Every sound, computed from a few layers. `SOUNDS` in Web/src/sound.js holds the same recipes.
 enum Sound: String, CaseIterable, Hashable, Sendable {
     case hit, clank, kill, fell, soul, born, fade, shift, air, fire, earth, lightning,
-         gust, burst, pulse, zap, link, cut, tear, warn, blast, wall, ritual, tick, crack, won, late, lost, press, buy
+         gust, burst, pulse, zap, link, cut, tear, warn, blast, wall, ritual, tick, alarm, crack, won, late, lost, press, buy
 
     /// The sounds of a run, the most important ones first.
     static let byWeight: [Sound] = [
-        .won, .late, .lost, .crack, .ritual, .wall, .shift, .air, .fire, .earth, .lightning, .blast, .burst, .pulse,
+        .won, .late, .lost, .crack, .alarm, .ritual, .wall, .shift, .air, .fire, .earth, .lightning, .blast, .burst, .pulse,
         .tick, .zap, .gust, .cut, .link, .warn, .tear, .fell, .kill, .clank, .born, .soul, .fade, .hit
     ]
 
@@ -46,6 +46,7 @@ enum Sound: String, CaseIterable, Hashable, Sendable {
         case .wall: 0.34
         case .ritual: 0.34
         case .tick: 0.15
+        case .alarm: 0.3
         case .crack: 0.34
         case .won: 0.4
         case .late: 0.34
@@ -82,6 +83,7 @@ enum Sound: String, CaseIterable, Hashable, Sendable {
         case .wall: 2.4
         case .ritual: 2
         case .tick: 1.6
+        case .alarm: 1.8
         case .crack: 2.6
         case .won: 2.4
         case .late: 1.8
@@ -214,6 +216,11 @@ enum Sound: String, CaseIterable, Hashable, Sendable {
         case .tick: [
             SoundLayer(wave: .triangle, start: 880, end: 860, delay: 0, seconds: 0.07, decay: 0.018, level: 1),
             SoundLayer(wave: .hiss, start: 0.5, end: 0.8, delay: 0, seconds: 0.02, decay: 0.005, level: 0.6)
+        ]
+        case .alarm: [
+            SoundLayer(wave: .triangle, start: 1174.66, end: 1140, delay: 0, seconds: 0.09, decay: 0.03, level: 1),
+            SoundLayer(wave: .triangle, start: 1174.66, end: 1140, delay: 0.14, seconds: 0.11, decay: 0.035, level: 1),
+            SoundLayer(wave: .sine, start: 110, end: 55, delay: 0, seconds: 0.22, decay: 0.07, level: 1.2)
         ]
         case .crack: [
             SoundLayer(wave: .hiss, start: 0.35, end: 0.85, delay: 0, seconds: 0.12, decay: 0.022, level: 1.1),

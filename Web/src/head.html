@@ -33,6 +33,9 @@ body { display: grid; place-items: center; color: var(--cream); font: 600 17px/1
 #seal .track::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0000 calc(33.3% - 1px), var(--night) 0 calc(33.3% + 2px), #0000 0 calc(66.6% - 1px), var(--night) 0 calc(66.6% + 2px), #0000 0) }
 #clock { grid-row: 1 / 3; grid-column: 2; min-width: 58px; height: 52px; line-height: 48px; text-align: center; font-size: 32px; font-variant-numeric: tabular-nums; background: #0b0820c8; border: 2px solid var(--cream); border-radius: 14px }
 #seal.late #clock { background: #b3202a; animation: late 1s infinite } @keyframes late { 0% { transform: scale(1.14) } 40%, 100% { transform: none } }
+#danger { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 46px 8px #e0303c }
+#gift.quiet { visibility: hidden }
+#danger.last { box-shadow: inset 0 0 54px 12px #ff3040 }
 #gift, #hint { align-self: center; text-align: center; max-width: 320px; text-wrap: balance; opacity: 0; text-shadow: 0 1px 0 var(--night), 0 0 10px var(--night), 0 0 4px var(--night) }
 #gift { margin-top: 12px; color: var(--tint) }
 #gift.seen { animation: gift 2s both }
@@ -97,6 +100,7 @@ nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px } nav butto
 <body>
 <main id="frame">
   <canvas id="game" aria-label="Spirit Swarm"></canvas>
+  <div id="danger" hidden></div>
   <div id="hud">
     <div id="top"><button id="pause"></button><div id="number"><b id="count"></b><span id="form"></span></div><div id="space"></div></div>
     <div class="track" id="path"><i id="way"></i></div>

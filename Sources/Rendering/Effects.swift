@@ -58,6 +58,11 @@ struct Effects {
         var wide = 1.0, high = 1.0, lift = 0.0, x = 0.0
     }
 
+    /// At a broken seal everything goes, otherwise only what still waits for its turn.
+    mutating func clear(isAll: Bool) {
+        if isAll { flashes.removeAll(keepingCapacity: true) } else { flashes.removeAll { $0.age < 0 } }
+    }
+
     mutating func note(_ swarm: Swarm) {
         let form = swarm.form, color = Theme.tint(form)
         for event in swarm.events {

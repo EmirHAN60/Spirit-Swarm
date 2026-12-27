@@ -1,6 +1,7 @@
 import Foundation
 
 /// Compares the strength of everything with the last frame: what was hit lights up, and its losses are added up to one number.
+/// Only a few numbers appear, and none while a gate or the seal matters more.
 struct HitWatch {
     struct Number {
         enum Kind {
@@ -31,6 +32,14 @@ struct HitWatch {
     /// How brightly the enemy with this ID, a wall or the seal lights up, from 0 to 1.
     func glow(_ key: Int) -> Double { marks[key]?.glow ?? 0 }
 
+    /// What belongs to an earlier moment is not told any more. After a broken seal nothing of the old path is left.
+    mutating func clear(isAll: Bool) {
+        won = 0
+        lost = 0
+        wait = 0.4
+        if isAll { marks = [:] }
+    }
+
     mutating func note(_ events: [SwarmEvent]) {
         for event in events {
             if case .born = event { won += 1 }
@@ -38,9 +47,11 @@ struct HitWatch {
         }
     }
 
-    /// The numbers that should pop up now.
-    mutating func look(at swarm: Swarm, dt: Double) -> [Number] {
-        var numbers: [Number] = [], now: [Int: Mark] = [:]
+    /// Offers the numbers that should pop up now. `show` tells whether there was room for one, otherwise it goes on growing.
+    mutating func look(at swarm: Swarm, dt: Double, show: (Number) -> Bool) {
+        // A gate that is close or the seal, which has its own bar, matters more than the damage of single blows.
+        let isQuiet = swarm.phase != .path || swarm.gates.contains { $0.taken == 0 && $0.y > swarm.y && $0.y - swarm.y < 200 }
+        var now: [Int: Mark] = [:]
         func check(_ key: Int, hp: Double, x: Double, y: Double, isBig: Bool) {
             var mark = marks[key] ?? Mark(hp: hp)
             if hp < mark.hp {
@@ -54,10 +65,10 @@ struct HitWatch {
             mark.wait -= dt
             mark.rest -= dt
             mark.glow = max(0, mark.glow - dt * 9)
-            if isBig, mark.wait <= 0, mark.sum >= 1 {
-                numbers.append(Number(kind: .damage, amount: Int(mark.sum.rounded()), x: x + sin(swarm.time * 9) * 20, y: y))
+            if isQuiet { mark.sum = 0 }
+            if isBig, mark.wait <= 0, mark.sum >= 5, show(Number(kind: .damage, amount: Int(mark.sum.rounded()), x: x, y: y)) {
                 mark.sum = 0
-                mark.wait = 0.32
+                mark.wait = 0.7
             }
             now[key] = mark
         }
@@ -68,14 +79,13 @@ struct HitWatch {
         if swarm.phase == .ritual { check(Self.seal, hp: swarm.shrine.hp, x: swarm.x, y: swarm.sealY + 10, isBig: true) }
         marks = now
         wait -= dt
-        if wait <= 0, won + lost > 0 {
-            let y = swarm.y + swarm.radius * 0.6
-            if won > 0 { numbers.append(Number(kind: .won, amount: won, x: swarm.x + 34, y: y)) }
-            if lost > 0 { numbers.append(Number(kind: .lost, amount: lost, x: swarm.x - 34, y: y)) }
-            won = 0
-            lost = 0
-            wait = 0.4
-        }
-        return numbers
+        guard wait <= 0, won + lost > 0 else { return }
+        // Won and lost spirits are one number beside the swarm: what changed in the end.
+        let change = won - lost, side = swarm.x > 0 ? -1.0 : 1
+        let number = Number(kind: change > 0 ? .won : .lost, amount: abs(change), x: swarm.x + side * (swarm.radius + 22), y: swarm.y - 10)
+        guard change == 0 || show(number) else { return }
+        won = 0
+        lost = 0
+        wait = 0.7
     }
 }

@@ -11,6 +11,13 @@ enum L10n {
         return cycle == 0 ? name : name + " · " + text("corruption", cycle)
     }
 
+    /// Where and how a run ended.
+    static func ending(_ swarm: Swarm) -> String {
+        let left = 100 - min(99, Int(swarm.sealBroken * 100))
+        if swarm.end == .late { return text("late.how", left) }
+        return swarm.y >= swarm.arena ? text("lost.seal", left) : text("lost.path", Int(swarm.way * 100))
+    }
+
     static func reminderPath(to stage: Int) -> String {
         String(format: text("remind.comeback.body"), text("stage.\(Stage.numbered(stage).place)"))
     }

@@ -25,7 +25,7 @@ One finger does everything. **Dragging** steers. **Holding** gathers the swarm, 
 | Lightning | **Chain bolt:** leaps from foe to foe and holds each one for 0.8 seconds. Also a stronger Spirit Link. |
 | Soul Harvest | Fallen foes leave sparks. The swarm absorbs them in the middle of the fight and grows. A spread swarm reaches further. |
 | Spirit Link | A gathered swarm of 10 or more ties itself together while there is something to cut: it cuts roots and hurts every foe it touches. The link runs out and comes back faster while the swarm is spread. |
-| Ritual Assault | The swarm charges the seal in front of the shrine by itself. One large bar shows the seal, one clock counts down 24 seconds, one second less with each cycle down to 15. Every spirit strikes, fire strikes the seal 1.5 times as hard, and the Spirit Link tears at it. The player steers out of the shrine's rings. The seal cracks at each third, which clears the small foes around it and stops the shrine for a moment. It breaks and the swarm bursts on into the next cycle, or the time runs out and the run is lost. |
+| Ritual Assault | The swarm charges the seal in front of the shrine by itself. One large bar shows the seal, one clock counts down 24 seconds, one second less with each cycle down to 15. Every spirit strikes, fire strikes the seal 1.2 times as hard, and the Spirit Link tears at it. A spirit of a small swarm counts more there than one of a large swarm, so the clock is tight for both (`GameConfig.Ritual.fair`). In the last 8 seconds every blow counts 1.3 times, the clock turns red and ticks, and the edge of the screen pulses with each second. The last 3 are louder, brighter and felt more strongly. The player steers out of the shrine's rings. The seal cracks at each third, which clears the small foes around it and stops the shrine for a moment. It breaks and the swarm bursts on into the next cycle, or the time runs out and the run is lost. |
 
 A sign beside a strength bar shows the form that hurts it most. Barricades crack and burn as they lose strength. Once nothing is left on the path, the swarm runs to the shrine. Two arrows over a gate mean that it raises the present form. During a run the screen shows only the number of spirits, one dot for each level, the way and the pause button. The bar of the Spirit Link appears while it matters. Hints are signs without words. Each one shows once, for two seconds.
 
@@ -40,7 +40,7 @@ Every gate also answers at once, and the game stands still for 0.07 seconds so i
 
 The great attack of a form comes by itself every 1.2 to 4.4 seconds, as soon as something is in reach. More spirits and higher levels make it stronger (`GameConfig.power`, rules in `Swarm+Powers`). Each form also has its own spirit shape, gate, sign, single strike and sound.
 
-**Endless cycles.** A run has no last stage. When a seal breaks, the game stands still for 0.16 seconds, and the swarm bursts through the shrine for 1.2 seconds, straight into the next path. No panel comes in between. The multiplier of the run grows by 0.5 up to 5 and multiplies all essence. A broken seal pays at once and opens its next cycle in the menu. The run ends only when the swarm is gone or the clock at a seal runs out. There are five paths, which repeat with more corruption.
+**Endless cycles.** A run has no last stage. When a seal breaks, the game stands still for 0.16 seconds, and the swarm bursts through the shrine for 1.2 seconds, straight into the next path. No panel comes in between. The multiplier of the run grows by 0.5 up to 5 and multiplies all essence. A broken seal pays at once and opens its next cycle in the menu. The run ends only when the swarm is gone ("Swarm wiped out") or the clock at a seal runs out ("Time ran out"). The game says which at once, and again on the cards that follow, with the place on the path or the part of the seal that was left. A swarm that stands before the same barricade or brute for more than 4 seconds strikes harder and harder. There are five paths, which repeat with more corruption.
 
 Every cycle is harder (`GameConfig.Cycle`): foes and seals are stronger, imps more numerous, everything is faster, roots bite more, blasts take a larger part of a large swarm, groups of brutes gain one more, and new spirits cost more sparks.
 
@@ -55,6 +55,8 @@ Every cycle is harder (`GameConfig.Cycle`): foes and seals are stronger, imps mo
 | `Sources/Services` | Ads, store, reminders |
 | `Sources/Audio` | Sounds, computed at the start |
 | `Web/src`, `Tools` | The browser version and the scripts that make the files below |
+
+**Numbers:** at most 3 small ones at a time, never one over another. Won and lost spirits are one number. While a gate is less than 200 units ahead or the seal is under attack, blows show no numbers (`HitWatch`). A new gate, phase or cycle first clears what belongs to the last one (`WorldNode.clearOld`, `Swarm.breakSeal`).
 
 **Pooling:** sprites and pop-up numbers come from pools that are used again in every frame. Pictures share one atlas, apart from the stones of the bridge and the six layers of the backdrop. The limits are 120 spirits, 130 short effects, 12 numbers and 12 sound voices, with at most 3 new sounds per frame.
 

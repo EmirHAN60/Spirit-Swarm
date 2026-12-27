@@ -9,6 +9,12 @@ final class Haptics {
     private let heavy = UIImpactFeedbackGenerator(style: .heavy)
     private let notice = UINotificationFeedbackGenerator()
 
+    /// One of the last seconds at the seal. The very last ones are strong.
+    func count(isLast: Bool) {
+        guard isOn else { return }
+        if isLast { heavy.impactOccurred(intensity: 0.7) } else { light.impactOccurred(intensity: 0.6) }
+    }
+
     /// The strongest moment of a step is felt, the others are not.
     func feel(_ events: [SwarmEvent]) {
         guard isOn else { return }

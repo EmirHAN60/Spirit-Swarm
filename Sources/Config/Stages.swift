@@ -36,7 +36,7 @@ struct Stage {
 
     static let all: [Stage] = [
         Stage(
-            number: 1, place: 1, length: 2360, shrineHP: 1250, wave: 3,
+            number: 1, place: 1, length: 2360, shrineHP: 1600, wave: 3,
             items: [
                 // The first gate comes within two seconds, and its answer hits the first shadows.
                 .gate(at: 190, left: .lightning, right: .fire),
@@ -52,7 +52,7 @@ struct Stage {
             ]
         ),
         Stage(
-            number: 2, place: 2, length: 2730, shrineHP: 1700, wave: 4,
+            number: 2, place: 2, length: 2730, shrineHP: 1900, wave: 4,
             items: [
                 .imps(at: 260, count: 9, x: 0),
                 .gate(at: 500, left: .earth, right: .lightning),
@@ -68,7 +68,7 @@ struct Stage {
             ]
         ),
         Stage(
-            number: 3, place: 3, length: 3040, shrineHP: 2400, wave: 4,
+            number: 3, place: 3, length: 3040, shrineHP: 2150, wave: 4,
             items: [
                 .imps(at: 250, count: 12, x: 0),
                 .gate(at: 480, left: .fire, right: .air),
@@ -86,7 +86,7 @@ struct Stage {
             ]
         ),
         Stage(
-            number: 4, place: 4, length: 3300, shrineHP: 2700, wave: 4,
+            number: 4, place: 4, length: 3300, shrineHP: 2400, wave: 4,
             items: [
                 .imps(at: 250, count: 14, x: -30),
                 .gate(at: 470, left: .lightning, right: .earth),
@@ -106,7 +106,7 @@ struct Stage {
             ]
         ),
         Stage(
-            number: 5, place: 5, length: 3720, shrineHP: 2700, wave: 4,
+            number: 5, place: 5, length: 3720, shrineHP: 2400, wave: 4,
             items: [
                 .imps(at: 250, count: 16, x: 0),
                 .gate(at: 460, left: .air, right: .earth),

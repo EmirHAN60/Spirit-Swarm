@@ -24,6 +24,8 @@ enum Theme {
     static let lantern = UIColor(hex: 0xFF9D4D)
     static let damage = UIColor(hex: 0xFFF3D6)
     static let loss = UIColor(hex: 0xFF8F8F)
+    /// The edge of the screen in the last seconds of a seal.
+    static let alarm = UIColor(hex: 0xFF3040)
     static let warm = UIColor(hex: 0xFFD27A)
     static let nearlyBroken = UIColor(hex: 0xFF8A5C)
 

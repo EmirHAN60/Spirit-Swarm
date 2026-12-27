@@ -62,6 +62,9 @@ enum GameConfig {
         static let range = 46.0
         static let cooldown = 0.55
         static let damage = 1.0
+        /// After so many seconds in front of the same thing the spirits strike harder, by this share with each further second.
+        static let patience = 4.0
+        static let fury = 0.3
         static let revive = 24
         static let reviveCalm = 2.5
     }
@@ -233,7 +236,16 @@ enum GameConfig {
         static let cracks = 3
         static let souls = 8
         static let burst = 150.0
-        static let fire = 1.5
+        static let fire = 1.2
+        /// A swarm of this size strikes the seal at full strength. The spirits of a smaller one strike harder there, those of a larger one weaker.
+        static let fair = 45.0
+        static let leastShare = 0.62
+        static let mostShare = 1.6
+        /// The last seconds: the clock warns, and every blow against the seal counts this much more.
+        static let late = 8.0
+        static let lastPush = 1.3
+        /// From here on the warning is as strong as it gets.
+        static let last = 3.0
         /// How much harder the Spirit Link burns the seal than a foe.
         static let linked = 6.0
         /// And how much harder the great attacks do.

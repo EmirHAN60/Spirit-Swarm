@@ -6,7 +6,9 @@ extension Swarm {
     mutating func attack(_ dt: Double) {
         typealias Config = GameConfig.Swarm
         let pause = Config.cooldown * (form == .air ? GameConfig.Form.airCooldown : 1)
-        let power = Config.damage * (1 + GameConfig.Form.power * Double(max(0, level - 1)))
+        // Whoever is held up for long strikes harder and harder, so even a tiny swarm gets on.
+        let fury = 1 + Config.fury * max(0, blocked - Config.patience)
+        let power = Config.damage * (1 + GameConfig.Form.power * Double(max(0, level - 1))) * fury
         let wall = walls.firstIndex { $0.hp > 0 && $0.y > y - 40 }
         for index in spirits.indices {
             spirits[index].wait -= dt
@@ -26,7 +28,7 @@ extension Swarm {
                 }
             } else if phase == .ritual, sealY - spirit.y < GameConfig.Ritual.leap {
                 // Every spirit counts here, also the ones in the last row.
-                shrine.hp -= power * (form == .fire ? GameConfig.Ritual.fire : 1)
+                strikeSeal(power * (form == .fire ? GameConfig.Ritual.fire : 1))
                 events.append(.hit(.seal, x: spirit.x, y: sealY - 6, fromX: spirit.x, fromY: spirit.y))
                 spirits[index].wait = pause
             }

@@ -23,7 +23,11 @@ final class HUD: ObservableObject {
         var seal = 200
         /// Full seconds until the last charge has failed.
         var seconds = 0
-        var isLate: Bool { isAtShrine && seconds <= 8 }
+        var isRitual = false
+        var isLate: Bool { isAtShrine && Double(seconds) <= GameConfig.Ritual.late }
+        /// The clock is about to end the run: the edge of the screen warns, and nothing else is said.
+        var isInDanger: Bool { isRitual && isLate }
+        var isLast: Bool { Double(seconds) <= GameConfig.Ritual.last }
     }
 
     @Published private(set) var values = Values()
@@ -50,9 +54,10 @@ final class HUD: ObservableObject {
             needsLink: areRootsNear || swarm.isLinked || swarm.energy < 0.98 || swarm.phase == .ritual,
             gates: swarm.gates.filter { $0.taken != 0 }.count,
             isAtShrine: swarm.y >= swarm.arena, multiplier: swarm.multiplier,
-            seal: Int((max(0, swarm.shrine.hp) / swarm.shrine.maxHP * 200).rounded(.up)), seconds: Int(swarm.timeLeft.rounded(.up))
+            seal: Int((max(0, swarm.shrine.hp) / swarm.shrine.maxHP * 200).rounded(.up)), seconds: Int(swarm.timeLeft.rounded(.up)),
+            isRitual: swarm.phase == .ritual
         )
-        isTicking = swarm.phase == .ritual && new.isLate && values.isAtShrine && new.seconds < values.seconds
+        isTicking = new.isInDanger && values.isAtShrine && new.seconds < values.seconds
         if new != values { values = new }
         if swarm.time == 0 { line = nil }
         for event in swarm.events {
@@ -61,6 +66,7 @@ final class HUD: ObservableObject {
                 if told.insert(form).inserted { say(L10n.text("form.\(form.rawValue).how")) }
             case .ritual: say(L10n.text("ritual"))
             case .won: say(L10n.text("stage", swarm.stage.number) + " · " + L10n.stageName(swarm.stage.number))
+            case .late, .lost: if let end = swarm.end { say(L10n.text(end.rawValue)) }
             default: break
             }
         }

@@ -35,6 +35,14 @@ extension Swarm {
         }
     }
 
+    /// A small swarm strikes harder and a large one weaker for each spirit, so the clock is tight for both.
+    /// In the last seconds all of them give everything.
+    mutating func strikeSeal(_ damage: Double) {
+        typealias Config = GameConfig.Ritual
+        let share = min(Config.mostShare, max(Config.leastShare, (Config.fair / Double(max(1, count))).squareRoot()))
+        shrine.hp -= damage * share * (timeLeft <= Config.late ? Config.lastPush : 1)
+    }
+
     private mutating func sendWave() {
         let size = Double(stage.wave + waves / 3) * hard.squareRoot()
         for index in 0..<Int((size + 0.5).rounded(.down)) {

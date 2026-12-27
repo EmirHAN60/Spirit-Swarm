@@ -25,7 +25,7 @@ final class WorldNode: SKNode {
     let lights: SpritePool
     private let rings: RingPool
     private let backdrop: Backdrop
-    private let words: WordPool
+    let words: WordPool
     private(set) var effects = Effects()
     private(set) var watch = HitWatch()
     private(set) var time = 0.0
@@ -72,6 +72,7 @@ final class WorldNode: SKNode {
     }
 
     func note(_ swarm: Swarm) {
+        clearOld(swarm.events)
         effects.note(swarm)
         watch.note(swarm.events)
         for case .shift(let form, let x, let y, let added) in swarm.events where added > 0 {
@@ -80,6 +81,25 @@ final class WorldNode: SKNode {
         for case .won(_, let y, _) in swarm.events {
             words.say("×" + swarm.multiplier.formatted(), x: 0, y: y + 50, color: Theme.warm, size: 64)
         }
+    }
+
+    /// Before anything new is shown, what belongs to the last gate, phase or cycle goes.
+    private func clearOld(_ events: [SwarmEvent]) {
+        var isAll = false, isAny = false
+        for event in events {
+            switch event {
+            case .won: isAll = true
+            case .shift, .ritual, .lost, .late: isAny = true
+            default: break
+            }
+        }
+        guard isAll || isAny else { return }
+        effects.clear(isAll: isAll)
+        watch.clear(isAll: isAll)
+        words.clear()
+        guard isAll else { return }
+        linkGlow = 0
+        readyGlow = 0
     }
 
     /// True while a heavy hit holds the game for a blink.
@@ -92,7 +112,7 @@ final class WorldNode: SKNode {
         time += dt
         camera.aim(at: swarm, dt: dt, isNew: isNew)
         isNew = false
-        for number in watch.look(at: swarm, dt: dt) { show(number, form: swarm.form) }
+        watch.look(at: swarm, dt: dt) { show($0, form: swarm.form) }
         stage.position = CGPoint(x: sin(time * 71) * effects.shake * 3, y: cos(time * 83) * effects.shake * 2.2)
         backdrop.draw(camera, swarmX: swarm.x, time: time)
         drawBridge()
@@ -117,12 +137,13 @@ final class WorldNode: SKNode {
         rings.finish()
     }
 
-    private func show(_ number: HitWatch.Number, form: Form?) {
-        switch number.kind {
-        case .damage: words.say("\(number.amount)", x: number.x, y: number.y, color: Theme.damage, size: 21)
-        case .won: words.say("+\(number.amount)", x: number.x, y: number.y, color: Theme.pale(form), size: 22)
-        case .lost: words.say("−\(number.amount)", x: number.x, y: number.y, color: Theme.loss, size: 22)
+    private func show(_ number: HitWatch.Number, form: Form?) -> Bool {
+        let (text, color): (String, UIColor) = switch number.kind {
+        case .damage: ("\(number.amount)", Theme.damage)
+        case .won: ("+\(number.amount)", Theme.pale(form))
+        case .lost: ("−\(number.amount)", Theme.loss)
         }
+        return words.murmur(text, x: number.x, y: number.y, color: color, camera: camera)
     }
 
     // MARK: Tools

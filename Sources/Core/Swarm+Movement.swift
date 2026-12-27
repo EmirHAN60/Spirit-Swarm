@@ -23,7 +23,7 @@ extension Swarm {
         if phase == .burst {
             y += burstSpeed * dt
             burstLeft -= dt
-            if burstLeft <= 0 { phase = .path }
+            if burstLeft <= 0 { endBurst() }
             return
         }
         if phase == .ritual {
@@ -35,6 +35,7 @@ extension Swarm {
         guard y >= arena else { return }
         phase = .ritual
         y = arena
+        blocked = 0
         events.append(.ritual)
     }
 
@@ -61,7 +62,9 @@ extension Swarm {
         if isPathClear { speed = GameConfig.Ritual.charge }
         if rush > 0 { speed *= rushBy }
         rush = max(0, rush - dt)
+        let before = y
         y = max(y, min(y + speed * dt, limit))
+        blocked = y > before ? 0 : blocked + dt
     }
 
     mutating func follow(_ dt: Double) {
@@ -135,7 +138,7 @@ extension Swarm {
             let reach = radius + Config.reach + GameConfig.foe(enemies[index].kind).radius
             if isWithin(enemies[index].x, enemies[index].y, reach) { enemies[index].hp -= damage }
         }
-        if isAtSeal { shrine.hp -= damage * GameConfig.Ritual.linked }
+        if isAtSeal { strikeSeal(damage * GameConfig.Ritual.linked) }
     }
 
     /// A linked swarm cuts the roots. Any other swarm pays with spirits until the root tears.
