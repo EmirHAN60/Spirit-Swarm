@@ -165,7 +165,7 @@ class View {
       if (kind === 'bolt') {
         // The great bolt, twice for a white core, and a web of sparks at every foe.
         for (const [seconds, wide] of [[0.32, 84], [0.24, 50]]) this.flash('bolt', event.from[0], event.from[1], seconds, { toX: x, toY: y, wide })
-        this.art('web', x, y, 0.3, { size: 0.62, up: 26, isLight: true })
+        this.art('web', x, y, 0.3, { size: 0.62, up: 26 })
         this.scatter(x, y, 3, '#e2d2ff')
       }
       if (kind === 'gust') this.flash('ring', x, y, 0.25, { color: TINT.air, size: 120 })
@@ -263,7 +263,7 @@ class View {
     }
     if (form === 'lightning') {
       this.flash('pop', x, y, 0.22, { color: TINT.lightning, size: 300 })
-      this.art('web', x, y, 0.45, { size: radius / 32, up: 10, isLight: true, isBound: true })
+      this.art('web', x, y, 0.45, { size: radius / 32, up: 10, isBound: true })
       for (const side of [-1, 1]) {
         let fromX = x, fromY = y
         for (let i = 1; i < 5; i++) {
@@ -822,7 +822,7 @@ class View {
       const beat = Math.floor(this.time * 13)
       // Right after the gate the whole swarm crackles.
       const fresh = this.bump?.kind === 'lightning' ? Math.max(0, 1 - this.bump.age / 0.9) : 0
-      for (let i = 0; i < 3 + swarm.level * 2 + Math.ceil(fresh * 8); i++) {
+      for (let i = 0; i < 3 + swarm.level * 2 + Math.ceil(fresh * 3); i++) {
         const from = swarm.spirits[Math.floor(placeNumber(beat + i * 7, 51) * swarm.count)], to = swarm.spirits[Math.floor(placeNumber(beat + i * 7, 52) * swarm.count)]
         if (from === to) continue
         const a = camera.see(from.x, from.y), b = camera.see(to.x, to.y)

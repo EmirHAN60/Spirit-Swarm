@@ -105,7 +105,7 @@ struct Effects {
                 for (wide, seconds) in [(84.0, 0.32), (50, 0.24)] {
                     add(Flash(kind: .bolt, x: fromX, y: fromY, toX: x, toY: y, size: wide, color: .white, seconds: seconds))
                 }
-                add(paint("web", x, y, size: 0.62, up: 26, seconds: 0.3, isLight: true))
+                add(paint("web", x, y, size: 0.62, up: 26, seconds: 0.3))
                 scatter(x, y, count: 3, color: Theme.bolt)
             case .gust(let x, let y):
                 add(Flash(kind: .ring, x: x, y: y, size: 120, color: Theme.tint(.air), seconds: 0.25))
@@ -268,7 +268,7 @@ struct Effects {
         case .lightning:
             jolt(0.9)
             add(Flash(kind: .pop, x: x, y: y, size: 300, color: Theme.tint(.lightning), seconds: 0.22))
-            add(paint("web", x, y, size: radius / 32, up: 10, seconds: 0.45, isLight: true, isBound: true))
+            add(paint("web", x, y, size: radius / 32, up: 10, seconds: 0.45, isBound: true))
             for side in [-1.0, 1] {
                 var fromX = x, fromY = y
                 for index in 1..<5 {

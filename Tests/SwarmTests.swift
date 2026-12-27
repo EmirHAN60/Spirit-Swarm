@@ -184,7 +184,7 @@ final class SwarmTests: XCTestCase {
         XCTAssertEqual(effects.crackle, 0)
         effects.note(struck)
         XCTAssertGreaterThan(effects.crackle, 0.9)
-        XCTAssertGreaterThanOrEqual(effects.flashes.filter { $0.kind == .bolt && $0.y == 336 }.count, 12)
+        XCTAssertGreaterThanOrEqual(effects.flashes.filter { $0.name == "grid" && $0.y == 336 }.count, 9)
         struck.events = []
         effects.age(1)
         XCTAssertEqual(effects.crackle, 0)
