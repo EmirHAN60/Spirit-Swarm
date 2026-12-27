@@ -84,6 +84,8 @@ struct Soul {
 struct Gate {
     let y: Double
     let left, right: Form
+    /// The side that takes a part of the swarm and gives one level more, or 0.
+    var risk = 0
     /// -1 or 1 after the swarm went through one side.
     var taken = 0
 }
@@ -106,6 +108,13 @@ struct Shrine {
     let x, y: Double
     var hp: Double
     let maxHP: Double
+}
+
+/// A seal that the swarm broke in this run.
+struct BrokenSeal {
+    let number, stars, spirits: Int
+    /// What the essence for it is multiplied by.
+    let multiplier: Double
 }
 
 /// What a spirit struck.
@@ -141,7 +150,8 @@ enum SwarmEvent {
     case crack(y: Double)
     /// The time ran out before the seal broke.
     case late
-    case won(x: Double, y: Double)
+    /// The seal at `y` is gone, and the swarm is on its way to the next path.
+    case won(x: Double, y: Double, shrineY: Double)
     case lost
 }
 

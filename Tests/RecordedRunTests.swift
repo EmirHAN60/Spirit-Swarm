@@ -9,7 +9,8 @@ final class RecordedRunTests: XCTestCase {
             let step: Int
             let phase, form: String
             let count, level, enemies, harvested, lost: Int
-            let x, y, energy, shrine: Double
+            let x, y, energy, shrine, multiplier: Double
+            let cycle: Int
         }
 
         let stage, level: Int
@@ -42,6 +43,8 @@ final class RecordedRunTests: XCTestCase {
                 XCTAssertEqual(swarm.y, point.y, accuracy: 1e-6, place)
                 XCTAssertEqual(swarm.energy, point.energy, accuracy: 1e-6, place)
                 XCTAssertEqual(swarm.shrine.hp, point.shrine, accuracy: 1e-6, place)
+                XCTAssertEqual(swarm.stage.number, point.cycle, place)
+                XCTAssertEqual(swarm.multiplier, point.multiplier, place)
                 // One wrong step makes everything after it wrong.
                 if swarm.count != point.count || swarm.phase.rawValue != point.phase { break }
             }

@@ -10,9 +10,11 @@ for (const [stage, level] of cases) {
   let step = 0
   const note = () => points.push({
     step, phase: swarm.phase, count: swarm.count, x: swarm.x, y: swarm.y, energy: swarm.energy, form: swarm.form ?? '', level: swarm.level,
-    enemies: swarm.enemies.length, harvested: swarm.harvested, lost: swarm.lost, shrine: swarm.shrine.hp
+    enemies: swarm.enemies.length, harvested: swarm.harvested, lost: swarm.lost, shrine: swarm.shrine.hp,
+    cycle: swarm.stage.number, multiplier: swarm.multiplier
   })
-  while (swarm.phase !== 'won' && step < 60 * 200) {
+  // Four broken seals are enough to see everything that changes from cycle to cycle.
+  while (swarm.depth < 4 && step < 60 * 300) {
     const move = pilot.decide(swarm)
     swarm.advance(move.dx, move.isHeld)
     step++
@@ -27,4 +29,4 @@ for (const [stage, level] of cases) {
   runs.push({ stage, level, points })
 }
 fs.writeFileSync(path.join(__dirname, '../Tests/recorded-runs.json'), JSON.stringify(runs) + '\n')
-console.log(runs.map(run => `${run.stage}/${run.level} ${run.points.at(-1).phase} ${run.points.at(-1).count}`).join(', '))
+console.log(runs.map(run => `${run.stage}/${run.level} ${run.points.at(-1).phase} cycle ${run.points.at(-1).cycle} ${run.points.at(-1).count}`).join(', '))

@@ -83,7 +83,9 @@ jobs:
               shot pulse 15 -demo pulse -stage 2
               shot zap 25 -demo zap -stage 4
               shot open 90 -demo open -stage 5
-              shot result 90 -demo won
+              shot next 90 -demo next
+              shot risk 100 -demo risk
+              shot result 100 -demo won
               shot upgrades 8 -screen upgrades
               shot reminders 8 -screen remind
               shot menu-turkish 10 -AppleLanguages "(tr)" -AppleLocale tr_TR

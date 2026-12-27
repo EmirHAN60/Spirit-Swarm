@@ -17,6 +17,8 @@ final class HUD: ObservableObject {
         /// How many gates the swarm went through. The number jumps at each one.
         var gates = 0
         var isAtShrine = false
+        /// What essence is multiplied by. It grows with every broken seal.
+        var multiplier = 1.0
         /// What is left of the seal, in two-hundredths.
         var seal = 200
         /// Full seconds until the last charge has failed.
@@ -25,7 +27,7 @@ final class HUD: ObservableObject {
     }
 
     @Published private(set) var values = Values()
-    /// The key of the short line about a new form or the last charge. `lines` goes up with every one, so it shows again.
+    /// The short line about a new form, the last charge or the next cycle. `lines` goes up with every one, so it shows again.
     @Published private(set) var line: String?
     @Published private(set) var lines = 0
     /// The words about a form come once, then only the effect speaks.
@@ -43,11 +45,11 @@ final class HUD: ObservableObject {
     func show(_ swarm: Swarm) {
         let areRootsNear = swarm.cords.contains { !$0.isCut && $0.y > swarm.y && $0.y - swarm.y < 300 }
         let new = Values(
-            count: swarm.count, form: swarm.form, level: swarm.level, way: Int(min(1, swarm.y / swarm.arena) * 100),
+            count: swarm.count, form: swarm.form, level: swarm.level, way: Int(swarm.way * 100),
             energy: Int((swarm.energy * 50).rounded()), isLinked: swarm.isLinked,
             needsLink: areRootsNear || swarm.isLinked || swarm.energy < 0.98 || swarm.phase == .ritual,
             gates: swarm.gates.filter { $0.taken != 0 }.count,
-            isAtShrine: swarm.phase != .path && swarm.y >= swarm.arena,
+            isAtShrine: swarm.y >= swarm.arena, multiplier: swarm.multiplier,
             seal: Int((max(0, swarm.shrine.hp) / swarm.shrine.maxHP * 200).rounded(.up)), seconds: Int(swarm.timeLeft.rounded(.up))
         )
         isTicking = swarm.phase == .ritual && new.isLate && values.isAtShrine && new.seconds < values.seconds
@@ -56,16 +58,17 @@ final class HUD: ObservableObject {
         for event in swarm.events {
             switch event {
             case .shift(let form, _, _, _):
-                if told.insert(form).inserted { say("form.\(form.rawValue).how") }
-            case .ritual: say("ritual")
+                if told.insert(form).inserted { say(L10n.text("form.\(form.rawValue).how")) }
+            case .ritual: say(L10n.text("ritual"))
+            case .won: say(L10n.text("stage", swarm.stage.number) + " · " + L10n.stageName(swarm.stage.number))
             default: break
             }
         }
         showSign(swarm)
     }
 
-    private func say(_ key: String) {
-        line = key
+    private func say(_ words: String) {
+        line = words
         lines += 1
     }
 

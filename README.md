@@ -18,14 +18,14 @@ One finger does everything. **Dragging** steers. **Holding** gathers the swarm, 
 
 | Mechanic | What happens |
 | --- | --- |
-| Form shifting | Each pair of gates offers two forms. The same form again raises it, up to level 3. Another form starts at level 1. |
-| Air | **Wind blade:** flies ahead and cuts every foe in its way. Also more spirits, a faster walk, and it slips from some blasts. |
+| Form shifting | Each pair of gates offers two forms. The same form again raises it, up to level 3. Another form starts at level 1. From the second cycle on the gates are drawn anew. One side of every second pair has a price: it takes 20% of the swarm and gives one level more. |
+| Air | **Wind blade:** a wide crescent that flies ahead and cuts whole rows. Also more spirits, a faster walk, and it slips from some blasts. |
 | Fire | **Ember:** flies in an arc, bursts among foes and leaves burning ground. Best against barricades. |
-| Earth | **Stone ward:** a ring that throws foes back, breaks spells and raised arms, and renews the armor of each spirit. Best against brutes. |
-| Lightning | **Chain bolt:** leaps from foe to foe and holds each one for 0.6 seconds. Also a stronger Spirit Link. |
+| Earth | **Stone ward:** a ring that throws foes back, breaks spells and raised arms, swallows what the shrine casts, and gives every third spirit new armor. Best against brutes. |
+| Lightning | **Chain bolt:** leaps from foe to foe and holds each one for 0.8 seconds. Also a stronger Spirit Link. |
 | Soul Harvest | Fallen foes leave sparks. The swarm absorbs them in the middle of the fight and grows. A spread swarm reaches further. |
 | Spirit Link | A gathered swarm of 10 or more ties itself together while there is something to cut: it cuts roots and hurts every foe it touches. The link runs out and comes back faster while the swarm is spread. |
-| Ritual Assault | The swarm charges the seal in front of the shrine by itself. One large bar shows the seal, one clock counts down 24 seconds. Every spirit strikes, fire strikes the seal 1.3 times as hard, and the Spirit Link tears at it. The player steers out of the shrine's rings. The seal cracks at each third, which clears the small foes around it and stops the shrine for a moment. It breaks and the shrine is free, or the time runs out and the run is lost. There is no third way. |
+| Ritual Assault | The swarm charges the seal in front of the shrine by itself. One large bar shows the seal, one clock counts down 24 seconds, one second less with each cycle down to 15. Every spirit strikes, fire strikes the seal 1.5 times as hard, and the Spirit Link tears at it. The player steers out of the shrine's rings. The seal cracks at each third, which clears the small foes around it and stops the shrine for a moment. It breaks and the swarm bursts on into the next cycle, or the time runs out and the run is lost. |
 
 A sign beside a strength bar shows the form that hurts it most. Barricades crack and burn as they lose strength. Once nothing is left on the path, the swarm runs to the shrine. Two arrows over a gate mean that it raises the present form. During a run the screen shows only the number of spirits, one dot for each level, the way and the pause button. The bar of the Spirit Link appears while it matters. Hints are signs without words. Each one shows once, for two seconds.
 
@@ -38,9 +38,11 @@ Every gate also answers at once, and the game stands still for 0.07 seconds so i
 | Earth | hops, lands flat as one block | is thrown back by a wedge of breaking ground, planks crack |
 | Lightning | jumps apart in a zigzag and crackles for a second | stands still for 1.2 seconds, arcs run over the planks and along the railing |
 
-The great attack of a form comes by itself every 1.2 to 3.4 seconds, as soon as something is in reach. More spirits and higher levels make it stronger (`GameConfig.power`, rules in `Swarm+Powers`). Each form also has its own spirit shape, gate, sign, single strike and sound.
+The great attack of a form comes by itself every 1.2 to 4.4 seconds, as soon as something is in reach. More spirits and higher levels make it stronger (`GameConfig.power`, rules in `Swarm+Powers`). Each form also has its own spirit shape, gate, sign, single strike and sound.
 
-There are five stages. After them the path starts again with more corruption, without an end.
+**Endless cycles.** A run has no last stage. When a seal breaks, the game stands still for 0.16 seconds, and the swarm bursts through the shrine for 1.2 seconds, straight into the next path. No panel comes in between. The multiplier of the run grows by 0.5 up to 5 and multiplies all essence. A broken seal pays at once and opens its next cycle in the menu. The run ends only when the swarm is gone or the clock at a seal runs out. There are five paths, which repeat with more corruption.
+
+Every cycle is harder (`GameConfig.Cycle`): foes and seals are stronger, imps more numerous, everything is faster, roots bite more, blasts take a larger part of a large swarm, groups of brutes gain one more, and new spirits cost more sparks.
 
 ## Where things are
 
@@ -77,7 +79,7 @@ After a change in `Web/src`, run what applies: `python3 Tools/build-web.py` (bro
 **Ads (AdMob).** While the ad unit IDs are empty, debug builds show a test card and release builds show no ads. Launch with `-googleAds YES` to try Google's public test ads.
 
 - Videos that the player chooses: call the spirits back once per run, or double the essence of a run.
-- Short ads: only from a result to the next stage or the menu, after at least 2 runs and 3 minutes. Never during a run and never before **Try again** or **Restart**. Remove Ads turns them off. Chosen videos stay.
+- Short ads: only from a result to a later cycle or the menu, after at least 2 runs and 3 minutes. Never during a run and never before **Try again** or **Restart**. Remove Ads turns them off. Chosen videos stay.
 - No connection, no ad or a failed ad never holds up the game.
 
 **Reminders.** Two local notifications, after one and after three days without playing, never at night. Opening or leaving the game plans them anew, so they never pile up. The game asks once, after the first freed shrine, and never at the first launch. The switch is in the settings.

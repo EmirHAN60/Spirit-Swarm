@@ -46,7 +46,7 @@ extension Swarm {
 
     // MARK: Air
 
-    /// A crescent of wind that flies ahead and cuts through everything in its way.
+    /// A wide crescent of wind that flies ahead and cuts through whole rows.
     private mutating func blow(at foe: Int?, power: Double) {
         typealias Config = GameConfig.Gust
         let edge = radius * 0.6, startX = foe.map { min(x + edge, max(x - edge, enemies[$0].x)) } ?? x
@@ -155,9 +155,14 @@ extension Swarm {
             enemies[index].warn = 0
             for blast in blasts.indices where blasts[blast].caster == enemy.id { blasts[blast].caster = Blast.broken }
         }
+        // The ward also swallows what the shrine casts at the swarm.
+        for index in blasts.indices where blasts[index].caster == 0 && isWithin(blasts[index].x, blasts[index].y, reach) {
+            blasts[index].caster = Blast.broken
+        }
         if let wall, walls[wall].y - y < reach + GameConfig.Wall.thick { hitWall(wall, power * GameConfig.power(.earth).wall) }
         if isSeal { shrine.hp -= power * GameConfig.Ritual.power }
-        for index in spirits.indices { spirits[index].armor = max(spirits[index].armor, 1) }
+        // Every third spirit gets new armor.
+        for index in stride(from: 0, to: count, by: 3) { spirits[index].armor = max(spirits[index].armor, 1) }
     }
 
     // MARK: Lightning

@@ -54,8 +54,9 @@ final class ShopTests: XCTestCase {
         var profile = Profile()
         XCTAssertEqual(profile.finish(stage: 1, isWon: false, stars: 0, spirits: 0, share: 0.5), 12)
         XCTAssertEqual(profile.unlocked, 1)
-        XCTAssertEqual(profile.finish(stage: 1, isWon: true, stars: 2, spirits: 40, share: 1), 98)
-        XCTAssertEqual(profile.finish(stage: 1, isWon: true, stars: 1, spirits: 40, share: 1), 58)
+        XCTAssertEqual(profile.finish(stage: 1, isWon: true, stars: 2, spirits: 40, share: 1), 79)
+        XCTAssertEqual(profile.finish(stage: 1, isWon: true, stars: 1, spirits: 40, share: 1), 39)
+        XCTAssertEqual(profile.finish(stage: 1, isWon: true, stars: 1, spirits: 40, share: 1, multiplier: 1.5), 58)
         XCTAssertEqual(profile.unlocked, 2)
         XCTAssertEqual(profile.best[1], 2, "The best result stays")
         XCTAssertEqual(profile.gems, 0, "Playing never gives gems")
@@ -152,9 +153,22 @@ final class ShopTests: XCTestCase {
         return (GameModel(store: ProfileStore(defaults: defaults), ads: ads, shop: Store(prefix: "", defaults: defaults)), ads)
     }
 
-    private func end(_ model: GameModel, _ phase: Swarm.Phase) {
-        var swarm = Swarm(number: model.stage)
-        swarm.phase = phase
+    /// A run that broke this many seals and then ended for good.
+    static func ended(_ number: Int, seals: Int) -> Swarm {
+        var swarm = Swarm(number: number)
+        for _ in 0..<seals {
+            swarm.events = []
+            swarm.breakSeal()
+        }
+        swarm.phase = .lost
+        swarm.revive()
+        swarm.phase = .lost
+        return swarm
+    }
+
+    private func end(_ model: GameModel, seals: Int) {
+        let swarm = Self.ended(model.stage, seals: seals)
+        if seals > 0 { model.scene.onStep(swarm) }
         model.scene.onEnd(swarm)
         if model.screen == .revive { model.answerRevive(false) }
     }
@@ -165,7 +179,7 @@ final class ShopTests: XCTestCase {
         ads.now = { start + 1000 }
         for _ in 0..<3 {
             model.play(1)
-            end(model, .lost)
+            end(model, seals: 0)
             model.restart()
             XCTAssertEqual(provider.breaks, 0, "Never on a retry")
             XCTAssertNil(model.screen)
@@ -174,19 +188,19 @@ final class ShopTests: XCTestCase {
         model.leave()
         XCTAssertEqual(provider.breaks, 0, "Never out of a run")
         model.play(1)
-        end(model, .won)
+        end(model, seals: 1)
         model.goOn()
         XCTAssertEqual(provider.breaks, 1)
         XCTAssertEqual(model.stage, 2)
         for _ in 0..<3 {
-            end(model, .won)
+            end(model, seals: 1)
             model.leave()
             model.play(1)
         }
         XCTAssertEqual(provider.breaks, 1, "At most every three minutes")
         ads.now = { start + 2000 }
         model.shop.onOwned(["noads"])
-        end(model, .won)
+        end(model, seals: 1)
         model.goOn()
         XCTAssertEqual(provider.breaks, 1, "Remove Ads")
         XCTAssertTrue(model.ads.isVideoReady, "Chosen videos stay")
@@ -199,7 +213,7 @@ final class ShopTests: XCTestCase {
         ads.now = { start + 1000 }
         ads.runEnded()
         model.play(1)
-        end(model, .won)
+        end(model, seals: 1)
         model.goOn()
         XCTAssertEqual(model.screen, .result)
         model.goOn()
@@ -210,7 +224,7 @@ final class ShopTests: XCTestCase {
     func testVideosPayOnlyWhenWatched() {
         let provider = TestAds(), (model, _) = makeGame(provider)
         model.play(1)
-        end(model, .won)
+        end(model, seals: 1)
         let essence = model.profile.essence
         provider.isEarned = false
         model.doubleEssence()
@@ -232,10 +246,10 @@ final class ShopTests: XCTestCase {
     func testEverythingWorksOffline() {
         let (model, _) = makeGame(nil)
         model.play(1)
-        end(model, .lost)
+        end(model, seals: 0)
         XCTAssertEqual(model.screen, .result, "No video, no question")
         model.restart()
-        end(model, .won)
+        end(model, seals: 1)
         model.goOn()
         XCTAssertNil(model.screen)
         XCTAssertEqual(model.stage, 2)
@@ -263,8 +277,26 @@ final class ShopTests: XCTestCase {
         for _ in 0..<30 { model.scene.advance(1.0 / 60) }
         XCTAssertEqual(model.scene.swarm.y, y, "Paused")
         model.resume()
-        for _ in 0..<(60 * 200) where model.screen == nil { model.scene.advance(1.0 / 60) }
+        for _ in 0..<(60 * 600) where model.screen == nil { model.scene.advance(1.0 / 60) }
         XCTAssertEqual(model.screen, .result)
+    }
+
+    /// A broken seal opens no panel and pays at once.
+    func testABrokenSealGoesStraightOn() throws {
+        let (model, _) = makeGame(nil)
+        model.play(1)
+        model.scene.onStep(Self.ended(1, seals: 1))
+        XCTAssertNil(model.screen)
+        let paid = model.profile.essence
+        XCTAssertGreaterThan(paid, 0)
+        XCTAssertEqual(model.profile.unlocked, 2)
+        XCTAssertEqual(model.hud.values.multiplier, 1.5)
+        model.scene.onEnd(Self.ended(1, seals: 1))
+        let result = try XCTUnwrap(model.result)
+        XCTAssertEqual(result.seals, 1)
+        XCTAssertEqual(result.cycle, 2)
+        XCTAssertEqual(result.essence, model.profile.essence, "The seal and the last path together")
+        XCTAssertGreaterThan(result.essence, paid)
     }
 
     // MARK: StoreKit

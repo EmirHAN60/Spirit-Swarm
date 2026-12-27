@@ -13,7 +13,7 @@ enum Pilot {
         let gate = swarm.gates.first { $0.taken == 0 }
         if swarm.phase == .path {
             if let gate, gate.y - swarm.y < 260 {
-                goalX = worth(swarm, gate.left, from: gate.y) >= worth(swarm, gate.right, from: gate.y) ? -70 : 70
+                goalX = worth(swarm, gate, -1) >= worth(swarm, gate, 1) ? -70 : 70
             }
             isHeld = holdsOnPath(swarm)
         } else {
@@ -41,11 +41,13 @@ enum Pilot {
         return swarm.enemies.filter { $0.isAwake && swarm.isWithin($0.x, $0.y, reach) }.count
     }
 
-    /// How much a form helps until the next gate.
-    private static func worth(_ swarm: Swarm, _ form: Form, from: Double) -> Double {
+    /// How much one side of a gate helps until the next gate.
+    private static func worth(_ swarm: Swarm, _ gate: Gate, _ side: Int) -> Double {
+        let form = side < 0 ? gate.left : gate.right, from = gate.y
         let until = swarm.gates.first { $0.y > from }?.y ?? swarm.arena + 1
         var worth = form == swarm.form ? 3.0 : 0
         if form == .air { worth += 4 }
+        if gate.risk == side { worth += swarm.count >= 45 ? 4 : -20 }
         if form == .fire { worth += 9 * Double(swarm.walls.filter { $0.y > from && $0.y < until }.count) }
         for enemy in swarm.enemies where enemy.y > from && enemy.y < until {
             switch (enemy.kind, form) {

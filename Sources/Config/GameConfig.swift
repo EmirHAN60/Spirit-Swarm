@@ -9,6 +9,41 @@ enum GameConfig {
     /// Spirits left for the second and the third star.
     static let stars = [30, 55]
 
+    /// A broken seal is not the end: the swarm bursts through the shrine and is on the next path at once.
+    /// `heat` counts the broken seals of this run and the five paths that were all walked before. It makes everything harder.
+    enum Cycle {
+        static let burst = 1.2
+        static let calm = 0.8
+        /// The next path begins this far behind the shrine.
+        static let beyond = 60.0
+        static let gift = 6
+        static let multiplier = 0.5
+        static let mostMultiplier = 5.0
+        /// For each broken seal of the run.
+        static let hard = 0.14
+        /// At most this many times the imps.
+        static let crowd = 1.6
+        static let pace = 0.05
+        static let mostPace = 1.35
+        /// The clock at the seal loses this much each time.
+        static let seconds = 1.0
+        static let leastSeconds = 15.0
+        static let bite = 1
+        static let mostBite = 9
+        /// The part of a large swarm that one blast takes.
+        static let blast = 0.16
+        static let blastStep = 0.02
+        static let mostBlast = 0.3
+        /// Behind every second gate one side takes this part of the swarm and gives one level more.
+        static let toll = 0.2
+        /// From this heat on a group of brutes has one more.
+        static let thirdBrute = 2
+        /// A new spirit costs more sparks on later paths and in a large swarm.
+        static let souls = 0.3
+        static let large = 40
+        static let largeStep = 12.0
+    }
+
     /// The swarm itself.
     enum Swarm {
         static let start = 20
@@ -36,14 +71,14 @@ enum GameConfig {
         static let maxLevel = 3
         static let power = 0.2
         static let gift = 3
-        static let airGift = 7
-        static let airShare = 0.18
+        static let airGift = 5
+        static let airShare = 0.1
         static let airWalk = 1.18
-        static let airCooldown = 0.68
+        static let airCooldown = 0.82
         static let airDodge = 0.35
         static let fireWall = 2.5
-        static let earthPush = 7.0
-        static let earthBrute = 2.2
+        static let earthPush = 3.0
+        static let earthBrute = 1.8
     }
 
     /// The great attack of a form. It comes every `every` seconds, once something is within `sight` of the edge of the swarm.
@@ -65,10 +100,10 @@ enum GameConfig {
         }
     }
 
-    private static let airPower = Power(every: 1.6, sight: 210, damage: 1.7, perSpirit: 0.03, wall: 2)
-    private static let firePower = Power(every: 1.35, sight: 150, damage: 2.6, perSpirit: 0.055, wall: 6)
-    private static let earthPower = Power(every: 3.4, sight: 40, damage: 1.8, perSpirit: 0.04, wall: 3)
-    private static let lightningPower = Power(every: 1.2, sight: 130, damage: 2.8, perSpirit: 0.05, wall: 2)
+    private static let airPower = Power(every: 1.6, sight: 210, damage: 1.5, perSpirit: 0.03, wall: 2)
+    private static let firePower = Power(every: 1.15, sight: 150, damage: 3, perSpirit: 0.07, wall: 6)
+    private static let earthPower = Power(every: 4.4, sight: 40, damage: 1.8, perSpirit: 0.03, wall: 3)
+    private static let lightningPower = Power(every: 1.2, sight: 130, damage: 3.2, perSpirit: 0.055, wall: 3)
 
     /// What a gate does at once, to the swarm and to everything up to `reach` ahead.
     struct Answer {
@@ -112,8 +147,8 @@ enum GameConfig {
     enum Gust {
         static let speed = 430.0
         static let range = 330.0
-        static let half = 46.0
-        static let halfStep = 10.0
+        static let half = 84.0
+        static let halfStep = 12.0
     }
 
     /// Fire: a bursting ember and the ground that burns after it.
@@ -121,15 +156,15 @@ enum GameConfig {
         static let flight = 0.45
         static let radius = 54.0
         static let radiusStep = 8.0
-        static let burn = 3.2
-        static let burnSeconds = 1.6
+        static let burn = 4.5
+        static let burnSeconds = 2.2
     }
 
     /// Earth: a ring of stone.
     enum Ward {
         static let reach = 62.0
         static let reachStep = 8.0
-        static let push = 52.0
+        static let push = 44.0
         /// Brutes and hexers move only this part of it.
         static let heavy = 0.2
         static let brute = 3.0
@@ -137,10 +172,10 @@ enum GameConfig {
 
     /// Lightning: a bolt from foe to foe.
     enum Chain {
-        static let jumps = 4
-        static let leap = 95.0
+        static let jumps = 5
+        static let leap = 100.0
         static let keep = 0.88
-        static let hold = 0.6
+        static let hold = 0.8
     }
 
     /// Spirit Link.
@@ -157,7 +192,7 @@ enum GameConfig {
         static let bolt = 1.5
     }
 
-    /// A blast takes at most this many spirits.
+    /// A blast takes at most this many spirits, or a part of a large swarm (`Cycle.blast`).
     enum Blast {
         static let most = 14
     }
@@ -198,7 +233,7 @@ enum GameConfig {
         static let cracks = 3
         static let souls = 8
         static let burst = 150.0
-        static let fire = 1.3
+        static let fire = 1.5
         /// How much harder the Spirit Link burns the seal than a foe.
         static let linked = 6.0
         /// And how much harder the great attacks do.

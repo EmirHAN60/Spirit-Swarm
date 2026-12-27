@@ -17,7 +17,7 @@ struct HUDView: View {
                 } else {
                     track(Double(hud.values.way) / 100, color: .cream, height: 6).padding(.top, 8).accessibilityHidden(true)
                 }
-                if let line = hud.line { BriefLine(key: line, tint: tint).id(hud.lines).padding(.top, 12) }
+                if let line = hud.line { BriefLine(words: line, tint: tint).id(hud.lines).padding(.top, 12) }
                 Spacer()
                 hint
                 link.padding(.top, 12)
@@ -47,8 +47,25 @@ struct HUDView: View {
             .shadow(color: .night, radius: 4)
             .allowsHitTesting(false)
             Spacer()
-            Color.clear.frame(width: 48, height: 48).allowsHitTesting(false)
+            multiplier
         }
+    }
+
+    /// It grows with every broken seal.
+    private var multiplier: some View {
+        Text(verbatim: hud.values.multiplier > 1 ? "×" + hud.values.multiplier.formatted() : "")
+            .font(.forest(21, .bold)).lineLimit(1).fixedSize().foregroundStyle(Color(uiColor: Theme.warm))
+            .shadow(color: .night, radius: 3)
+            .keyframeAnimator(initialValue: 1.0, trigger: hud.values.multiplier) { number, size in
+                number.scaleEffect(size, anchor: .trailing)
+            } keyframes: { _ in
+                CubicKeyframe(1.6, duration: 0.12)
+                CubicKeyframe(1, duration: 0.3)
+            }
+            .frame(width: 48, height: 48, alignment: .trailing)
+            .allowsHitTesting(false)
+            .accessibilityLabel(L10n.text("multiplier"))
+            .accessibilityValue(Text(hud.values.multiplier, format: .number))
     }
 
     /// One dot for each level. The color and the shape of the swarm tell the form.
@@ -135,19 +152,19 @@ private struct SealBar: View {
     }
 }
 
-/// What the new form does, or what the last charge is about. It goes away by itself.
+/// What the new form does, what the last charge is about, or which cycle begins. It goes away by itself.
 private struct BriefLine: View {
-    let key: String
+    let words: String
     let tint: Color
     @State private var isSeen = true
 
-    init(key: String, tint: Color) {
-        self.key = key
+    init(words: String, tint: Color) {
+        self.words = words
         self.tint = tint
     }
 
     var body: some View {
-        Text(L10n.text(key))
+        Text(words)
             .font(.forest(17)).multilineTextAlignment(.center)
             .foregroundStyle(tint)
             .shadow(color: .night, radius: 3)

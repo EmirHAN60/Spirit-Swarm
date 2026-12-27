@@ -101,8 +101,13 @@ final class SwarmTests: XCTestCase {
         swarm.advance(dx: 0, isHeld: false)
         XCTAssertTrue(swarm.blasts.isEmpty, "The spell is broken")
         XCTAssertGreaterThan(swarm.enemies[0].y, 60)
-        XCTAssertTrue(swarm.spirits.allSatisfy { $0.armor == 1 })
+        XCTAssertEqual(swarm.spirits.filter { $0.armor == 1 }.count, 7, "Every third of twenty")
         XCTAssertLessThan(swarm.enemies[0].hp, 500)
+        // Also what the shrine casts.
+        swarm.powerIn = 0
+        swarm.cast(x: 0, y: swarm.y, radius: 200, warn: 0.2, by: 0)
+        swarm.advance(dx: 0, isHeld: false)
+        XCTAssertTrue(swarm.blasts.isEmpty)
     }
 
     func testABoltLeapsFromFoeToFoeAndHoldsThem() {
@@ -287,11 +292,75 @@ final class SwarmTests: XCTestCase {
             XCTAssertLessThan(swarm.y, swarm.sealY)
             before = swarm.y
         }
-        XCTAssertEqual(swarm.phase, .won)
+        XCTAssertEqual(swarm.phase, .burst)
         XCTAssertEqual(cracks, 2)
-        XCTAssertEqual(swarm.sealBroken, 1)
-        XCTAssertGreaterThan(swarm.timeLeft, 0)
-        XCTAssertGreaterThanOrEqual(swarm.stars, 1)
+        XCTAssertEqual(swarm.broken.count, 1)
+        XCTAssertGreaterThanOrEqual(swarm.broken[0].stars, 1)
+    }
+
+    // MARK: Endless cycles
+
+    func testABrokenSealLeadsToTheNextPathWithoutAStop() {
+        var swarm = swarmAtTheShrine()
+        let shrineY = swarm.shrine.y, count = swarm.count
+        swarm.enemies = [Enemy(id: 900, kind: .brute, x: 0, y: swarm.sealY, hp: 500, maxHP: 500, wait: 0)]
+        swarm.shrine.hp = 0
+        swarm.advance(dx: 0, isHeld: false)
+        XCTAssertEqual(swarm.phase, .burst)
+        XCTAssertEqual(swarm.stage.number, 2)
+        XCTAssertEqual(swarm.multiplier, 1.5)
+        XCTAssertFalse(swarm.enemies.contains { $0.id == 900 }, "The old foes are gone")
+        XCTAssertEqual(swarm.gates.count, 3, "The next gates are there at once")
+        XCTAssertGreaterThan(swarm.count, count)
+        var steps = 0
+        while swarm.phase == .burst, steps < 200 {
+            let before = swarm.y
+            swarm.advance(dx: 0, isHeld: false)
+            XCTAssertGreaterThan(swarm.y, before)
+            steps += 1
+        }
+        XCTAssertEqual(Double(steps) * GameConfig.step, GameConfig.Cycle.burst, accuracy: 0.05)
+        XCTAssertEqual(swarm.phase, .path)
+        XCTAssertGreaterThan(swarm.y, shrineY)
+        XCTAssertEqual(swarm.y, swarm.origin, accuracy: 5)
+        XCTAssertEqual(swarm.lost, 0)
+        while swarm.gates[0].taken == 0, swarm.time < 60 { swarm.advance(dx: 0, isHeld: false) }
+        XCTAssertGreaterThan(swarm.heat, 0)
+    }
+
+    func testEveryCycleIsHarder() {
+        var swarm = Swarm(number: 1), last = swarm
+        for index in 1...12 {
+            swarm.enemies = []
+            swarm.breakSeal()
+            XCTAssertEqual(swarm.heat, index + index / 5)
+            XCTAssertGreaterThan(swarm.hard, last.hard)
+            XCTAssertGreaterThanOrEqual(swarm.pace, last.pace)
+            XCTAssertLessThanOrEqual(swarm.timeLeft, last.timeLeft)
+            XCTAssertGreaterThanOrEqual(swarm.timeLeft, GameConfig.Cycle.leastSeconds)
+            XCTAssertGreaterThanOrEqual(swarm.multiplier, last.multiplier)
+            XCTAssertGreaterThan(swarm.soulsPerSpirit, last.soulsPerSpirit)
+            for (place, gate) in swarm.gates.enumerated() {
+                XCTAssertNotEqual(gate.left, gate.right)
+                XCTAssertEqual(gate.risk != 0, place % 2 == 1)
+            }
+            last = swarm
+        }
+        XCTAssertEqual(swarm.multiplier, GameConfig.Cycle.mostMultiplier)
+        XCTAssertLessThanOrEqual(swarm.pace, GameConfig.Cycle.mostPace)
+    }
+
+    func testARiskyGateTakesSpiritsAndGivesOneLevelMore() {
+        var risky = emptySwarm()
+        risky.gates = [Gate(y: 0.5, left: .fire, right: .fire, risk: 1)]
+        risky.advance(dx: 0, isHeld: false)
+        XCTAssertEqual(risky.lost, 4)
+        XCTAssertEqual(risky.level, 2)
+        var safe = emptySwarm()
+        safe.gates = [Gate(y: 0.5, left: .fire, right: .fire, risk: -1)]
+        safe.advance(dx: 0, isHeld: false)
+        XCTAssertEqual(safe.lost, 0)
+        XCTAssertEqual(safe.level, 1)
     }
 
     func testTheLastChargeAlwaysEndsWithItsClock() {
@@ -320,7 +389,7 @@ final class SwarmTests: XCTestCase {
         swarm.shrine.hp = 0
         swarm.timeLeft = GameConfig.step / 2
         swarm.advance(dx: 0, isHeld: false)
-        XCTAssertEqual(swarm.phase, .won)
+        XCTAssertEqual(swarm.phase, .burst)
     }
 
     func testTheSpiritLinkBurnsTheSeal() {

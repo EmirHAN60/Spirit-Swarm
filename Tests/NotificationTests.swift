@@ -115,28 +115,24 @@ final class NotificationTests: XCTestCase {
             )
             await model.notifications.renew().value
             model.play(1)
-            model.scene.onEnd(ended(1, .lost))
+            model.scene.onEnd(ShopTests.ended(1, seals: 0))
             model.leave()
             XCTAssertEqual(model.screen, .menu, "A lost run does not ask")
             model.play(1)
-            model.scene.onEnd(ended(1, .won))
+            model.scene.onStep(ShopTests.ended(1, seals: 1))
+            model.scene.onEnd(ShopTests.ended(1, seals: 1))
             XCTAssertEqual(model.screen, .result)
             model.goOn()
             XCTAssertEqual(model.screen, .remind)
             await model.answerReminders(isYes)?.value
-            XCTAssertNil(model.screen, "The next stage is open")
+            XCTAssertNil(model.screen, "The next path is open")
             XCTAssertEqual(model.stage, 2)
             XCTAssertEqual(model.notifications.isOn, isYes)
-            model.scene.onEnd(ended(2, .won))
+            model.scene.onStep(ShopTests.ended(2, seals: 1))
+            model.scene.onEnd(ShopTests.ended(2, seals: 1))
             model.leave()
             XCTAssertEqual(model.screen, .menu, "Asked once")
         }
-    }
-
-    private func ended(_ stage: Int, _ phase: Swarm.Phase) -> Swarm {
-        var swarm = Swarm(number: stage)
-        swarm.phase = phase
-        return swarm
     }
 
     func testTheWordsAreThere() {

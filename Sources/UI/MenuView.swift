@@ -123,10 +123,11 @@ private struct ResultMenu: View {
     var body: some View {
         if let result = model.result {
             Sheet {
-                SheetTitle(result.isWon ? "won" : result.isLate ? "late" : "lost")
-                if result.isWon { StarRow(count: result.stars) }
+                SheetTitle(result.isLate ? "late" : "lost")
                 if let seal = result.seal { row("seal.broken", (Double(seal) / 100).formatted(.percent.precision(.fractionLength(0)))) }
-                row("spirits.left", "\(result.spirits)")
+                row("cycle.reached", "\(result.cycle)")
+                row("seals", "\(result.seals)")
+                row("multiplier", "×" + result.multiplier.formatted())
                 row("spirits.most", "\(result.peak)")
                 row("harvested", "\(result.harvested)")
                 Text(L10n.text("essence.earned", result.essence * (result.isDoubled ? 2 : 1)))
@@ -136,12 +137,8 @@ private struct ResultMenu: View {
                 } else if model.ads.isVideoReady {
                     Button(L10n.text("essence.double")) { model.doubleEssence() }.buttonStyle(StoneButton())
                 }
-                if result.isWon {
-                    Button(L10n.text("next")) { model.goOn() }.buttonStyle(StoneButton(look: .main))
-                    Button(L10n.text("restart")) { model.restart() }.buttonStyle(StoneButton())
-                } else {
-                    Button(L10n.text("again")) { model.restart() }.buttonStyle(StoneButton(look: .main))
-                }
+                Button(L10n.text("again")) { model.restart() }.buttonStyle(StoneButton(look: .main))
+                if result.seals > 0 { Button(L10n.text("next", result.cycle)) { model.goOn() }.buttonStyle(StoneButton()) }
                 Button(L10n.text("menu")) { model.leave() }.buttonStyle(StoneButton())
             }
         }

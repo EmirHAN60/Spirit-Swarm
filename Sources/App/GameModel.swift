@@ -11,8 +11,10 @@ final class GameModel: ObservableObject {
     }
 
     struct Result {
-        let isWon: Bool
-        let stars, spirits, peak, harvested, essence: Int
+        /// The cycle that ended the run, and how many seals broke before it.
+        let cycle, seals: Int
+        let multiplier: Double
+        let peak, harvested, essence: Int
         /// In hundredths, if the swarm reached the seal and could not break it.
         var seal: Int?
         var isLate = false
@@ -28,7 +30,7 @@ final class GameModel: ObservableObject {
             scene.wear(skin: profile.skin, aura: profile.aura)
         }
     }
-    /// The stage that the main menu shows, or that is being played.
+    /// The cycle that the main menu shows, or that the run began with.
     @Published private(set) var stage: Int
     @Published private(set) var result: Result?
     /// What the shop and the settings answer.
@@ -46,6 +48,8 @@ final class GameModel: ObservableObject {
     private let store: ProfileStore
     private let sounds = SoundPlayer()
     private let haptics = Haptics()
+    /// What the broken seals of this run have paid.
+    private var earned = 0
     /// Where "Back" leads.
     private var before = Screen.menu
     /// What was pressed before the question about reminders came.
@@ -75,6 +79,7 @@ final class GameModel: ObservableObject {
             for event in swarm.events { for sound in Self.sounds(of: event) { sounds.hear(sound) } }
             if hud.isTicking { sounds.hear(.tick) }
             haptics.feel(swarm.events)
+            for case .won in swarm.events { payForSeal(swarm) }
         }
         scene.onFrame = { [weak self] in self?.sounds.playHeard() }
         hud.seen = store.seenHints
@@ -171,6 +176,7 @@ final class GameModel: ObservableObject {
         sounds.play(.press)
         stage = number
         result = nil
+        earned = 0
         scene.start(number: number, levels: profile.levels, skin: profile.skin, aura: profile.aura, mode: .play)
         hud.show(scene.swarm)
         screen = nil
@@ -201,12 +207,22 @@ final class GameModel: ObservableObject {
         }
     }
 
+    /// A broken seal pays at once, so nothing is lost when the app closes in the middle of a run.
+    private func payForSeal(_ swarm: Swarm) {
+        guard let seal = swarm.broken.last else { return }
+        earned += profile.finish(
+            stage: seal.number, isWon: true, stars: seal.stars, spirits: seal.spirits, share: 1, multiplier: seal.multiplier
+        )
+    }
+
     private func finish(_ swarm: Swarm) {
-        let isWon = swarm.phase == .won
-        let essence = profile.finish(stage: swarm.stage.number, isWon: isWon, stars: swarm.stars, spirits: swarm.count, share: swarm.share)
+        earned += profile.finish(
+            stage: swarm.stage.number, isWon: false, stars: 0, spirits: swarm.count, share: swarm.share, multiplier: swarm.multiplier
+        )
         result = Result(
-            isWon: isWon, stars: swarm.stars, spirits: swarm.count, peak: swarm.peak, harvested: swarm.harvested, essence: essence,
-            seal: isWon || swarm.y < swarm.arena ? nil : min(99, Int(swarm.sealBroken * 100)), isLate: !isWon && swarm.count > 0
+            cycle: swarm.stage.number, seals: swarm.broken.count, multiplier: swarm.multiplier, peak: swarm.peak,
+            harvested: swarm.harvested, essence: earned,
+            seal: swarm.y < swarm.arena ? nil : min(99, Int(swarm.sealBroken * 100)), isLate: swarm.count > 0
         )
         ads.runEnded()
         screen = .result
@@ -232,23 +248,27 @@ final class GameModel: ObservableObject {
         }
     }
 
-    /// To the next stage. Now and then an ad comes first, but whatever happens to it, the stage opens.
+    /// A new swarm from the last cycle on. Now and then an ad comes first, but whatever happens to it, the path opens.
     func goOn() {
+        guard let cycle = result?.cycle else { return }
         askAboutReminders { [weak self] in
             self?.ads.between {
                 guard let self else { return }
-                self.play(self.stage + 1)
+                self.play(cycle)
             }
         }
     }
 
     func leave() {
         // Leaving in the middle of a run is not a break between runs.
-        guard let result else { return showMenu() }
+        guard let result else {
+            stage = min(scene.swarm.stage.number, profile.unlocked)
+            return showMenu()
+        }
         askAboutReminders { [weak self] in
             self?.ads.between {
                 guard let self else { return }
-                if result.isWon { self.stage += 1 }
+                self.stage = min(result.cycle, self.profile.unlocked)
                 self.showMenu()
             }
         }
@@ -328,7 +348,7 @@ final class GameModel: ObservableObject {
 
     /// After the first freed shrine the game asks once whether it may remind. Then `next` goes on, whatever the answer is.
     private func askAboutReminders(then next: @escaping () -> Void) {
-        guard result?.isWon == true, notifications.shouldAsk else { return next() }
+        guard let result, result.seals > 0, notifications.shouldAsk else { return next() }
         afterReminders = next
         screen = .remind
     }

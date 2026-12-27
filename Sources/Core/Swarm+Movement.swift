@@ -20,6 +20,12 @@ extension Swarm {
         let edge = GameConfig.lane - Config.edge, most = Config.steer * dt
         targetX = min(edge, max(-edge, targetX + dx))
         x += min(most, max(-most, targetX - x))
+        if phase == .burst {
+            y += burstSpeed * dt
+            burstLeft -= dt
+            if burstLeft <= 0 { phase = .path }
+            return
+        }
         if phase == .ritual {
             // Nothing stops the last charge before the seal.
             y = max(y, min(y + GameConfig.Ritual.charge * dt, sealY - front))
@@ -35,7 +41,7 @@ extension Swarm {
     /// Barricades and brutes stop the swarm, and close foes slow it down.
     private mutating func walk(_ dt: Double) {
         let front = self.front
-        var speed = GameConfig.Swarm.walk * (form == .air ? GameConfig.Form.airWalk : 1)
+        var speed = GameConfig.Swarm.walk * pace * (form == .air ? GameConfig.Form.airWalk : 1)
         var limit = Double.infinity
         var isBusy = false
         for wall in walls where wall.hp > 0 && wall.y > y {
@@ -74,17 +80,28 @@ extension Swarm {
     mutating func passGates() {
         for index in gates.indices where gates[index].taken == 0 && gates[index].y <= y {
             gates[index].taken = x < 0 ? -1 : 1
-            shift(to: x < 0 ? gates[index].left : gates[index].right)
+            let isRisky = gates[index].risk == gates[index].taken
+            if isRisky { pay() }
+            shift(to: x < 0 ? gates[index].left : gates[index].right, levels: isRisky ? 2 : 1)
         }
     }
 
-    /// The same form again makes it stronger. Another form starts at its first level.
-    private mutating func shift(to new: Form) {
+    /// The price of a risky gate. No armor helps against it.
+    private mutating func pay() {
+        for _ in 0..<Int(Double(count) * GameConfig.Cycle.toll) {
+            let spirit = spirits.removeLast()
+            events.append(.fade(x: spirit.x, y: spirit.y))
+            lost += 1
+        }
+    }
+
+    /// The same form again makes it stronger. Another form starts anew.
+    private mutating func shift(to new: Form, levels: Int) {
         typealias Config = GameConfig.Form
-        level = form == new ? min(Config.maxLevel, level + 1) : 1
+        level = min(Config.maxLevel, (form == new ? level : 0) + levels)
         form = new
         powerIn = GameConfig.firstPower
-        let armor = new == .earth ? (level > 1 ? 2 : 1) : 0
+        let armor = new == .earth ? (level > 2 ? 2 : 1) : 0
         for index in spirits.indices { spirits[index].armor = armor }
         let gift = new == .air ? Config.airGift + Int(Double(count) * Config.airShare) : Config.gift
         let added = grow(gift, x: x, y: y)

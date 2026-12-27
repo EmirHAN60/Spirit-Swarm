@@ -9,10 +9,7 @@ extension Swarm {
         timeLeft = max(0, timeLeft - dt)
         if shrine.hp <= 0 {
             shrine.hp = 0
-            phase = .won
-            blasts = []
-            events.append(.won(x: shrine.x, y: shrine.y))
-            return
+            return breakSeal()
         }
         if timeLeft <= 0 {
             phase = .lost
@@ -39,7 +36,7 @@ extension Swarm {
     }
 
     private mutating func sendWave() {
-        let size = Double(stage.wave + waves / 3) * stage.corruption.squareRoot()
+        let size = Double(stage.wave + waves / 3) * hard.squareRoot()
         for index in 0..<Int((size + 0.5).rounded(.down)) {
             let side = index % 2 == 0 ? -1.0 : 1.0
             let impX = side * (60 + random.next() * 70)

@@ -22,7 +22,7 @@ enum Hint: String, CaseIterable {
             if !swarm.blasts.isEmpty { return .strike }
             return swarm.y > swarm.sealY - 110 && swarm.energy > 0.5 ? .seal : nil
         }
-        if swarm.y < 240 { return .start }
+        if swarm.y < 240, swarm.broken.isEmpty { return .start }
         if swarm.cords.contains(where: { !$0.isCut && $0.y > swarm.y && $0.y - swarm.y < 230 }) { return .cords }
         if let blast = swarm.blasts.first {
             return swarm.enemies.contains { $0.id == blast.caster && $0.kind == .brute } ? .brute : .hexer

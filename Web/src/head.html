@@ -22,7 +22,8 @@ body { display: grid; place-items: center; color: var(--cream); font: 600 17px/1
 #count { display: block; font-size: 44px; line-height: 1; color: var(--tint); font-variant-numeric: tabular-nums }
 #count.pop { animation: pop .38s } @keyframes pop { 0% { transform: scale(1) } 30% { transform: scale(1.35) } 65% { transform: scale(.94) } 100% { transform: none } }
 #form { font-size: 17px; line-height: 14px; letter-spacing: 3px; min-height: 14px; display: block; color: var(--tint) }
-#space { width: 48px }
+#space { width: 48px; font-size: 21px; font-weight: 700; text-align: right; color: #ffd27a; white-space: nowrap; line-height: 48px; transform-origin: 100% 50%; text-shadow: 0 0 6px var(--night), 0 0 2px var(--night) }
+#space.pop { animation: pop .38s }
 .track { height: 6px; border-radius: 3px; background: #0b0820c0; overflow: hidden; margin-top: 8px }
 .track i { display: block; height: 100%; background: var(--cream) }
 #seal { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; margin-top: 8px; text-shadow: 0 1px 3px var(--night) }

@@ -123,7 +123,7 @@ final class GameScene: SKScene {
             let move = Pilot.decide(swarm)
             swarm.advance(dx: move.dx, isHeld: move.isHeld)
             world.note(swarm)
-            if swarm.phase != .path {
+            if swarm.phase == .ritual || swarm.isOver {
                 swarm = Swarm(number: swarm.stage.number, levels: swarm.levels)
                 world.reset()
             }
@@ -135,6 +135,13 @@ final class GameScene: SKScene {
             swarm.advance(dx: move.dx, isHeld: move.isHeld)
             finishStep()
             if demo.isReached(swarm) { mode = .held }
+            if demo.isOver(swarm) {
+                for _ in 0..<2 {
+                    swarm.phase = .lost
+                    if !swarm.wasRevived { swarm.revive() }
+                }
+                finishStep()
+            }
             return
         }
         #endif
@@ -146,7 +153,7 @@ final class GameScene: SKScene {
     private func finishStep() {
         world.note(swarm)
         onStep(swarm)
-        if swarm.isOver { ending = swarm.phase == .won ? 1.6 : swarm.count > 0 ? 1.1 : 0.7 }
+        if swarm.isOver { ending = swarm.count > 0 ? 1.1 : 0.7 }
     }
 
     private func countDown(_ dt: Double) {

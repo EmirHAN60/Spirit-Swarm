@@ -30,9 +30,8 @@ final class WorldNode: SKNode {
     private(set) var watch = HitWatch()
     private(set) var time = 0.0
     var linkGlow = 0.0, readyGlow = 0.0
-    /// Since the seal broke. The swarm bursts through it.
-    private(set) var wonFor = 0.0
     private var isNew = true
+    private let price = SKTexture(image: WordPool.picture("−\(Int(GameConfig.Cycle.toll * 100))%", color: Theme.loss, size: 27))
 
     init(art: Art) {
         self.art = art
@@ -69,7 +68,6 @@ final class WorldNode: SKNode {
         words.clear()
         linkGlow = 0
         readyGlow = 0
-        wonFor = 0
         isNew = true
     }
 
@@ -78,6 +76,9 @@ final class WorldNode: SKNode {
         watch.note(swarm.events)
         for case .shift(let form, let x, let y, let added) in swarm.events where added > 0 {
             words.say("+\(added)", x: x, y: y + 30, color: Theme.tint(form), size: 34)
+        }
+        for case .won(_, let y, _) in swarm.events {
+            words.say("×" + swarm.multiplier.formatted(), x: 0, y: y + 50, color: Theme.warm, size: 64)
         }
     }
 
@@ -89,7 +90,6 @@ final class WorldNode: SKNode {
 
     func draw(_ swarm: Swarm, dt: Double) {
         time += dt
-        if swarm.phase == .won { wonFor += dt }
         camera.aim(at: swarm, dt: dt, isNew: isNew)
         isNew = false
         for number in watch.look(at: swarm, dt: dt) { show(number, form: swarm.form) }
@@ -106,11 +106,9 @@ final class WorldNode: SKNode {
         drawEnemies(swarm)
         drawRitual(swarm)
         drawSpirits(swarm)
-        if swarm.phase != .won {
-            drawFormLight(swarm)
-            drawLink(swarm, dt: dt)
-            drawSouls(swarm)
-        }
+        drawFormLight(swarm)
+        drawLink(swarm, dt: dt)
+        drawSouls(swarm)
         drawFlashes()
         effects.age(dt)
         words.move(dt, camera: camera)
@@ -263,7 +261,7 @@ final class WorldNode: SKNode {
     }
 
     private func drawRings(_ swarm: Swarm) {
-        if swarm.count > 0, swarm.phase != .won {
+        if swarm.count > 0 {
             if let form = swarm.form {
                 let turn: Double
                 switch form {
@@ -322,9 +320,20 @@ final class WorldNode: SKNode {
                     continue
                 }
                 stand(look(of: form).picture, x, gate.y, size: 0.92)
-                gateLight(form, x, gate.y, isStronger: swarm.form == form && swarm.level < GameConfig.Form.maxLevel)
+                let isRisky = gate.risk == side, isStronger = swarm.form == form && swarm.level < GameConfig.Form.maxLevel
+                gateLight(form, x, gate.y, isStronger: isStronger || isRisky)
+                if isRisky { showPrice(x, gate.y) }
             }
         }
+    }
+
+    /// The price of a risky gate stands on its planks.
+    private func showPrice(_ x: Double, _ y: Double) {
+        let seen = camera.see(x, y), sprite = solids.next(price), size = price.size()
+        sprite.size = CGSize(width: size.width * seen.scale, height: size.height * seen.scale)
+        sprite.position = CGPoint(x: seen.point.x, y: seen.point.y + 17 * seen.scale)
+        sprite.alpha = camera.clear(y)
+        sprite.zPosition = camera.depth(y) + 0.06
     }
 
     /// A pulsing ring and rising sparks. Two arrows mean that this gate makes the present form stronger.
@@ -421,13 +430,13 @@ final class WorldNode: SKNode {
     }
 
     private func drawRitual(_ swarm: Swarm) {
-        guard swarm.y > swarm.arena - 1400 else { return }
-        let isWon = swarm.phase == .won
-        stand(isWon ? "shrinefree" : "shrine", 0, swarm.shrine.y, size: 1.1)
-        guard !isWon else {
-            stand("sealbroken", 0, swarm.sealY)
-            return
+        if let passed = swarm.passed, swarm.y < passed.shrineY {
+            // The freed shrine opens for the swarm that bursts through it.
+            stand("shrinefree", 0, passed.shrineY, size: 1.1, alpha: min(1, (passed.shrineY - swarm.y) / 90))
+            stand("sealbroken", 0, passed.sealY)
         }
+        guard swarm.y > swarm.arena - 1400 else { return }
+        stand("shrine", 0, swarm.shrine.y, size: 1.1)
         let glow = watch.glow(HitWatch.seal), x = sin(time * 90) * glow * 2, name = "seal\(swarm.cracks)"
         stand(name, x, swarm.sealY, alpha: 0.94 + 0.06 * sin(time * 4))
         strikeLight(name, x, swarm.sealY, alpha: glow * 0.3)

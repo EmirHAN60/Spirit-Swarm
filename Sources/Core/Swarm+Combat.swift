@@ -89,13 +89,13 @@ extension Swarm {
                 enemies[index].held -= dt
                 continue
             }
-            enemies[index].wait -= dt
+            enemies[index].wait -= dt * pace
             let far = (dx * dx + dy * dy).squareRoot()
             switch enemies[index].kind {
             case .imp:
                 if far > 6 {
-                    enemies[index].x += dx / far * foe.walk * dt
-                    enemies[index].y += dy / far * foe.walk * dt
+                    enemies[index].x += dx / far * foe.walk * pace * dt
+                    enemies[index].y += dy / far * foe.walk * pace * dt
                 }
                 guard enemies[index].wait <= 0,
                       let victim = closestSpirit(x: enemies[index].x, y: enemies[index].y, reach: foe.reach) else { continue }
@@ -108,8 +108,8 @@ extension Swarm {
                 }
                 let gap = far - radius - foe.radius
                 if gap > 4 {
-                    enemies[index].x += dx / far * foe.walk * dt
-                    enemies[index].y += dy / far * foe.walk * dt
+                    enemies[index].x += dx / far * foe.walk * pace * dt
+                    enemies[index].y += dy / far * foe.walk * pace * dt
                 }
                 guard enemies[index].wait <= 0, gap < foe.reach * 0.5 else { continue }
                 enemies[index].wait = foe.cooldown
@@ -155,7 +155,8 @@ extension Swarm {
             }
             guard blast.left <= 0 else { continue }
             events.append(.blast(x: blast.x, y: blast.y, radius: blast.radius))
-            var left = GameConfig.Blast.most, place = count - 1
+            let part = min(GameConfig.Cycle.mostBlast, GameConfig.Cycle.blast + GameConfig.Cycle.blastStep * Double(heat))
+            var left = max(GameConfig.Blast.most, Int(Double(count) * part)), place = count - 1
             while place >= 0, left > 0 {
                 let dx = spirits[place].x - blast.x, dy = spirits[place].y - blast.y
                 if dx * dx + dy * dy < blast.radius * blast.radius {

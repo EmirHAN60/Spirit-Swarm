@@ -22,7 +22,8 @@ body { display: grid; place-items: center; color: var(--cream); font: 600 17px/1
 #count { display: block; font-size: 44px; line-height: 1; color: var(--tint); font-variant-numeric: tabular-nums }
 #count.pop { animation: pop .38s } @keyframes pop { 0% { transform: scale(1) } 30% { transform: scale(1.35) } 65% { transform: scale(.94) } 100% { transform: none } }
 #form { font-size: 17px; line-height: 14px; letter-spacing: 3px; min-height: 14px; display: block; color: var(--tint) }
-#space { width: 48px }
+#space { width: 48px; font-size: 21px; font-weight: 700; text-align: right; color: #ffd27a; white-space: nowrap; line-height: 48px; transform-origin: 100% 50%; text-shadow: 0 0 6px var(--night), 0 0 2px var(--night) }
+#space.pop { animation: pop .38s }
 .track { height: 6px; border-radius: 3px; background: #0b0820c0; overflow: hidden; margin-top: 8px }
 .track i { display: block; height: 100%; background: var(--cream) }
 #seal { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; margin-top: 8px; text-shadow: 0 1px 3px var(--night) }
@@ -125,21 +126,21 @@ const CONFIG = {
   },
   form: {
     maxLevel: 3, power: 0.2, gift: 3,
-    airGift: 7, airShare: 0.18, airWalk: 1.18, airCooldown: 0.68, airDodge: 0.35,
-    fireWall: 2.5, earthPush: 7, earthBrute: 2.2
+    airGift: 5, airShare: 0.1, airWalk: 1.18, airCooldown: 0.82, airDodge: 0.35,
+    fireWall: 2.5, earthPush: 3, earthBrute: 1.8
   },
   // The great attack that the whole swarm makes together, another one in each form.
   // It comes every `every` seconds, once something is within `sight` of the edge. Its damage grows with the swarm.
   power: {
     first: 0.3,
-    // Air: a crescent of wind that flies ahead and cuts through everything in its way.
-    air: { every: 1.6, sight: 210, damage: 1.7, perSpirit: 0.03, wall: 2, speed: 430, range: 330, half: 46, halfStep: 10 },
+    // Air: a wide crescent of wind that flies ahead and cuts through whole rows.
+    air: { every: 1.6, sight: 210, damage: 1.5, perSpirit: 0.03, wall: 2, speed: 430, range: 330, half: 84, halfStep: 12 },
     // Fire: an ember in a high arc. It bursts where it lands and leaves burning ground.
-    fire: { every: 1.35, sight: 150, damage: 2.6, perSpirit: 0.055, wall: 6, flight: 0.45, radius: 54, radiusStep: 8, burn: 3.2, burnSeconds: 1.6 },
-    // Earth: a ring of stone around the swarm. It throws shadows back, breaks raised arms and spells, and renews the armor.
-    earth: { every: 3.4, sight: 40, damage: 1.8, perSpirit: 0.04, wall: 3, reach: 62, reachStep: 8, push: 52, heavy: 0.2, brute: 3 },
+    fire: { every: 1.15, sight: 150, damage: 3, perSpirit: 0.07, wall: 6, flight: 0.45, radius: 54, radiusStep: 8, burn: 4.5, burnSeconds: 2.2 },
+    // Earth: a ring of stone around the swarm. It throws shadows back, breaks raised arms and spells, also those of the shrine, and renews the armor.
+    earth: { every: 4.4, sight: 40, damage: 1.8, perSpirit: 0.03, wall: 3, reach: 62, reachStep: 8, push: 44, heavy: 0.2, brute: 3 },
     // Lightning: one bolt that leaps from foe to foe and holds each of them for a moment.
-    lightning: { every: 1.2, sight: 130, damage: 2.8, perSpirit: 0.05, wall: 2, jumps: 4, leap: 95, keep: 0.88, hold: 0.6 }
+    lightning: { every: 1.2, sight: 130, damage: 3.2, perSpirit: 0.055, wall: 3, jumps: 5, leap: 100, keep: 0.88, hold: 0.8 }
   },
   // What a gate does at once, to the swarm and to everything up to `reach` ahead. `rush` seconds at `speed` times the pace;
   // `wide` and `long` throw the spirits apart or together before they find their places again.
@@ -164,9 +165,17 @@ const CONFIG = {
   cord: { gap: 44, bite: 5 },
   ritual: {
     shrineY: 300, sealY: 200, charge: 190, leap: 130, seconds: 24, more: 10, cracks: 3, souls: 8, burst: 150,
-    fire: 1.3, linked: 6, power: 7, wave: 4.2, cast: 3.1, warn: 1.15, smash: 42, pause: 2.2
+    fire: 1.5, linked: 6, power: 7, wave: 4.2, cast: 3.1, warn: 1.15, smash: 42, pause: 2.2
   },
   growth: 0.25,
+  // A broken seal is not the end: the swarm bursts through the shrine and is on the next path at once.
+  // `heat` counts the broken seals of this run and the five paths that were all walked before. It makes everything harder.
+  cycle: {
+    burst: 1.2, calm: 0.8, beyond: 60, gift: 6, multiplier: 0.5, mostMultiplier: 5,
+    hard: 0.14, crowd: 1.6, pace: 0.05, mostPace: 1.35, seconds: 1, leastSeconds: 15, bite: 1, mostBite: 9, blast: 0.16, blastStep: 0.02, mostBlast: 0.3,
+    // Behind every second gate one side takes a part of the swarm and gives one level more.
+    toll: 0.2, thirdBrute: 2, souls: 0.3, large: 40, largeStep: 12
+  },
   stars: [30, 55]
 }
 
@@ -280,9 +289,10 @@ function stageOf(number) {
   return { ...base, number, corruption: 1 + CONFIG.growth * Math.floor((number - 1) / STAGES.length) }
 }
 
-function essenceFor(number, won, survivors, share, isFirst) {
-  if (!won) return Math.floor(4 + 16 * share)
-  return 30 + 8 * Math.min(number, 20) + Math.floor(survivors / 2) + (isFirst ? 40 : 0)
+/// The multiplier of a run grows with every broken seal.
+function essenceFor(number, won, survivors, share, isFirst, multiplier = 1) {
+  if (!won) return Math.floor((4 + 16 * share) * multiplier)
+  return Math.floor((15 + 4 * Math.min(number, 20) + Math.floor(survivors / 2)) * multiplier) + (isFirst ? 40 : 0)
 }
 
 // The places in the swarm, from the middle outwards, turned by the golden angle each time.
@@ -306,7 +316,7 @@ class Swarm {
     this.stage = stageOf(number)
     this.seed = (number * 7919 + 17) >>> 0
     this.levels = levels
-    this.phase = 'path' // path, ritual, won, lost
+    this.phase = 'path' // path, ritual, burst, lost
     this.time = 0
     this.x = 0
     this.y = 0
@@ -335,19 +345,34 @@ class Swarm {
     this.wasRevived = false
     this.nextId = 1
     this.events = []
+    this.depth = 0
+    this.multiplier = 1
+    this.broken = []
+    this.passed = null
+    this.burstLeft = this.burstSpeed = 0
+    this.origin = 0
+    this.grow(CONFIG.swarm.start + UPGRADES.start.step * levels.start, 0, 0)
+    this.open()
+  }
+
+  /// Lays out the path of the stage from `origin` on.
+  open() {
+    const c = CONFIG.cycle, r = CONFIG.ritual
+    this.hard = this.stage.corruption * (1 + c.hard * this.depth)
+    this.heat = this.depth + Math.floor((this.stage.number - 1) / STAGES.length)
+    this.pace = Math.min(c.mostPace, 1 + c.pace * this.heat)
     this.gates = []
     this.cords = []
     this.walls = []
-    this.arena = this.stage.length
-    const shrineHp = this.stage.shrine * Math.sqrt(this.stage.corruption)
-    this.shrine = { x: 0, y: this.arena + CONFIG.ritual.shrineY, hp: shrineHp, maxHp: shrineHp }
-    this.sealY = this.arena + CONFIG.ritual.sealY
-    this.timeLeft = CONFIG.ritual.seconds
+    this.arena = this.origin + this.stage.length
+    const shrineHp = this.stage.shrine * Math.sqrt(this.hard)
+    this.shrine = { x: 0, y: this.arena + r.shrineY, hp: shrineHp, maxHp: shrineHp }
+    this.sealY = this.arena + r.sealY
+    this.timeLeft = Math.max(c.leastSeconds, r.seconds - c.seconds * this.heat)
     this.cracks = 0
     this.waveIn = 0.4
     this.castIn = 2.4
     this.waves = 0
-    this.grow(CONFIG.swarm.start + UPGRADES.start.step * levels.start, 0, 0)
     for (const item of this.stage.items) this.place(item)
   }
 
@@ -363,24 +388,38 @@ class Swarm {
   tell(kind, x, y, extra) { this.events.push({ kind, x, y, ...extra }) }
 
   place(item) {
-    const hard = this.stage.corruption
-    if (item.kind === 'gate') this.gates.push({ y: item.at, left: item.left, right: item.right, taken: 0 })
-    else if (item.kind === 'wall') this.walls.push({ y: item.at, hp: item.hp * hard, maxHp: item.hp * hard })
-    else if (item.kind === 'cords') {
-      for (let i = 0; i < item.count; i++) this.cords.push({ y: item.at + i * CONFIG.cord.gap, bite: CONFIG.cord.bite, isCut: false })
+    const c = CONFIG.cycle, hard = this.hard, y = this.origin + item.at
+    if (item.kind === 'gate') {
+      let { left, right } = item, risk = 0
+      if (this.heat > 0) {
+        // The known paths come back with other gates.
+        const one = Math.floor(this.random() * 4), step = 1 + Math.floor(this.random() * 3)
+        left = FORMS[one]
+        right = FORMS[(one + step) % 4]
+        if (this.gates.length % 2 === 1) risk = this.random() < 0.5 ? -1 : 1
+      }
+      this.gates.push({ y, left, right, risk, taken: 0 })
+    } else if (item.kind === 'wall') {
+      const hp = item.hp * Math.sqrt(hard)
+      this.walls.push({ y, hp, maxHp: hp })
+    } else if (item.kind === 'cords') {
+      const bite = Math.min(c.mostBite, CONFIG.cord.bite + c.bite * this.heat)
+      for (let i = 0; i < item.count; i++) this.cords.push({ y: y + i * CONFIG.cord.gap, bite, isCut: false })
     } else if (item.kind === 'imps') {
-      const count = Math.round(item.count * hard)
+      const count = Math.round(item.count * Math.min(c.crowd, hard))
       for (let i = 0; i < count; i++) {
         const row = Math.floor(i / 6)
-        this.addEnemy('imp', clamp(item.x + (i % 6 - 2.5) * 26 + (this.random() - 0.5) * 12, -135, 135), item.at + row * 24 + this.random() * 10)
+        this.addEnemy('imp', clamp(item.x + (i % 6 - 2.5) * 26 + (this.random() - 0.5) * 12, -135, 135), y + row * 24 + this.random() * 10)
       }
-    } else {
-      for (const x of item.xs) this.addEnemy(item.kind === 'brutes' ? 'brute' : 'hexer', x, item.at)
-    }
+    } else if (item.kind === 'brutes') {
+      const xs = [...item.xs]
+      if (this.heat >= c.thirdBrute && xs.length < 3) xs.push(xs.length === 2 ? 0 : xs[0] < 0 ? 75 : -75)
+      for (const x of xs) this.addEnemy('brute', x, y)
+    } else for (const x of item.xs) this.addEnemy('hexer', x, y)
   }
 
   addEnemy(kind, x, y) {
-    const hp = CONFIG[kind].hp * this.stage.corruption
+    const hp = CONFIG[kind].hp * this.hard
     this.enemies.push({ id: this.nextId++, kind, x, y, hp, maxHp: hp, wait: CONFIG[kind].cooldown * (0.4 + 0.6 * this.random()), warn: 0, held: 0, slideX: 0, slideY: 0, isAwake: false })
   }
 
@@ -388,14 +427,19 @@ class Swarm {
   get spacing() { return CONFIG.swarm.gathered + (CONFIG.swarm.spread - CONFIG.swarm.gathered) * this.spread }
   get radius() { return this.spacing * Math.sqrt(this.count) + CONFIG.swarm.bodies }
   get linkSeconds() { return CONFIG.link.seconds * (1 + UPGRADES.link.step * this.levels.link) }
-  get soulsPerSpirit() { return CONFIG.soul.perSpirit * (1 - UPGRADES.harvest.step * this.levels.harvest) }
+  /// A new spirit costs more sparks on later paths and in a large swarm, so losses there really hurt.
+  get soulsPerSpirit() {
+    const c = CONFIG.cycle, large = Math.max(0, this.count - c.large) / c.largeStep
+    return CONFIG.soul.perSpirit * (1 - UPGRADES.harvest.step * this.levels.harvest) * (1 + c.souls * this.heat + large)
+  }
   /// Nothing is left before the shrine, so the swarm hurries there.
   get isPathClear() {
     return this.enemies.length === 0 && this.walls.every(wall => wall.hp <= 0) && this.gates.every(gate => gate.taken !== 0) && this.cords.every(cord => cord.isCut)
   }
   get front() { return Math.min(this.radius, 70) * 0.8 }
-  get share() { return Math.min(1, this.y / this.arena) * 0.7 + 0.3 * (1 - Math.max(0, this.shrine.hp) / this.shrine.maxHp) }
-  get starCount() { return this.phase !== 'won' ? 0 : 1 + CONFIG.stars.filter(least => this.count >= least).length }
+  get way() { return clamp((this.y - this.origin) / (this.arena - this.origin), 0, 1) }
+  get share() { return this.way * 0.7 + 0.3 * (1 - Math.max(0, this.shrine.hp) / this.shrine.maxHp) }
+  get starCount() { return 1 + CONFIG.stars.filter(least => this.count >= least).length }
 
   grow(amount, x, y) {
     let added = 0
@@ -410,7 +454,7 @@ class Swarm {
   /// Moves on by one step. `dx` is how far the finger went sideways since the last one, in path units.
   advance(dx, isHeld) {
     this.events = []
-    if (this.phase === 'won' || this.phase === 'lost') return
+    if (this.phase === 'lost') return
     const dt = CONFIG.step
     this.time += dt
     this.calm = Math.max(0, this.calm - dt)
@@ -429,7 +473,7 @@ class Swarm {
     if (this.phase === 'ritual') this.updateRitual(dt)
     this.harvest(dt)
     this.bury()
-    if (this.count === 0 && this.phase !== 'won') {
+    if (this.count === 0) {
       this.phase = 'lost'
       this.tell('lost', this.x, this.y)
     }
@@ -443,12 +487,18 @@ class Swarm {
     const most = c.steer * dt
     this.x += clamp(this.targetX - this.x, -most, most)
     const front = this.front
+    if (this.phase === 'burst') {
+      this.y += this.burstSpeed * dt
+      this.burstLeft -= dt
+      if (this.burstLeft <= 0) this.phase = 'path'
+      return
+    }
     if (this.phase === 'ritual') {
       // Nothing stops the last charge before the seal.
       this.y = Math.max(this.y, Math.min(this.y + CONFIG.ritual.charge * dt, this.sealY - front))
       return
     }
-    let speed = c.walk * (this.form === 'air' ? CONFIG.form.airWalk : 1)
+    let speed = c.walk * this.pace * (this.form === 'air' ? CONFIG.form.airWalk : 1)
     let limit = Infinity, isBusy = false
     for (const wall of this.walls) if (wall.hp > 0 && wall.y > this.y) limit = Math.min(limit, wall.y - CONFIG.wall.thick - front)
     for (const enemy of this.enemies) {
@@ -483,17 +533,29 @@ class Swarm {
     for (const gate of this.gates) {
       if (gate.taken !== 0 || gate.y > this.y) continue
       gate.taken = this.x < 0 ? -1 : 1
-      this.shift(gate.taken < 0 ? gate.left : gate.right)
+      const isRisky = gate.risk === gate.taken
+      if (isRisky) this.pay()
+      this.shift(gate.taken < 0 ? gate.left : gate.right, isRisky ? 2 : 1)
     }
   }
 
-  /// The same form again makes it stronger. Another form starts at its first level.
-  shift(form) {
+  /// The price of a risky gate. No armor helps against it.
+  pay() {
+    const toll = Math.floor(this.count * CONFIG.cycle.toll)
+    for (let i = 0; i < toll; i++) {
+      const spirit = this.spirits.pop()
+      this.tell('fade', spirit.x, spirit.y)
+      this.lost++
+    }
+  }
+
+  /// The same form again makes it stronger. Another form starts anew.
+  shift(form, levels = 1) {
     const c = CONFIG.form
-    this.level = this.form === form ? Math.min(c.maxLevel, this.level + 1) : 1
+    this.level = Math.min(c.maxLevel, (this.form === form ? this.level : 0) + levels)
     this.form = form
     this.powerIn = CONFIG.power.first
-    for (const spirit of this.spirits) spirit.armor = form === 'earth' ? (this.level > 1 ? 2 : 1) : 0
+    for (const spirit of this.spirits) spirit.armor = form === 'earth' ? (this.level > 2 ? 2 : 1) : 0
     const gift = form === 'air' ? c.airGift + Math.floor(this.count * c.airShare) : c.gift
     const added = this.grow(gift, this.x, this.y)
     this.tell('shift', this.x, this.y, { form, level: this.level, added })
@@ -708,9 +770,12 @@ class Swarm {
       enemy.warn = 0
       for (const blast of this.blasts) if (blast.by === enemy.id) blast.by = -1
     }
+    // The ward also swallows what the shrine casts at the swarm.
+    for (const blast of this.blasts) if (blast.by === 0 && this.isWithin(blast, reach)) blast.by = -1
     if (wall && wall.y - this.y < reach + CONFIG.wall.thick) this.hitWall(wall, power * c.wall)
     if (isSeal) this.shrine.hp -= power * CONFIG.ritual.power
-    for (const spirit of this.spirits) spirit.armor = Math.max(spirit.armor, 1)
+    // Every third spirit gets new armor.
+    for (let i = 0; i < this.count; i += 3) this.spirits[i].armor = Math.max(this.spirits[i].armor, 1)
   }
 
   chain(foe, power, wall, isSeal) {
@@ -825,12 +890,12 @@ class Swarm {
         enemy.held -= dt
         continue
       }
-      enemy.wait -= dt
+      enemy.wait -= dt * this.pace
       const far = Math.sqrt(dx * dx + dy * dy)
       if (enemy.kind === 'imp') {
         if (far > 6) {
-          enemy.x += dx / far * c.walk * dt
-          enemy.y += dy / far * c.walk * dt
+          enemy.x += dx / far * c.walk * this.pace * dt
+          enemy.y += dy / far * c.walk * this.pace * dt
         }
         if (enemy.wait > 0) continue
         const index = this.nearest(enemy.x, enemy.y, c.reach)
@@ -845,8 +910,8 @@ class Swarm {
         }
         const gap = far - this.radius - c.radius
         if (gap > 4) {
-          enemy.x += dx / far * c.walk * dt
-          enemy.y += dy / far * c.walk * dt
+          enemy.x += dx / far * c.walk * this.pace * dt
+          enemy.y += dy / far * c.walk * this.pace * dt
         }
         if (enemy.wait <= 0 && gap < c.reach * 0.5) {
           enemy.wait = c.cooldown
@@ -886,7 +951,8 @@ class Swarm {
       }
       if (blast.left > 0) continue
       this.tell('blast', blast.x, blast.y, { radius: blast.radius })
-      let left = CONFIG.blast.most
+      const cycle = CONFIG.cycle
+      let left = Math.max(CONFIG.blast.most, Math.floor(this.count * Math.min(cycle.mostBlast, cycle.blast + cycle.blastStep * this.heat)))
       for (let i = this.count - 1; i >= 0 && left > 0; i--) {
         const dx = this.spirits[i].x - blast.x, dy = this.spirits[i].y - blast.y
         if (dx * dx + dy * dy >= blast.radius * blast.radius) continue
@@ -904,10 +970,7 @@ class Swarm {
     const c = CONFIG.ritual
     this.timeLeft = Math.max(0, this.timeLeft - dt)
     if (this.shrine.hp <= 0) {
-      this.shrine.hp = 0
-      this.phase = 'won'
-      this.blasts = []
-      this.tell('won', this.shrine.x, this.shrine.y)
+      this.breakSeal()
       return
     }
     if (this.timeLeft <= 0) {
@@ -921,7 +984,7 @@ class Swarm {
     if (this.waveIn <= 0) {
       this.waveIn = c.wave
       this.waves++
-      const count = Math.round((this.stage.wave + Math.floor(this.waves / 3)) * Math.sqrt(this.stage.corruption))
+      const count = Math.round((this.stage.wave + Math.floor(this.waves / 3)) * Math.sqrt(this.hard))
       for (let i = 0; i < count; i++) {
         const side = i % 2 === 0 ? -1 : 1
         this.addEnemy('imp', side * (60 + this.random() * 70), this.sealY + this.random() * 40)
@@ -934,6 +997,30 @@ class Swarm {
       this.blast(this.x, this.y, c.smash, c.warn, 0)
       if (this.stage.number > 4 && this.waves % 2 === 0) this.blast(clamp(this.x + (this.random() - 0.5) * 170, -120, 120), this.y + (this.random() - 0.5) * 60, c.smash, c.warn + 0.25, 0)
     }
+  }
+
+  /// The seal is gone. The swarm bursts through the shrine, and the next path, harder than this one, begins right behind it.
+  breakSeal() {
+    const c = CONFIG.cycle
+    this.broken.push({ number: this.stage.number, stars: this.starCount, spirits: this.count, multiplier: this.multiplier })
+    this.tell('won', this.shrine.x, this.sealY, { shrineY: this.shrine.y })
+    for (const enemy of this.enemies) enemy.hp = 0
+    this.blasts = []
+    this.gusts = []
+    this.embers = []
+    this.fires = []
+    this.passed = { sealY: this.sealY, shrineY: this.shrine.y }
+    this.multiplier = Math.min(c.mostMultiplier, this.multiplier + c.multiplier)
+    this.energy = 1
+    this.calm = c.burst + c.calm
+    this.phase = 'burst'
+    this.burstLeft = c.burst
+    this.origin = this.shrine.y + c.beyond
+    this.burstSpeed = (this.origin - this.y) / c.burst
+    this.depth++
+    this.stage = stageOf(this.stage.number + 1)
+    this.open()
+    this.grow(c.gift, this.x, this.y)
   }
 
   /// Every third of the seal that breaks throws back the shadows, frees sparks and silences the shrine for a moment.
@@ -1020,11 +1107,12 @@ class Pilot {
   constructor(skill = 1) { this.skill = skill }
 
   /// The form that helps most until the next gate.
-  static worth(swarm, form, from) {
+  static worth(swarm, form, from, isRisky) {
     const next = swarm.gates.find(gate => gate.y > from)
     const until = next ? next.y : swarm.arena + 1
     let worth = form === swarm.form ? 3 : 0
     if (form === 'air') worth += 4
+    if (isRisky) worth += swarm.count >= 45 ? 4 : -20
     for (const wall of swarm.walls) if (wall.y > from && wall.y < until && form === 'fire') worth += 9
     for (const enemy of swarm.enemies) {
       if (enemy.y <= from || enemy.y >= until) continue
@@ -1041,7 +1129,7 @@ class Pilot {
     if (this.skill > 0) {
       if (swarm.phase === 'path') {
         if (gate && gate.y - swarm.y < 260) {
-          goalX = Pilot.worth(swarm, gate.left, gate.y) >= Pilot.worth(swarm, gate.right, gate.y) ? -70 : 70
+          goalX = Pilot.worth(swarm, gate.left, gate.y, gate.risk < 0) >= Pilot.worth(swarm, gate.right, gate.y, gate.risk > 0) ? -70 : 70
         }
         isHeld = swarm.cords.some(cord => !cord.isCut && cord.y - swarm.y > -20 && cord.y - swarm.y < swarm.radius + 130)
         if (!isHeld && swarm.energy > (swarm.isHeld ? 0.35 : 0.8)) {
@@ -1812,7 +1900,7 @@ class View {
     this.hits = new Map()
     this.linkGlow = 0
     this.seen = new Map()
-    this.wonFor = this.blows = 0
+    this.blows = 0
     this.sums = { won: 0, lost: 0, wait: 0 }
     this.isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches
   }
@@ -1834,7 +1922,7 @@ class View {
     this.edge = edge
   }
 
-  reset() { this.flashes = []; this.words = []; this.seen.clear(); this.sums = { won: 0, lost: 0, wait: 0 }; this.stop = 0; this.wonFor = 0; this.bump = null; this.isNew = true }
+  reset() { this.flashes = []; this.words = []; this.seen.clear(); this.sums = { won: 0, lost: 0, wait: 0 }; this.stop = 0; this.bump = null; this.isNew = true }
 
   /// Turns what happened in the rules into short effects. They never change the rules.
   note(events, swarm) {
@@ -1907,13 +1995,14 @@ class View {
         this.hold(0.16)
         this.jolt(2.4)
         // Gold bursts out of the freed shrine and rains over the swarm.
-        this.flash('pop', 0, swarm.sealY, 0.9, { color: '#ffd27a', size: 620 })
+        this.flash('pop', 0, y, 0.9, { color: '#ffd27a', size: 620 })
         for (let i = 0; i < 30; i++) {
           const turn = placeNumber(i, 91), far = placeNumber(i, 92)
-          this.flash('mote', (turn - 0.5) * 60, swarm.sealY + 20, 0.7 + far * 0.6, { toX: (turn - 0.5) * 420, toY: swarm.sealY + 60 - far * 330, color: i % 3 ? '#ffd27a' : '#ffffff', size: 24, age: -(i % 5) * 0.04 })
+          this.flash('mote', (turn - 0.5) * 60, y + 20, 0.7 + far * 0.6, { toX: (turn - 0.5) * 420, toY: y + 60 - far * 330, color: i % 3 ? '#ffd27a' : '#ffffff', size: 24, age: -(i % 5) * 0.04 })
         }
-        this.shatter(swarm.sealY, 26)
-        for (const at of [swarm.sealY, y]) { this.scatter(x, at, 18, '#ffffff'); this.flash('ring', x, at, 1.1, { color: PALE[swarm.form || 'none'], size: 560 }) }
+        this.say('×' + swarm.multiplier, 0, y + 50, '#ffd27a', 64)
+        this.shatter(y, 26)
+        for (const at of [y, event.shrineY]) { this.scatter(x, at, 18, '#ffffff'); this.flash('ring', x, at, 1.1, { color: PALE[swarm.form || 'none'], size: 560 }) }
       }
     }
   }
@@ -2031,7 +2120,6 @@ class View {
   draw(swarm, dt) {
     const g = this.g, camera = this.camera
     this.time += dt
-    if (swarm.phase === 'won') this.wonFor += dt
     if (this.bump) this.bump.age += dt
     camera.aim(swarm, dt, this.isNew)
     this.isNew = false
@@ -2192,7 +2280,7 @@ class View {
       this.between(tint('tether', LIME, 2), from, to, 22 * from.scale, (swarm.isLinked ? 0.25 : 0.55) + 0.2 * Math.sin(time * 9))
       this.g.globalCompositeOperation = 'source-over'
     }
-    if (swarm.count > 0 && swarm.phase !== 'won') {
+    if (swarm.count > 0) {
       if (swarm.form) {
         const wide = (swarm.radius + 15) * 2.55, turn = { air: 2.4, fire: 0.5, earth: 0.22, lightning: Math.floor(time * 11) * 1.7 / Math.max(time, 0.1) }[swarm.form]
         this.flat(picture('rim-' + swarm.form, 2), swarm.x, swarm.y, wide, wide, 0.72 + swarm.level * 0.09, time * turn)
@@ -2236,7 +2324,7 @@ class View {
         const form = side < 0 ? gate.left : gate.right, share = gate.taken === 0 ? 1 : 0.45 * clamp(1 - (swarm.y - gate.y) / 60, 0, 1)
         if (share === 0) return
         this.stand(GATE[form].picture, side * 78, gate.y, 0.92, share)
-        if (gate.taken === 0) this.gateLight(form, side * 78, gate.y, swarm.form === form && swarm.level < CONFIG.form.maxLevel)
+        if (gate.taken === 0) this.gateLight(form, side * 78, gate.y, swarm.form === form && swarm.level < CONFIG.form.maxLevel || gate.risk === side, gate.risk === side)
       })
     }
     for (const wall of swarm.walls) add(wall.y, () => {
@@ -2276,21 +2364,25 @@ class View {
       this.stand('slab', flash.x, flash.y, flash.size * Math.min(1, share * 6) * (share > 0.6 ? 1 - (share - 0.6) * 1.6 : 1), Math.min(1, (1 - share) * 3))
     })
     if (swarm.y > swarm.arena - 1400) {
-      add(swarm.shrine.y, () => this.stand(swarm.phase === 'won' ? 'shrinefree' : 'shrine', 0, swarm.shrine.y, 1.1))
+      add(swarm.shrine.y, () => this.stand('shrine', 0, swarm.shrine.y, 1.1))
       add(swarm.sealY, () => {
-        if (swarm.phase === 'won') return this.stand('sealbroken', 0, swarm.sealY)
         const glow = this.glowOf('seal'), x = Math.sin(this.time * 90) * glow * 2, name = 'seal' + swarm.cracks
         this.stand(name, x, swarm.sealY, 1, 0.94 + 0.06 * Math.sin(this.time * 4))
         this.strikeLight(name, x, swarm.sealY, glow * 0.3)
       })
     }
-    if (swarm.form && swarm.form !== 'lightning' && swarm.phase !== 'won') this.drawTrails(swarm, add)
+    // The freed shrine opens for the swarm that bursts through it.
+    const passed = swarm.passed
+    if (passed && swarm.y < passed.shrineY) {
+      add(passed.shrineY, () => this.stand('shrinefree', 0, passed.shrineY, 1.1, clamp((passed.shrineY - swarm.y) / 90, 0, 1)))
+      add(passed.sealY, () => this.stand('sealbroken', 0, passed.sealY))
+    }
+    if (swarm.form && swarm.form !== 'lightning') this.drawTrails(swarm, add)
     const name = `spirit-${this.skin}-${swarm.form || 'none'}`
-    // After the seal is gone the whole swarm bursts through.
-    const rush = 190 * (1 - (1 - Math.min(1, this.wonFor / 1.1)) ** 2)
-    for (const spirit of swarm.spirits) add(spirit.y + rush, () => {
-      const y = spirit.y + rush, lift = (rush > 0 ? 12 : 3) + Math.sin(this.time * 5 + spirit.id * 2.1) * 2.5, size = 0.86 + spirit.id % 5 * 0.055, shape = this.shapeOf(spirit, swarm)
-      this.stand(name, spirit.x + shape.x, y, size * shape.high, swarm.calm > 0 && Math.sin(this.time * 24) > 0.3 ? 0.4 : 1, lift + shape.lift, 1, this.density * 1.2, shape.wide / shape.high)
+    const isBurst = swarm.phase === 'burst'
+    for (const spirit of swarm.spirits) add(spirit.y, () => {
+      const y = spirit.y, lift = (isBurst ? 12 : 3) + Math.sin(this.time * 5 + spirit.id * 2.1) * 2.5, size = 0.86 + spirit.id % 5 * 0.055, shape = this.shapeOf(spirit, swarm)
+      this.stand(name, spirit.x + shape.x, y, size * shape.high, swarm.calm > 0 && !isBurst && Math.sin(this.time * 24) > 0.3 ? 0.4 : 1, lift + shape.lift, 1, this.density * 1.2, shape.wide / shape.high)
       if (spirit.armor > 0) this.stand('armor' + Math.min(2, spirit.armor), spirit.x + shape.x, y, size * shape.high, 0.9, 13 + lift + shape.lift, 1, undefined, shape.wide / shape.high)
     })
     items.sort((a, b) => b[0] - a[0])
@@ -2306,7 +2398,7 @@ class View {
   }
 
   /// A pulsing ring and rising sparks. Two arrows mean that this gate makes the present form stronger.
-  gateLight(form, x, y, isStronger) {
+  gateLight(form, x, y, isStronger, isRisky) {
     const g = this.g, at = this.camera.see(x, y), beat = 0.5 + 0.5 * Math.sin(this.time * 3 + x), clear = this.camera.clear(y)
     g.globalCompositeOperation = 'lighter'
     const seal = GATE[form], size = (seal.wide + beat * seal.wide * 0.2) * at.scale
@@ -2331,6 +2423,19 @@ class View {
       }
       g.globalCompositeOperation = 'source-over'
       g.globalAlpha = clear
+    }
+    if (isRisky) {
+      // The price of this side stands on its planks.
+      const size = 27 * at.scale
+      g.font = `700 ${size}px ui-serif, "New York", Georgia, serif`
+      g.textAlign = 'center'
+      g.lineJoin = 'round'
+      g.lineWidth = size * 0.24
+      g.strokeStyle = NIGHT
+      g.fillStyle = '#ff8f8f'
+      const price = `−${Math.round(CONFIG.cycle.toll * 100)}%`
+      g.strokeText(price, at.x, at.y - 8 * at.scale)
+      g.fillText(price, at.x, at.y - 8 * at.scale)
     }
     if (!isStronger) return
     g.strokeStyle = PALE[form]
@@ -2388,7 +2493,7 @@ class View {
     this.linkGlow = clamp(this.linkGlow + (swarm.isLinked ? 8 : -6) * dt, 0, 1)
     const isReady = swarm.isHeld && swarm.spread < 0.4 && swarm.count >= CONFIG.link.least && swarm.energy > CONFIG.link.ignite
     this.readyGlow = clamp((this.readyGlow ?? 0) + (isReady ? 5 : -6) * dt, 0, 1)
-    const glow = swarm.phase === 'won' ? 0 : Math.max(this.linkGlow, this.readyGlow * 0.3)
+    const glow = Math.max(this.linkGlow, this.readyGlow * 0.3)
     if (glow > 0) {
       // The outermost spirits hold a net of light: thin while the link is charged, bright while it cuts.
       const form = swarm.form || 'none', core = tint('tether', '#ffffff', 2), rim = tint('rope', DEEP[form], 2), halo = tint('thread', TINT[form], 2)
@@ -2427,7 +2532,7 @@ class View {
         if (near) join(near, at, 7, this.linkGlow * (0.75 + 0.25 * Math.sin(this.time * 22 + left--)))
       }
     }
-    if (swarm.form === 'lightning' && swarm.count > 1 && swarm.phase !== 'won') {
+    if (swarm.form === 'lightning' && swarm.count > 1) {
       // Arcs jump between spirits, a few new ones several times a second.
       const beat = Math.floor(this.time * 13)
       // Right after the gate the whole swarm crackles.
@@ -2440,7 +2545,7 @@ class View {
         this.between(tint('arc' + (i + beat) % 2, '#d9c6ff', 2), a, b, 17 * a.scale, 0.9)
       }
     }
-    if (swarm.form === 'fire' && swarm.phase !== 'won') for (let i = 0; i < 8 + swarm.level * 4; i++) {
+    if (swarm.form === 'fire') for (let i = 0; i < 8 + swarm.level * 4; i++) {
       const rise = (this.time * (0.8 + placeNumber(i, 61) * 0.6) + placeNumber(i, 62)) % 1, turn = i * 2.4, far = swarm.radius * Math.sqrt(placeNumber(i, 63))
       const at = camera.see(swarm.x + Math.cos(turn) * far, swarm.y + Math.sin(turn) * far * 0.8), size = 14 * at.scale
       g.globalAlpha = 1 - rise
@@ -2454,7 +2559,7 @@ class View {
       g.drawImage(picture('ember', 2), at.x - size / 2, at.y - (20 + 340 * share * (1 - share)) * at.scale - size / 2, size, size * 1.06)
     }
     g.globalCompositeOperation = 'lighter'
-    for (const soul of swarm.souls) if (swarm.phase !== 'won' && this.isNear(soul.y)) {
+    for (const soul of swarm.souls) if (this.isNear(soul.y)) {
       const at = camera.see(soul.x, soul.y), size = 30 * at.scale
       if (soul.isCaught) {
         // A bright tail while it flies back into the swarm.
@@ -2625,15 +2730,15 @@ const STRINGS = {
 "title": ["Spirit Swarm", "Ruh Sürüsü"],
 "subtitle": ["Elemental Harvest", "Element Hasadı"],
 "play": ["Play", "Oyna"],
-"stage": ["Stage %d", "Bölüm %d"],
+"stage": ["Cycle %d", "Döngü %d"],
 "stage.1": ["Mossy Steps", "Yosunlu Basamaklar"],
 "stage.2": ["Root Hollow", "Kök Çukuru"],
 "stage.3": ["Whisper Rise", "Fısıltı Yokuşu"],
 "stage.4": ["Broken Causeway", "Kırık Geçit"],
 "stage.5": ["The Watching Eye", "Gözleyen Göz"],
 "corruption": ["Corruption %d", "Bozulma %d"],
-"stage.previous": ["Previous stage", "Önceki bölüm"],
-"stage.next": ["Next stage", "Sonraki bölüm"],
+"stage.previous": ["Previous cycle", "Önceki döngü"],
+"stage.next": ["Next cycle", "Sonraki döngü"],
 "stars": ["%d of 3 stars", "3 yıldızdan %d"],
 "essence": ["Essence", "Öz"],
 "gems": ["Gems", "Mücevher"],
@@ -2655,15 +2760,13 @@ const STRINGS = {
 "restart": ["Restart", "Baştan başla"],
 "menu": ["Menu", "Menü"],
 "pause": ["Pause", "Duraklat"],
-"won": ["The shrine is free", "Tapınak özgür"],
 "lost": ["The swarm faded", "Sürü söndü"],
 "late": ["The seal held", "Mühür dayandı"],
 "ritual": ["Break the seal before time runs out!", "Süre dolmadan mührü kır!"],
 "seal": ["Shrine seal", "Tapınağın mührü"],
-"seal.broken": ["Seal broken", "Kırılan mühür"],
+"seal.broken": ["Last seal", "Son mühür"],
 "again": ["Try again", "Yeniden dene"],
-"next": ["Next stage", "Sonraki bölüm"],
-"spirits.left": ["Spirits left", "Kalan ruh"],
+"next": ["Go on from cycle %d", "%d. döngüden devam et"],
 "spirits.most": ["Largest swarm", "En büyük sürü"],
 "harvested": ["Sparks harvested", "Toplanan kıvılcım"],
 "essence.earned": ["+%d essence", "+%d öz"],
@@ -2739,7 +2842,10 @@ const STRINGS = {
 "remind.comeback.title": ["A shrine still stands", "Bir tapınak hâlâ ayakta"],
 "remind.comeback.body": ["The path to %@ is open.", "%@ yolu açık."],
 "ad.test": ["Test ad", "Deneme reklamı"],
-"ad.close": ["Close", "Kapat"]
+"ad.close": ["Close", "Kapat"],
+"cycle.reached": ["Cycle reached", "Ulaşılan döngü"],
+"seals": ["Seals broken", "Kırılan mühür"],
+"multiplier": ["Multiplier", "Çarpan"]
 }
 
 // Menus, saving and the pretend shop of the browser version. The iPhone version has the same screens in SwiftUI.
@@ -2772,7 +2878,7 @@ const $ = id => document.getElementById(id)
 const frame = $('frame'), view = new View($('game')), sounds = new Sounds()
 sounds.isOn = save.isSoundOn
 let screen = 'menu', back = 'menu', swarm, stage = 1, result = null, hintUntil = 0, tab = 'skins', note = ''
-let runsSinceAd = 0, lastAd = performance.now(), afterAsk = null, pilot = new Pilot(1)
+let earned = 0, runsSinceAd = 0, lastAd = performance.now(), afterAsk = null, pilot = new Pilot(1)
 
 const unlocked = () => 1 + Math.max(0, ...Object.keys(save.best).map(Number))
 const hasNoAds = () => PRODUCTS.some(p => p.noAds && save.owned.includes(p.id))
@@ -2792,21 +2898,29 @@ function newSwarm(number) {
 function begin(number) {
   stage = number
   result = null
+  earned = 0
   newSwarm(number)
   input.clear()
   show(null)
 }
-function finish(isWon) {
-  const isFirst = isWon && !save.best[swarm.stage.number]
-  const essence = essenceFor(swarm.stage.number, isWon, swarm.count, swarm.share, isFirst)
-  if (isWon) save.best[swarm.stage.number] = Math.max(swarm.starCount, save.best[swarm.stage.number] || 0)
+/// A broken seal pays at once, so nothing is lost when the app closes in the middle of a run.
+function payForSeal() {
+  const { number, stars, spirits, multiplier } = swarm.broken.at(-1)
+  const essence = essenceFor(number, true, spirits, 1, !save.best[number], multiplier)
+  save.best[number] = Math.max(stars, save.best[number] || 0)
+  save.essence += essence
+  earned += essence
+  store()
+}
+function finish() {
+  const essence = essenceFor(swarm.stage.number, false, swarm.count, swarm.share, false, swarm.multiplier)
   save.essence += essence
   store()
   runsSinceAd++
-  result = { isWon, essence, stars: swarm.starCount, isDoubled: false }
+  result = { seals: swarm.broken.length, essence: earned + essence, isDoubled: false }
   show('result')
 }
-/// Between runs only: on the way to the next stage or to the menu. Never before "Try again".
+/// Between runs only: on the way to a later cycle or to the menu. Never before "Try again".
 function between(then) {
   const isDue = !hasNoAds() && runsSinceAd >= AD_RUNS && (performance.now() - lastAd) / 1000 >= AD_SECONDS
   if (!isDue) return then()
@@ -2814,7 +2928,7 @@ function between(then) {
 }
 /// After the first freed shrine the game asks once whether it may remind.
 function askFirst(then) {
-  if (!result?.isWon || save.wasAsked) return then()
+  if (!result?.seals || save.wasAsked) return then()
   afterAsk = then
   show('remind')
 }
@@ -2839,7 +2953,7 @@ const HINTS = { start: 'drag', cords: 'hold', souls: 'release', brute: 'drag', h
 function findHint() {
   if (swarm.phase === 'ritual') return swarm.blasts.length ? 'strike' : swarm.y > swarm.sealY - 110 && swarm.energy > 0.5 ? 'seal' : ''
   const ahead = (list, far) => list.some(one => one.y > swarm.y && one.y - swarm.y < far)
-  if (swarm.y < 240) return 'start'
+  if (swarm.y < 240 && !swarm.depth) return 'start'
   if (ahead(swarm.cords.filter(cord => !cord.isCut), 230)) return 'cords'
   if (swarm.blasts.length) return swarm.enemies.some(e => e.id === swarm.blasts[0].by && e.kind === 'brute') ? 'brute' : 'hexer'
   if (swarm.souls.length > 4 && swarm.isHeld) return 'souls'
@@ -2876,13 +2990,13 @@ const SCREENS = {
   pause: () => `<div class="sheet"><h2>${text('paused')}</h2>${button(text('resume'), 'resume', 'main')}${button(text('restart'), 'again')}${button(text('settings'), 'settings')}${button(text('menu'), 'leave')}</div>`,
   revive: () => `<div class="sheet"><h2>${text('revive.title')}</h2><p>${text(swarm.count > 0 ? 'revive.late' : 'revive.how')}</p>${button(text('revive.yes'), 'revive', 'main')}${button(text('revive.no'), 'end')}</div>`,
   result() {
-    const rows = [['spirits.left', swarm.count], ['spirits.most', swarm.peak], ['harvested', swarm.harvested]]
-    if (!result.isWon && swarm.y >= swarm.arena) rows.unshift(['seal.broken', `${sealBroken()}%`])
-    return `<div class="sheet"><h2>${text(result.isWon ? 'won' : swarm.count > 0 ? 'late' : 'lost')}</h2>${result.isWon ? stars(result.stars) : ''}
+    const rows = [['cycle.reached', swarm.stage.number], ['seals', result.seals], ['multiplier', '×' + swarm.multiplier], ['spirits.most', swarm.peak], ['harvested', swarm.harvested]]
+    if (swarm.y >= swarm.arena) rows.unshift(['seal.broken', `${sealBroken()}%`])
+    return `<div class="sheet"><h2>${text(swarm.count > 0 ? 'late' : 'lost')}</h2>
       <dl>${rows.map(([key, value]) => `<dt>${text(key)}</dt><dd>${value}</dd>`).join('')}</dl>
       <p class="essence big">${text('essence.earned', result.essence * (result.isDoubled ? 2 : 1))}</p>
       ${result.isDoubled ? `<p>${text('essence.doubled')}</p>` : button(text('essence.double'), 'double')}
-      ${result.isWon ? button(text('next'), 'next', 'main') + button(text('restart'), 'again') : button(text('again'), 'again', 'main')}
+      ${button(text('again'), 'again', 'main')}${result.seals ? button(text('next', swarm.stage.number), 'next') : ''}
       ${button(text('menu'), 'leave')}</div>`
   },
   upgrades() {
@@ -2941,16 +3055,16 @@ const ACTIONS = {
   previous() { stage--; newSwarm(stage); show('menu') },
   following() { stage++; newSwarm(stage); show('menu') },
   play: () => begin(stage),
-  again: () => begin(swarm.stage.number),
-  next: () => askFirst(() => between(() => begin(swarm.stage.number + 1))),
-  leave: () => askFirst(() => between(() => { stage = Math.min(result?.isWon ? swarm.stage.number + 1 : swarm.stage.number, unlocked()); result = null; newSwarm(stage); show('menu') })),
+  again: () => begin(stage),
+  next: () => askFirst(() => between(() => begin(swarm.stage.number))),
+  leave: () => askFirst(() => between(() => { stage = Math.min(swarm.stage.number, unlocked()); result = null; newSwarm(stage); show('menu') })),
   resume: () => { input.clear(); show(null) },
   upgrades: () => open('upgrades'),
   shop: () => open('shop'),
   settings: () => open('settings'),
   back() { if (back === 'menu') newSwarm(stage); show(back) },
-  revive: () => pretendAd(4, true, isEarned => { if (!isEarned) return finish(false); swarm.revive(); input.clear(); show(null) }),
-  end: () => finish(false),
+  revive: () => pretendAd(4, true, isEarned => { if (!isEarned) return finish(); swarm.revive(); input.clear(); show(null) }),
+  end: () => finish(),
   double: () => pretendAd(4, true, isEarned => { if (isEarned && !result.isDoubled) { result.isDoubled = true; save.essence += result.essence; store() } show('result') }),
   raise(id) {
     const cost = upgradeCost(id, save.levels[id])
@@ -3063,7 +3177,7 @@ function playHeard() {
 const isLate = () => swarm.timeLeft <= 8
 const sealBroken = () => Math.min(99, Math.floor(100 * (1 - swarm.shrine.hp / swarm.shrine.maxHp)))
 function updateHud() {
-  const isRitual = swarm.phase !== 'path' && swarm.y >= swarm.arena
+  const isRitual = swarm.y >= swarm.arena
   $('seal').hidden = !isRitual || screen === 'menu'
   $('path').hidden = isRitual
   if (isRitual) {
@@ -3073,10 +3187,11 @@ function updateHud() {
   }
   const set = (id, value) => { if ($(id).textContent !== String(value)) $(id).textContent = value }
   set('count', swarm.count)
+  set('space', swarm.multiplier > 1 ? '×' + swarm.multiplier : '')
   // One dot for each level. The color and the shape of the swarm tell the form.
   set('form', '●'.repeat(swarm.level))
   $('hud').style.setProperty('--tint', TINT[swarm.form || 'none'])
-  $('way').style.width = `${Math.min(1, swarm.y / swarm.arena) * 100}%`
+  $('way').style.width = `${swarm.way * 100}%`
   $('energy').style.width = `${swarm.energy * 100}%`
   $('link').classList.toggle('lit', swarm.isLinked)
   // The bar is there only while the link matters: it is in use, it fills up again, or roots are close.
@@ -3096,7 +3211,7 @@ function tick() {
     const move = pilot.decide(swarm)
     swarm.advance(move.dx, move.isHeld)
     view.note(swarm.events, swarm)
-    if (swarm.phase !== 'path') newSwarm(stage)
+    if (swarm.phase === 'ritual') newSwarm(stage)
     return
   }
   if (screen) return
@@ -3110,9 +3225,14 @@ function tick() {
     // The words come once for each form, then only the effect speaks.
     if (!told.has(swarm.form)) { told.add(swarm.form); sayBriefly(text(`form.${swarm.form}.how`)) }
   }
+  if (swarm.events.some(event => event.kind === 'won')) {
+    payForSeal()
+    sayBriefly(`${text('stage', swarm.stage.number)} · ${stageName(swarm.stage.number)}`)
+    const space = $('space')
+    space.classList.remove('pop'); void space.offsetWidth; space.classList.add('pop')
+  }
   if (swarm.events.some(event => event.kind === 'ritual')) sayBriefly(text('ritual'))
   if (swarm.phase === 'lost') wait = swarm.count > 0 ? 1.1 : 0.7
-  if (swarm.phase === 'won') wait = 1.6
 }
 let before = performance.now(), spare = 0, wait = 0
 function loop(now) {
@@ -3126,7 +3246,7 @@ function loop(now) {
   }
   if (wait > 0 && !screen) {
     wait -= dt
-    if (wait <= 0) swarm.phase === 'won' ? finish(true) : swarm.wasRevived ? finish(false) : show('revive')
+    if (wait <= 0) swarm.wasRevived ? finish() : show('revive')
   }
   view.stop = Math.max(0, (view.stop ?? 0) - dt)
   playHeard()

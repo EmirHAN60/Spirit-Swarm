@@ -43,10 +43,10 @@ struct Profile: Codable, Equatable {
     /// The furthest stage that can be played.
     var unlocked: Int { 1 + max(0, best.keys.max() ?? 0) }
 
-    /// Pays for a finished run and returns the essence.
-    mutating func finish(stage: Int, isWon: Bool, stars: Int, spirits: Int, share: Double) -> Int {
+    /// Pays for a broken seal, or for the last path of a run, and returns the essence.
+    mutating func finish(stage: Int, isWon: Bool, stars: Int, spirits: Int, share: Double, multiplier: Double = 1) -> Int {
         let isFirst = isWon && best[stage] == nil
-        let amount = EssenceReward.amount(stage: stage, isWon: isWon, spirits: spirits, share: share, isFirst: isFirst)
+        let amount = EssenceReward.amount(stage: stage, isWon: isWon, spirits: spirits, share: share, isFirst: isFirst, multiplier: multiplier)
         if isWon { best[stage] = max(stars, best[stage] ?? 0) }
         essence += amount
         return amount

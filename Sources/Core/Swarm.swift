@@ -4,13 +4,17 @@ import Foundation
 /// y grows in walking direction.
 struct Swarm {
     enum Phase: String {
-        case path, ritual, won, lost
+        case path, ritual, lost
+        /// Right after a seal broke: the swarm runs through the shrine to the next path.
+        case burst
     }
 
-    let stage: Stage
+    private(set) var stage: Stage
     let levels: UpgradeLevels
+    /// Where the present path begins.
+    private(set) var origin = 0.0
     /// Where the path ends and the ritual begins.
-    let arena: Double
+    private(set) var arena = 0.0
 
     var phase = Phase.path
     var time = 0.0
@@ -37,9 +41,17 @@ struct Swarm {
     var gates: [Gate] = []
     var walls: [Barricade] = []
     var cords: [Cord] = []
-    var shrine: Shrine
+    var shrine = Shrine(x: 0, y: 0, hp: 1, maxHP: 1)
     /// The seal stands across the whole lane in front of the shrine.
-    let sealY: Double
+    private(set) var sealY = 0.0
+    /// The seals of this run that are broken.
+    private(set) var broken: [BrokenSeal] = []
+    /// Grows with every broken seal, and essence with it.
+    private(set) var multiplier = 1.0
+    /// Where the last freed shrine stands.
+    private(set) var passed: (sealY: Double, shrineY: Double)?
+    var burstLeft = 0.0
+    private(set) var burstSpeed = 0.0
     /// Until the last charge has failed.
     var timeLeft = GameConfig.Ritual.seconds
     /// How many thirds of the seal are broken, up to 2.
@@ -61,37 +73,46 @@ struct Swarm {
     private var lastID = 0
 
     init(number: Int, levels: UpgradeLevels = UpgradeLevels()) {
-        let stage = Stage.numbered(number)
-        self.stage = stage
+        stage = Stage.numbered(number)
         self.levels = levels
-        arena = stage.length
         random = SeededRandom(seed: UInt32(truncatingIfNeeded: number * 7919 + 17))
-        let hp = stage.shrineHP * stage.corruption.squareRoot()
-        shrine = Shrine(x: 0, y: stage.length + GameConfig.Ritual.shrineY, hp: hp, maxHP: hp)
-        sealY = stage.length + GameConfig.Ritual.sealY
         grow(GameConfig.Swarm.start + Int(Upgrade.start.step) * levels.start, x: 0, y: 0)
-        for item in stage.items { place(item) }
+        layPath()
     }
 
     // MARK: Reading
 
     var count: Int { spirits.count }
-    var isOver: Bool { phase == .won || phase == .lost }
+    var isOver: Bool { phase == .lost }
     var spacing: Double { GameConfig.Swarm.gathered + (GameConfig.Swarm.spread - GameConfig.Swarm.gathered) * spread }
     var radius: Double { spacing * Double(count).squareRoot() + GameConfig.Swarm.bodies }
     var linkSeconds: Double { GameConfig.Link.seconds * (1 + Upgrade.link.step * Double(levels.link)) }
-    var soulsPerSpirit: Double { GameConfig.Soul.perSpirit * (1 - Upgrade.harvest.step * Double(levels.harvest)) }
+    /// How often the game became harder: with each broken seal of this run, and with each time that all five paths were walked.
+    var heat: Int { broken.count + Stage.cycle(stage.number) }
+    /// Multiplies the strength of foes.
+    var hard: Double { stage.corruption * (1 + GameConfig.Cycle.hard * Double(broken.count)) }
+    /// Multiplies how fast the swarm and its foes are.
+    var pace: Double { min(GameConfig.Cycle.mostPace, 1 + GameConfig.Cycle.pace * Double(heat)) }
+    /// A new spirit costs more sparks on later paths and in a large swarm, so losses there really hurt.
+    var soulsPerSpirit: Double {
+        typealias Config = GameConfig.Cycle
+        let large = Double(max(0, count - Config.large)) / Config.largeStep
+        return GameConfig.Soul.perSpirit * (1 - Upgrade.harvest.step * Double(levels.harvest)) * (1 + Config.souls * Double(heat) + large)
+    }
+    /// How much of the present path is behind the swarm, from 0 to 1.
+    var way: Double { min(1, max(0, (y - origin) / (arena - origin))) }
     /// Where its first row ends, in front of `y`.
     var front: Double { min(radius, 70) * 0.8 }
     /// How much of the seal is broken, from 0 to 1.
     var sealBroken: Double { 1 - max(0, shrine.hp) / shrine.maxHP }
-    /// How much of the stage is done, from 0 to 1.
-    var share: Double { min(1, y / arena) * 0.7 + 0.3 * sealBroken }
+    /// How much of the path and its seal is done, from 0 to 1.
+    var share: Double { way * 0.7 + 0.3 * sealBroken }
     /// Nothing is left before the shrine, so the swarm hurries there.
     var isPathClear: Bool {
         enemies.isEmpty && walls.allSatisfy { $0.hp <= 0 } && gates.allSatisfy { $0.taken != 0 } && cords.allSatisfy(\.isCut)
     }
-    var stars: Int { phase == .won ? 1 + GameConfig.stars.filter { count >= $0 }.count : 0 }
+    /// What the seal is worth if it breaks now.
+    var stars: Int { 1 + GameConfig.stars.filter { count >= $0 }.count }
 
     func isWithin(_ otherX: Double, _ otherY: Double, _ reach: Double) -> Bool {
         let dx = otherX - x, dy = otherY - y
@@ -105,31 +126,87 @@ struct Swarm {
         return lastID
     }
 
+    /// Lays out the path of the stage from `origin` on.
+    private mutating func layPath() {
+        typealias Config = GameConfig.Cycle
+        gates = []
+        cords = []
+        walls = []
+        arena = origin + stage.length
+        let hp = stage.shrineHP * hard.squareRoot()
+        shrine = Shrine(x: 0, y: arena + GameConfig.Ritual.shrineY, hp: hp, maxHP: hp)
+        sealY = arena + GameConfig.Ritual.sealY
+        timeLeft = max(Config.leastSeconds, GameConfig.Ritual.seconds - Config.seconds * Double(heat))
+        cracks = 0
+        waveIn = 0.4
+        castIn = 2.4
+        waves = 0
+        for item in stage.items { place(item) }
+    }
+
     private mutating func place(_ item: PathItem) {
-        let hard = stage.corruption
+        typealias Config = GameConfig.Cycle
         switch item {
         case .gate(let at, let left, let right):
-            gates.append(Gate(y: at, left: left, right: right))
-        case .wall(let at, let hp):
-            walls.append(Barricade(y: at, hp: hp * hard, maxHP: hp * hard))
+            gates.append(gate(at: origin + at, left, right))
+        case .wall(let at, let base):
+            let hp = base * hard.squareRoot()
+            walls.append(Barricade(y: origin + at, hp: hp, maxHP: hp))
         case .cords(let at, let count):
-            for index in 0..<count { cords.append(Cord(y: at + Double(index) * GameConfig.Cord.gap, bite: GameConfig.Cord.bite)) }
+            let bite = min(Config.mostBite, GameConfig.Cord.bite + Config.bite * heat)
+            for index in 0..<count { cords.append(Cord(y: origin + at + Double(index) * GameConfig.Cord.gap, bite: bite)) }
         case .imps(let at, let count, let x):
-            for index in 0..<Int((Double(count) * hard + 0.5).rounded(.down)) {
+            for index in 0..<Int((Double(count) * min(Config.crowd, hard) + 0.5).rounded(.down)) {
                 let column = Double(index % 6) - 2.5, row = Double(index / 6)
                 let impX = min(135, max(-135, x + column * 26 + (random.next() - 0.5) * 12))
-                let impY = at + row * 24 + random.next() * 10
+                let impY = origin + at + row * 24 + random.next() * 10
                 addEnemy(.imp, x: impX, y: impY)
             }
-        case .brutes(let at, let xs):
-            for x in xs { addEnemy(.brute, x: x, y: at) }
+        case .brutes(let at, let places):
+            var xs = places
+            if heat >= Config.thirdBrute, xs.count < 3 { xs.append(xs.count == 2 ? 0 : xs[0] < 0 ? 75 : -75) }
+            for x in xs { addEnemy(.brute, x: x, y: origin + at) }
         case .hexers(let at, let xs):
-            for x in xs { addEnemy(.hexer, x: x, y: at) }
+            for x in xs { addEnemy(.hexer, x: x, y: origin + at) }
         }
     }
 
+    /// The known paths come back with other gates, and one side of every second one has its price.
+    private mutating func gate(at y: Double, _ left: Form, _ right: Form) -> Gate {
+        guard heat > 0 else { return Gate(y: y, left: left, right: right) }
+        let forms = Form.allCases, one = Int(random.next() * 4), step = 1 + Int(random.next() * 3)
+        var gate = Gate(y: y, left: forms[one], right: forms[(one + step) % 4])
+        if gates.count % 2 == 1 { gate.risk = random.next() < 0.5 ? -1 : 1 }
+        return gate
+    }
+
+    // MARK: The next cycle
+
+    /// The seal is gone. The swarm bursts through the shrine, and the next path, harder than this one, begins right behind it.
+    mutating func breakSeal() {
+        typealias Config = GameConfig.Cycle
+        broken.append(BrokenSeal(number: stage.number, stars: stars, spirits: count, multiplier: multiplier))
+        events.append(.won(x: shrine.x, y: sealY, shrineY: shrine.y))
+        for index in enemies.indices { enemies[index].hp = 0 }
+        blasts = []
+        gusts = []
+        embers = []
+        fires = []
+        passed = (sealY, shrine.y)
+        multiplier = min(Config.mostMultiplier, multiplier + Config.multiplier)
+        energy = 1
+        calm = Config.burst + Config.calm
+        phase = .burst
+        burstLeft = Config.burst
+        origin = shrine.y + Config.beyond
+        burstSpeed = (origin - y) / Config.burst
+        stage = Stage.numbered(stage.number + 1)
+        layPath()
+        grow(Config.gift, x: x, y: y)
+    }
+
     mutating func addEnemy(_ kind: EnemyKind, x: Double, y: Double, isAwake: Bool = false) {
-        let foe = GameConfig.foe(kind), hp = foe.hp * stage.corruption
+        let foe = GameConfig.foe(kind), hp = foe.hp * hard
         let wait = foe.cooldown * (0.4 + 0.6 * random.next())
         enemies.append(Enemy(id: newID(), kind: kind, x: x, y: y, hp: hp, maxHP: hp, wait: wait, isAwake: isAwake))
     }
@@ -172,7 +249,7 @@ struct Swarm {
         if phase == .ritual { updateRitual(dt) }
         harvest(dt)
         bury()
-        if count == 0, phase != .won {
+        if count == 0 {
             phase = .lost
             events.append(.lost)
         }

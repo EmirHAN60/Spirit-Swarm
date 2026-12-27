@@ -155,13 +155,13 @@ struct Effects {
                 shatter(y, count: 8, color: Theme.dust)
             case .born(let x, let y):
                 add(Flash(kind: .pop, x: x, y: y, size: 34, color: color, seconds: 0.3))
-            case .won(let x, let y):
+            case .won(let x, let y, let shrineY):
                 hit(.won)
                 stop(0.16)
                 jolt(2.4)
-                rainGold(from: swarm.sealY)
-                shatter(swarm.sealY, count: 26)
-                for place in [swarm.sealY, y] {
+                rainGold(from: y)
+                shatter(y, count: 26)
+                for place in [y, shrineY] {
                     scatter(x, place, count: 18, color: .white)
                     add(Flash(kind: .ring, x: x, y: place, size: 560, color: Theme.pale(form), seconds: 1.1))
                 }

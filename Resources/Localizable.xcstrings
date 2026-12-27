@@ -154,6 +154,23 @@
         }
       }
     },
+    "cycle.reached": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cycle reached"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ulaşılan döngü"
+          }
+        }
+      }
+    },
     "essence": {
       "extractionState": "manual",
       "localizations": {
@@ -681,19 +698,36 @@
         }
       }
     },
+    "multiplier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multiplier"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çarpan"
+          }
+        }
+      }
+    },
     "next": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next stage"
+            "value": "Go on from cycle %d"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sonraki bölüm"
+            "value": "%d. döngüden devam et"
           }
         }
       }
@@ -1333,7 +1367,24 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seal broken"
+            "value": "Last seal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son mühür"
+          }
+        }
+      }
+    },
+    "seals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seals broken"
           }
         },
         "tr": {
@@ -1480,23 +1531,6 @@
         }
       }
     },
-    "spirits.left": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spirits left"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kalan ruh"
-          }
-        }
-      }
-    },
     "spirits.most": {
       "extractionState": "manual",
       "localizations": {
@@ -1520,13 +1554,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stage %d"
+            "value": "Cycle %d"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bölüm %d"
+            "value": "Döngü %d"
           }
         }
       }
@@ -1622,13 +1656,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next stage"
+            "value": "Next cycle"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sonraki bölüm"
+            "value": "Sonraki döngü"
           }
         }
       }
@@ -1639,13 +1673,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Previous stage"
+            "value": "Previous cycle"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Önceki bölüm"
+            "value": "Önceki döngü"
           }
         }
       }
@@ -1969,23 +2003,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kullan"
-          }
-        }
-      }
-    },
-    "won": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The shrine is free"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tapınak özgür"
           }
         }
       }

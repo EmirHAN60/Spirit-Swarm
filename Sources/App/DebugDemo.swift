@@ -9,6 +9,8 @@ struct DebugDemo {
         case start, gate, link, fight, wall, ritual, open, won
         /// The great attacks of the four forms.
         case gust, burst, pulse, zap
+        /// Right behind a broken seal, and before a gate that has its price.
+        case next, risk
         /// Right after the first gate.
         case answer
     }
@@ -54,9 +56,14 @@ struct DebugDemo {
         case .burst: swarm.fires.contains { $0.left > 1.45 && $0.y - swarm.y > 40 } && swarm.enemies.filter(\.isAwake).count > 4
         case .pulse: swarm.form == .earth && swarm.powerIn > 3.2 && swarm.powerIn < 3.27
         case .zap: swarm.enemies.filter { $0.held > 0.5 }.count > 2
+        case .next: swarm.phase == .burst && swarm.burstLeft < 0.75
+        case .risk: swarm.gates.contains { $0.risk != 0 && $0.taken == 0 && $0.y - swarm.y < 150 }
         // The run goes on to its result.
         case .won, nil: false
         }
     }
+
+    /// The run for the picture of a result ends soon after its first seal.
+    func isOver(_ swarm: Swarm) -> Bool { moment == .won && swarm.phase == .path && !swarm.broken.isEmpty && swarm.way > 0.05 }
 }
 #endif

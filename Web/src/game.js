@@ -28,7 +28,7 @@ const $ = id => document.getElementById(id)
 const frame = $('frame'), view = new View($('game')), sounds = new Sounds()
 sounds.isOn = save.isSoundOn
 let screen = 'menu', back = 'menu', swarm, stage = 1, result = null, hintUntil = 0, tab = 'skins', note = ''
-let runsSinceAd = 0, lastAd = performance.now(), afterAsk = null, pilot = new Pilot(1)
+let earned = 0, runsSinceAd = 0, lastAd = performance.now(), afterAsk = null, pilot = new Pilot(1)
 
 const unlocked = () => 1 + Math.max(0, ...Object.keys(save.best).map(Number))
 const hasNoAds = () => PRODUCTS.some(p => p.noAds && save.owned.includes(p.id))
@@ -48,21 +48,29 @@ function newSwarm(number) {
 function begin(number) {
   stage = number
   result = null
+  earned = 0
   newSwarm(number)
   input.clear()
   show(null)
 }
-function finish(isWon) {
-  const isFirst = isWon && !save.best[swarm.stage.number]
-  const essence = essenceFor(swarm.stage.number, isWon, swarm.count, swarm.share, isFirst)
-  if (isWon) save.best[swarm.stage.number] = Math.max(swarm.starCount, save.best[swarm.stage.number] || 0)
+/// A broken seal pays at once, so nothing is lost when the app closes in the middle of a run.
+function payForSeal() {
+  const { number, stars, spirits, multiplier } = swarm.broken.at(-1)
+  const essence = essenceFor(number, true, spirits, 1, !save.best[number], multiplier)
+  save.best[number] = Math.max(stars, save.best[number] || 0)
+  save.essence += essence
+  earned += essence
+  store()
+}
+function finish() {
+  const essence = essenceFor(swarm.stage.number, false, swarm.count, swarm.share, false, swarm.multiplier)
   save.essence += essence
   store()
   runsSinceAd++
-  result = { isWon, essence, stars: swarm.starCount, isDoubled: false }
+  result = { seals: swarm.broken.length, essence: earned + essence, isDoubled: false }
   show('result')
 }
-/// Between runs only: on the way to the next stage or to the menu. Never before "Try again".
+/// Between runs only: on the way to a later cycle or to the menu. Never before "Try again".
 function between(then) {
   const isDue = !hasNoAds() && runsSinceAd >= AD_RUNS && (performance.now() - lastAd) / 1000 >= AD_SECONDS
   if (!isDue) return then()
@@ -70,7 +78,7 @@ function between(then) {
 }
 /// After the first freed shrine the game asks once whether it may remind.
 function askFirst(then) {
-  if (!result?.isWon || save.wasAsked) return then()
+  if (!result?.seals || save.wasAsked) return then()
   afterAsk = then
   show('remind')
 }
@@ -95,7 +103,7 @@ const HINTS = { start: 'drag', cords: 'hold', souls: 'release', brute: 'drag', h
 function findHint() {
   if (swarm.phase === 'ritual') return swarm.blasts.length ? 'strike' : swarm.y > swarm.sealY - 110 && swarm.energy > 0.5 ? 'seal' : ''
   const ahead = (list, far) => list.some(one => one.y > swarm.y && one.y - swarm.y < far)
-  if (swarm.y < 240) return 'start'
+  if (swarm.y < 240 && !swarm.depth) return 'start'
   if (ahead(swarm.cords.filter(cord => !cord.isCut), 230)) return 'cords'
   if (swarm.blasts.length) return swarm.enemies.some(e => e.id === swarm.blasts[0].by && e.kind === 'brute') ? 'brute' : 'hexer'
   if (swarm.souls.length > 4 && swarm.isHeld) return 'souls'
@@ -132,13 +140,13 @@ const SCREENS = {
   pause: () => `<div class="sheet"><h2>${text('paused')}</h2>${button(text('resume'), 'resume', 'main')}${button(text('restart'), 'again')}${button(text('settings'), 'settings')}${button(text('menu'), 'leave')}</div>`,
   revive: () => `<div class="sheet"><h2>${text('revive.title')}</h2><p>${text(swarm.count > 0 ? 'revive.late' : 'revive.how')}</p>${button(text('revive.yes'), 'revive', 'main')}${button(text('revive.no'), 'end')}</div>`,
   result() {
-    const rows = [['spirits.left', swarm.count], ['spirits.most', swarm.peak], ['harvested', swarm.harvested]]
-    if (!result.isWon && swarm.y >= swarm.arena) rows.unshift(['seal.broken', `${sealBroken()}%`])
-    return `<div class="sheet"><h2>${text(result.isWon ? 'won' : swarm.count > 0 ? 'late' : 'lost')}</h2>${result.isWon ? stars(result.stars) : ''}
+    const rows = [['cycle.reached', swarm.stage.number], ['seals', result.seals], ['multiplier', '×' + swarm.multiplier], ['spirits.most', swarm.peak], ['harvested', swarm.harvested]]
+    if (swarm.y >= swarm.arena) rows.unshift(['seal.broken', `${sealBroken()}%`])
+    return `<div class="sheet"><h2>${text(swarm.count > 0 ? 'late' : 'lost')}</h2>
       <dl>${rows.map(([key, value]) => `<dt>${text(key)}</dt><dd>${value}</dd>`).join('')}</dl>
       <p class="essence big">${text('essence.earned', result.essence * (result.isDoubled ? 2 : 1))}</p>
       ${result.isDoubled ? `<p>${text('essence.doubled')}</p>` : button(text('essence.double'), 'double')}
-      ${result.isWon ? button(text('next'), 'next', 'main') + button(text('restart'), 'again') : button(text('again'), 'again', 'main')}
+      ${button(text('again'), 'again', 'main')}${result.seals ? button(text('next', swarm.stage.number), 'next') : ''}
       ${button(text('menu'), 'leave')}</div>`
   },
   upgrades() {
@@ -197,16 +205,16 @@ const ACTIONS = {
   previous() { stage--; newSwarm(stage); show('menu') },
   following() { stage++; newSwarm(stage); show('menu') },
   play: () => begin(stage),
-  again: () => begin(swarm.stage.number),
-  next: () => askFirst(() => between(() => begin(swarm.stage.number + 1))),
-  leave: () => askFirst(() => between(() => { stage = Math.min(result?.isWon ? swarm.stage.number + 1 : swarm.stage.number, unlocked()); result = null; newSwarm(stage); show('menu') })),
+  again: () => begin(stage),
+  next: () => askFirst(() => between(() => begin(swarm.stage.number))),
+  leave: () => askFirst(() => between(() => { stage = Math.min(swarm.stage.number, unlocked()); result = null; newSwarm(stage); show('menu') })),
   resume: () => { input.clear(); show(null) },
   upgrades: () => open('upgrades'),
   shop: () => open('shop'),
   settings: () => open('settings'),
   back() { if (back === 'menu') newSwarm(stage); show(back) },
-  revive: () => pretendAd(4, true, isEarned => { if (!isEarned) return finish(false); swarm.revive(); input.clear(); show(null) }),
-  end: () => finish(false),
+  revive: () => pretendAd(4, true, isEarned => { if (!isEarned) return finish(); swarm.revive(); input.clear(); show(null) }),
+  end: () => finish(),
   double: () => pretendAd(4, true, isEarned => { if (isEarned && !result.isDoubled) { result.isDoubled = true; save.essence += result.essence; store() } show('result') }),
   raise(id) {
     const cost = upgradeCost(id, save.levels[id])
@@ -319,7 +327,7 @@ function playHeard() {
 const isLate = () => swarm.timeLeft <= 8
 const sealBroken = () => Math.min(99, Math.floor(100 * (1 - swarm.shrine.hp / swarm.shrine.maxHp)))
 function updateHud() {
-  const isRitual = swarm.phase !== 'path' && swarm.y >= swarm.arena
+  const isRitual = swarm.y >= swarm.arena
   $('seal').hidden = !isRitual || screen === 'menu'
   $('path').hidden = isRitual
   if (isRitual) {
@@ -329,10 +337,11 @@ function updateHud() {
   }
   const set = (id, value) => { if ($(id).textContent !== String(value)) $(id).textContent = value }
   set('count', swarm.count)
+  set('space', swarm.multiplier > 1 ? '×' + swarm.multiplier : '')
   // One dot for each level. The color and the shape of the swarm tell the form.
   set('form', '●'.repeat(swarm.level))
   $('hud').style.setProperty('--tint', TINT[swarm.form || 'none'])
-  $('way').style.width = `${Math.min(1, swarm.y / swarm.arena) * 100}%`
+  $('way').style.width = `${swarm.way * 100}%`
   $('energy').style.width = `${swarm.energy * 100}%`
   $('link').classList.toggle('lit', swarm.isLinked)
   // The bar is there only while the link matters: it is in use, it fills up again, or roots are close.
@@ -352,7 +361,7 @@ function tick() {
     const move = pilot.decide(swarm)
     swarm.advance(move.dx, move.isHeld)
     view.note(swarm.events, swarm)
-    if (swarm.phase !== 'path') newSwarm(stage)
+    if (swarm.phase === 'ritual') newSwarm(stage)
     return
   }
   if (screen) return
@@ -366,9 +375,14 @@ function tick() {
     // The words come once for each form, then only the effect speaks.
     if (!told.has(swarm.form)) { told.add(swarm.form); sayBriefly(text(`form.${swarm.form}.how`)) }
   }
+  if (swarm.events.some(event => event.kind === 'won')) {
+    payForSeal()
+    sayBriefly(`${text('stage', swarm.stage.number)} · ${stageName(swarm.stage.number)}`)
+    const space = $('space')
+    space.classList.remove('pop'); void space.offsetWidth; space.classList.add('pop')
+  }
   if (swarm.events.some(event => event.kind === 'ritual')) sayBriefly(text('ritual'))
   if (swarm.phase === 'lost') wait = swarm.count > 0 ? 1.1 : 0.7
-  if (swarm.phase === 'won') wait = 1.6
 }
 let before = performance.now(), spare = 0, wait = 0
 function loop(now) {
@@ -382,7 +396,7 @@ function loop(now) {
   }
   if (wait > 0 && !screen) {
     wait -= dt
-    if (wait <= 0) swarm.phase === 'won' ? finish(true) : swarm.wasRevived ? finish(false) : show('revive')
+    if (wait <= 0) swarm.wasRevived ? finish() : show('revive')
   }
   view.stop = Math.max(0, (view.stop ?? 0) - dt)
   playHeard()

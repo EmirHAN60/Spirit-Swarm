@@ -61,11 +61,11 @@ struct ShopProduct: Identifiable {
     ]
 }
 
-/// Essence for a run. `essenceFor` in Web/src/rules.js counts the same way.
+/// Essence for a broken seal, or for the last path of a run. `essenceFor` in Web/src/rules.js counts the same way.
 enum EssenceReward {
-    static func amount(stage: Int, isWon: Bool, spirits: Int, share: Double, isFirst: Bool) -> Int {
-        guard isWon else { return Int(4 + 16 * share) }
-        return 30 + 8 * min(stage, 20) + spirits / 2 + (isFirst ? 40 : 0)
+    static func amount(stage: Int, isWon: Bool, spirits: Int, share: Double, isFirst: Bool, multiplier: Double = 1) -> Int {
+        guard isWon else { return Int((4 + 16 * share) * multiplier) }
+        return Int(Double(15 + 4 * min(stage, 20) + spirits / 2) * multiplier) + (isFirst ? 40 : 0)
     }
 }
 

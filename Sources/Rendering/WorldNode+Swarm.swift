@@ -4,12 +4,10 @@ import SpriteKit
 extension WorldNode {
     func drawSpirits(_ swarm: Swarm) {
         let name = "spirit-\(skin)-\(swarm.form?.rawValue ?? "none")"
-        let alpha = swarm.calm > 0 && sin(time * 24) > 0.3 ? 0.4 : 1
-        // After the seal is gone the whole swarm bursts through.
-        let slow = 1 - min(1, wonFor / 1.1), rush = 190 * (1 - slow * slow)
+        let isBurst = swarm.phase == .burst, alpha = swarm.calm > 0 && !isBurst && sin(time * 24) > 0.3 ? 0.4 : 1
         for (index, spirit) in swarm.spirits.enumerated() {
-            let y = spirit.y + rush, size = 0.86 + Double(spirit.id % 5) * 0.055
-            let lift = (rush > 0 ? 12 : 3) + sin(time * 5 + Double(spirit.id) * 2.1) * 2.5
+            let y = spirit.y, size = 0.86 + Double(spirit.id % 5) * 0.055
+            let lift = (isBurst ? 12 : 3) + sin(time * 5 + Double(spirit.id) * 2.1) * 2.5
             let shape = effects.shape(of: spirit, in: swarm), stretch = shape.wide / shape.high
             stand(name, spirit.x + shape.x, y, size: size * shape.high, alpha: alpha, lift: lift + shape.lift, stretch: stretch)
             if spirit.armor > 0 {
@@ -18,7 +16,7 @@ extension WorldNode {
                     lift: 13 + lift + shape.lift, over: 0.05, stretch: stretch
                 )
             }
-            if rush == 0 { drawTrail(of: spirit, index: index, swarm: swarm) }
+            drawTrail(of: spirit, index: index, swarm: swarm)
         }
     }
 
