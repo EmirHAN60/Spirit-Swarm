@@ -53,7 +53,7 @@ Every cycle is harder (`GameConfig.Cycle`): foes and seals are stronger, imps mo
 | `Sources/Rendering` | SpriteKit: camera, sprite pools, world, effects |
 | `Sources/App`, `Sources/UI` | Scene, touch, model, SwiftUI menus and numbers inside the safe area |
 | `Sources/Services` | Ads, store, reminders |
-| `Sources/Audio` | Sounds, computed at the start |
+| `Sources/Audio`, `Resources/Audio` | Eight recordings (see `AUDIO_CREDITS.md`) and computed sounds, all put in memory at the start. `Tools/trim-audio.py` makes the recordings from `Tools/audio` |
 | `Web/src`, `Tools` | The browser version and the scripts that make the files below |
 
 **Numbers:** at most 3 small ones at a time, never one over another. Won and lost spirits are one number. While a gate is less than 200 units ahead or the seal is under attack, blows show no numbers (`HitWatch`). A new gate, phase or cycle first clears what belongs to the last one (`WorldNode.clearOld`, `Swarm.breakSeal`).

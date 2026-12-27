@@ -1,6 +1,6 @@
 import Foundation
 
-/// Computes the sounds, so the game has no audio files.
+/// Computes every sound that has no recording, and stands in for a recording that cannot be read.
 enum SoundSynth {
     static let rate = 44_100.0
 

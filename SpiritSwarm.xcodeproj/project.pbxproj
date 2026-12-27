@@ -14,6 +14,7 @@
 		B468061EAAB63BC0A2B916BA /* HUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = D601057C7DB191A8F50B4C6C /* HUD.swift */; };
 		A9538075A42662CD4A85C21B /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19DD4BF68BB9CF28215A81ED /* Haptics.swift */; };
 		3890EB2BBD34D83C92AE3753 /* SpiritSwarmApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F517DA321B681CE4E6CE7E21 /* SpiritSwarmApp.swift */; };
+		72A55F7D1746C5425FA9F63A /* SoundFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D5697E25D187E526538A8D6 /* SoundFile.swift */; };
 		49C50C814FBF726C34F9972B /* SoundPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00EC5D5B82CA482C5AD8A6BE /* SoundPlayer.swift */; };
 		81819B262F720B20D57E4EF7 /* SoundRecipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72F25D61037FD9727B0C55C5 /* SoundRecipe.swift */; };
 		90B36B96BABE1DDFC58C5835 /* SoundSynth.swift in Sources */ = {isa = PBXBuildFile; fileRef = D04FDA22230FDCE5793A283B /* SoundSynth.swift */; };
@@ -60,6 +61,14 @@
 		393084B1597DA85ECAB442BF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 888BB725BA90A686E86766AE /* Assets.xcassets */; };
 		7108A0513F2D2C4BE68ED3AE /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B7AB3403521DC227968CBB7C /* Localizable.xcstrings */; };
 		5A3234526B92E74B1841364C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = ADD4BDDD6282262B5E75FC65 /* PrivacyInfo.xcprivacy */; };
+		CF0535E4EF350F3B5FB3DDF1 /* sfx_countdown_tick.wav in Resources */ = {isa = PBXBuildFile; fileRef = C17CB8E3D326A4FEEE385221 /* sfx_countdown_tick.wav */; };
+		17EA28E2F8C9251E1E976407 /* sfx_fire_burst.wav in Resources */ = {isa = PBXBuildFile; fileRef = 2A3A1D32217F90C469222140 /* sfx_fire_burst.wav */; };
+		2292CB6158BCB72B273C157B /* sfx_gate_transition.wav in Resources */ = {isa = PBXBuildFile; fileRef = A6E647A7091F2BD900410FFA /* sfx_gate_transition.wav */; };
+		12B73489964B8CA5908E8A83 /* sfx_lightning_snap.wav in Resources */ = {isa = PBXBuildFile; fileRef = 37548C1D419497A8C693648F /* sfx_lightning_snap.wav */; };
+		CF809CD34A8DC2DCEF6D6682 /* sfx_seal_crack.wav in Resources */ = {isa = PBXBuildFile; fileRef = 837046E040C9E4FBE849085F /* sfx_seal_crack.wav */; };
+		7450435D3D382EC8D7F82DE6 /* sfx_seal_shatter.wav in Resources */ = {isa = PBXBuildFile; fileRef = 07981AC3F073964941047238 /* sfx_seal_shatter.wav */; };
+		9C01235DF3A96DE4CE95674F /* sfx_stone_ward.wav in Resources */ = {isa = PBXBuildFile; fileRef = 10EE4748B829660A6A088FD6 /* sfx_stone_ward.wav */; };
+		A9081A4705C77BA66A97D65C /* sfx_wind_slash.wav in Resources */ = {isa = PBXBuildFile; fileRef = D436305748A6371DD09BD93E /* sfx_wind_slash.wav */; };
 		46C7FD51200565560DDFF96D /* SpiritSwarm.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 2CF39481A0E2A26BC3745E3F /* SpiritSwarm.storekit */; };
 		5796DE76F1C967051E0415EC /* recorded-runs.json in Resources */ = {isa = PBXBuildFile; fileRef = 0455C3F186B8971F2E449753 /* recorded-runs.json */; };
 		72A16B97D352D43F992E56B2 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 30FBE1A409B69E0744234804 /* GoogleMobileAds */; };
@@ -83,6 +92,7 @@
 		D601057C7DB191A8F50B4C6C /* HUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HUD.swift; sourceTree = "<group>"; };
 		19DD4BF68BB9CF28215A81ED /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		F517DA321B681CE4E6CE7E21 /* SpiritSwarmApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpiritSwarmApp.swift; sourceTree = "<group>"; };
+		2D5697E25D187E526538A8D6 /* SoundFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundFile.swift; sourceTree = "<group>"; };
 		00EC5D5B82CA482C5AD8A6BE /* SoundPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPlayer.swift; sourceTree = "<group>"; };
 		72F25D61037FD9727B0C55C5 /* SoundRecipe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundRecipe.swift; sourceTree = "<group>"; };
 		D04FDA22230FDCE5793A283B /* SoundSynth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundSynth.swift; sourceTree = "<group>"; };
@@ -123,9 +133,18 @@
 		02DA5B35901A24076B5E74D6 /* ShopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopView.swift; sourceTree = "<group>"; };
 		FF6A1646A8D83DD5C82D4E02 /* Style.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Style.swift; sourceTree = "<group>"; };
 		6251B3607EC33F44BAE29DC4 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		02309F6E1197C7917A8B119E /* AUDIO_CREDITS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AUDIO_CREDITS.md; sourceTree = "<group>"; };
 		888BB725BA90A686E86766AE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B7AB3403521DC227968CBB7C /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		ADD4BDDD6282262B5E75FC65 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C17CB8E3D326A4FEEE385221 /* sfx_countdown_tick.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = sfx_countdown_tick.wav; sourceTree = "<group>"; };
+		2A3A1D32217F90C469222140 /* sfx_fire_burst.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = sfx_fire_burst.wav; sourceTree = "<group>"; };
+		A6E647A7091F2BD900410FFA /* sfx_gate_transition.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = sfx_gate_transition.wav; sourceTree = "<group>"; };
+		37548C1D419497A8C693648F /* sfx_lightning_snap.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = sfx_lightning_snap.wav; sourceTree = "<group>"; };
+		837046E040C9E4FBE849085F /* sfx_seal_crack.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = sfx_seal_crack.wav; sourceTree = "<group>"; };
+		07981AC3F073964941047238 /* sfx_seal_shatter.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = sfx_seal_shatter.wav; sourceTree = "<group>"; };
+		10EE4748B829660A6A088FD6 /* sfx_stone_ward.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = sfx_stone_ward.wav; sourceTree = "<group>"; };
+		D436305748A6371DD09BD93E /* sfx_wind_slash.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = sfx_wind_slash.wav; sourceTree = "<group>"; };
 		48CD9AC201D62AA9E07D21CB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2CF39481A0E2A26BC3745E3F /* SpiritSwarm.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = SpiritSwarm.storekit; sourceTree = "<group>"; };
 		335CA4BDFEC9BE6E99CD7B5E /* NotificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationTests.swift; sourceTree = "<group>"; };
@@ -173,6 +192,7 @@
 		428EFA2ADBF62659BFD9A22A /* Audio */ = {
 			isa = PBXGroup;
 			children = (
+				2D5697E25D187E526538A8D6 /* SoundFile.swift */,
 				00EC5D5B82CA482C5AD8A6BE /* SoundPlayer.swift */,
 				72F25D61037FD9727B0C55C5 /* SoundRecipe.swift */,
 				D04FDA22230FDCE5793A283B /* SoundSynth.swift */,
@@ -273,9 +293,25 @@
 			path = Sources;
 			sourceTree = "<group>";
 		};
+		815A346991D0038F7E33569A /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				C17CB8E3D326A4FEEE385221 /* sfx_countdown_tick.wav */,
+				2A3A1D32217F90C469222140 /* sfx_fire_burst.wav */,
+				A6E647A7091F2BD900410FFA /* sfx_gate_transition.wav */,
+				37548C1D419497A8C693648F /* sfx_lightning_snap.wav */,
+				837046E040C9E4FBE849085F /* sfx_seal_crack.wav */,
+				07981AC3F073964941047238 /* sfx_seal_shatter.wav */,
+				10EE4748B829660A6A088FD6 /* sfx_stone_ward.wav */,
+				D436305748A6371DD09BD93E /* sfx_wind_slash.wav */,
+			);
+			path = Audio;
+			sourceTree = "<group>";
+		};
 		E8121A27A712B35AF434ED85 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				815A346991D0038F7E33569A /* Audio */,
 				888BB725BA90A686E86766AE /* Assets.xcassets */,
 				B7AB3403521DC227968CBB7C /* Localizable.xcstrings */,
 				ADD4BDDD6282262B5E75FC65 /* PrivacyInfo.xcprivacy */,
@@ -317,6 +353,7 @@
 			isa = PBXGroup;
 			children = (
 				6251B3607EC33F44BAE29DC4 /* README.md */,
+				02309F6E1197C7917A8B119E /* AUDIO_CREDITS.md */,
 				BBCCE7074AA315CDA77BE5E9 /* Sources */,
 				E8121A27A712B35AF434ED85 /* Resources */,
 				C8614A034822B7BFA39106C1 /* Config */,
@@ -416,6 +453,14 @@
 				393084B1597DA85ECAB442BF /* Assets.xcassets in Resources */,
 				7108A0513F2D2C4BE68ED3AE /* Localizable.xcstrings in Resources */,
 				5A3234526B92E74B1841364C /* PrivacyInfo.xcprivacy in Resources */,
+				CF0535E4EF350F3B5FB3DDF1 /* sfx_countdown_tick.wav in Resources */,
+				17EA28E2F8C9251E1E976407 /* sfx_fire_burst.wav in Resources */,
+				2292CB6158BCB72B273C157B /* sfx_gate_transition.wav in Resources */,
+				12B73489964B8CA5908E8A83 /* sfx_lightning_snap.wav in Resources */,
+				CF809CD34A8DC2DCEF6D6682 /* sfx_seal_crack.wav in Resources */,
+				7450435D3D382EC8D7F82DE6 /* sfx_seal_shatter.wav in Resources */,
+				9C01235DF3A96DE4CE95674F /* sfx_stone_ward.wav in Resources */,
+				A9081A4705C77BA66A97D65C /* sfx_wind_slash.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -442,6 +487,7 @@
 				B468061EAAB63BC0A2B916BA /* HUD.swift in Sources */,
 				A9538075A42662CD4A85C21B /* Haptics.swift in Sources */,
 				3890EB2BBD34D83C92AE3753 /* SpiritSwarmApp.swift in Sources */,
+				72A55F7D1746C5425FA9F63A /* SoundFile.swift in Sources */,
 				49C50C814FBF726C34F9972B /* SoundPlayer.swift in Sources */,
 				81819B262F720B20D57E4EF7 /* SoundRecipe.swift in Sources */,
 				90B36B96BABE1DDFC58C5835 /* SoundSynth.swift in Sources */,

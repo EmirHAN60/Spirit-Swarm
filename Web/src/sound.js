@@ -1,4 +1,4 @@
-// Every sound is computed. Sources/Audio/SoundRecipe.swift holds the same recipes.
+// Some sounds are recordings (FILES), the others are computed. Sources/Audio/SoundRecipe.swift holds the same recipes.
 // A sound: loudness, how hard it is driven, its layers.
 // A layer: wave, pitch from, pitch to, delay, seconds, decay, level. For noise the pitch is its brightness, for hiss how much of the deep part is left out.
 const SOUNDS = {
@@ -37,9 +37,17 @@ const SOUNDS = {
 }
 /// What is heard often exists in three pitches that take turns, so a fight does not sound like one drill.
 const OFTEN = ['hit', 'clank', 'kill', 'soul'], PITCHES = [1, 1.09, 0.93]
+/// The recordings from Tools/trim-audio.py: file, speed, loudest point. The computed sound takes their place until they are ready.
+const FILES = {
+  shift: ['sfx_gate_transition', 1, 0.28], burst: ['sfx_fire_burst', 1, 0.36], fire: ['sfx_fire_burst', 0.9, 0.3], zap: ['sfx_lightning_snap', 1, 0.3], lightning: ['sfx_lightning_snap', 0.9, 0.38],
+  gust: ['sfx_wind_slash', 1, 0.24], air: ['sfx_wind_slash', 0.9, 0.32], pulse: ['sfx_stone_ward', 1, 0.42], earth: ['sfx_stone_ward', 0.9, 0.46],
+  crack: ['sfx_seal_crack', 1, 0.5], won: ['sfx_seal_shatter', 1, 0.5], tick: ['sfx_countdown_tick', 1, 0.22], alarm: ['sfx_countdown_tick', 1.2, 0.42]
+}
+/// The great attacks repeat often: small changes of pitch and loudness, and a longer pause so that recordings do not pile up.
+const ATTACKS = ['burst', 'zap', 'gust', 'pulse'], SHADES = [1, 1.06, 0.95], GAINS = [1, 0.88, 0.94]
 
 class Sounds {
-  constructor() { this.isOn = true; this.buffers = {}; this.last = {}; this.turns = {}; this.voices = 0 }
+  constructor() { this.isOn = true; this.buffers = {}; this.files = {}; this.last = {}; this.turns = {}; this.voices = 0 }
   /// Browsers allow sound only after a touch.
   wake() {
     if (this.context) { if (this.context.state === 'suspended') this.context.resume(); return }
@@ -47,6 +55,11 @@ class Sounds {
     if (!Context) return
     this.context = new Context()
     for (const name in SOUNDS) this.buffers[name] = (OFTEN.includes(name) ? PITCHES : [1]).map(pitch => this.render(...SOUNDS[name], pitch))
+    for (const name in AUDIO) this.context.decodeAudioData(Uint8Array.from(atob(AUDIO[name]), one => one.charCodeAt(0)).buffer, buffer => {
+      let loudest = 0
+      for (const sample of buffer.getChannelData(0)) loudest = Math.max(loudest, Math.abs(sample))
+      if (loudest > 0) this.files[name] = { buffer, loudest }
+    }, () => {})
   }
   render(peak, drive, layers, pitch) {
     const rate = this.context.sampleRate, total = Math.max(...layers.map(l => l[3] + l[4])), mix = new Float32Array(Math.floor(total * rate))
@@ -83,12 +96,21 @@ class Sounds {
   play(name) {
     if (!this.isOn || !this.context || this.context.state !== 'running' || !this.buffers[name]) return false
     const now = this.context.currentTime
-    if (now - (this.last[name] ?? -1) < (name === 'hit' || name === 'clank' ? 0.09 : 0.055) || this.voices >= 12) return false
+    if (now - (this.last[name] ?? -1) < (ATTACKS.includes(name) ? 0.16 : name === 'hit' || name === 'clank' ? 0.09 : 0.055) || this.voices >= 12) return false
     this.last[name] = now
-    const source = this.context.createBufferSource()
-    const turn = this.turns[name] = ((this.turns[name] ?? -1) + 1) % this.buffers[name].length
-    source.buffer = this.buffers[name][turn]
-    source.connect(this.context.destination)
+    const source = this.context.createBufferSource(), [title, speed, peak] = FILES[name] ?? [], file = this.files[title]
+    const shades = file && ATTACKS.includes(name) ? SHADES : [1]
+    const turn = this.turns[name] = ((this.turns[name] ?? -1) + 1) % (file ? shades.length : this.buffers[name].length)
+    if (file) {
+      const volume = this.context.createGain()
+      volume.gain.value = peak * GAINS[turn] / file.loudest
+      source.buffer = file.buffer
+      source.playbackRate.value = speed * shades[turn]
+      source.connect(volume).connect(this.context.destination)
+    } else {
+      source.buffer = this.buffers[name][turn]
+      source.connect(this.context.destination)
+    }
     this.voices++
     source.onended = () => this.voices--
     source.start()

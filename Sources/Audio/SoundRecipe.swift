@@ -1,6 +1,7 @@
 import Foundation
 
-/// Every sound, computed from a few layers. `SOUNDS` in Web/src/sound.js holds the same recipes.
+/// Every sound. Some are recordings from Resources/Audio (`file`), the others are computed from a few layers.
+/// `SOUNDS` and `FILES` in Web/src/sound.js hold the same recipes.
 enum Sound: String, CaseIterable, Hashable, Sendable {
     case hit, clank, kill, fell, soul, born, fade, shift, air, fire, earth, lightning,
          gust, burst, pulse, zap, link, cut, tear, warn, blast, wall, ritual, tick, alarm, crack, won, late, lost, press, buy
@@ -15,11 +16,52 @@ enum Sound: String, CaseIterable, Hashable, Sendable {
     var pitches: [Double] {
         switch self {
         case .hit, .clank, .kill, .soul: [1, 1.09, 0.93]
+        case .burst, .zap, .gust, .pulse: [1, 1.06, 0.95]
         default: [1]
         }
     }
 
-    /// The loudest point, from 0 to 1.
+    /// The recording that is played, and how: `pitch` is its speed, `peak` its loudest point from 0 to 1.
+    /// The computed sound takes its place if the file cannot be read.
+    struct File: Sendable {
+        let name: String
+        var pitch = 1.0
+        let peak: Double
+    }
+
+    var file: File? {
+        switch self {
+        case .shift: File(name: "sfx_gate_transition", peak: 0.28)
+        case .burst: File(name: "sfx_fire_burst", peak: 0.36)
+        case .fire: File(name: "sfx_fire_burst", pitch: 0.9, peak: 0.3)
+        case .zap: File(name: "sfx_lightning_snap", peak: 0.3)
+        case .lightning: File(name: "sfx_lightning_snap", pitch: 0.9, peak: 0.38)
+        case .gust: File(name: "sfx_wind_slash", peak: 0.24)
+        case .air: File(name: "sfx_wind_slash", pitch: 0.9, peak: 0.32)
+        case .pulse: File(name: "sfx_stone_ward", peak: 0.42)
+        case .earth: File(name: "sfx_stone_ward", pitch: 0.9, peak: 0.46)
+        case .crack: File(name: "sfx_seal_crack", peak: 0.5)
+        case .won: File(name: "sfx_seal_shatter", peak: 0.5)
+        case .tick: File(name: "sfx_countdown_tick", peak: 0.22)
+        // The last seconds sound higher and louder.
+        case .alarm: File(name: "sfx_countdown_tick", pitch: 1.2, peak: 0.42)
+        default: nil
+        }
+    }
+
+    /// How loud each of the pitches is. The differences are small, so a repeated attack sounds alive.
+    static let gains = [1, 0.88, 0.94]
+
+    /// The same sound needs a pause, in seconds, so a hundred hits do not become noise and long recordings do not pile up.
+    var pause: Double {
+        switch self {
+        case .burst, .zap, .gust, .pulse: 0.16
+        case .hit, .clank: 0.09
+        default: 0.055
+        }
+    }
+
+    /// The loudest point of the computed sound, from 0 to 1.
     var peak: Double {
         switch self {
         case .hit: 0.09

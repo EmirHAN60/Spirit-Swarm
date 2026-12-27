@@ -1,7 +1,7 @@
 import AVFoundation
 import OSLog
 
-/// Plays the computed sounds. If audio is not available, the game stays silent and keeps working.
+/// Plays the sounds. All of them are ready in memory before the first run, so nothing is read or computed in a fight. If audio is not available, the game stays silent and keeps working.
 @MainActor
 final class SoundPlayer {
     var isOn = true
@@ -12,22 +12,23 @@ final class SoundPlayer {
     private var buffers: [Sound: [AVAudioPCMBuffer]] = [:]
     private var turns: [Sound: Int] = [:]
     private var last: [Sound: TimeInterval] = [:]
-    private var nextVoice = 0
+    /// When each voice falls silent.
+    private var ends: [TimeInterval] = []
     /// What happened since the last picture.
     private var heard: Set<Sound> = []
     /// New sounds in one frame.
     private let most = 3
     private var lastStart = -Double.infinity
     private var isAwake = true
-    /// The same sound needs a short pause, so a hundred hits do not become noise.
-    private let pause = 0.055
     private let log = Logger(subsystem: "SpiritSwarm", category: "sound")
 
-    /// Computes the sounds in the background, then starts the audio engine. Call it once.
+    /// Reads and computes the sounds in the background, then starts the audio engine. Call it once.
     func prepare() {
         Task {
             let samples = await Task.detached(priority: .userInitiated) {
-                Dictionary(uniqueKeysWithValues: Sound.allCases.map { sound in (sound, sound.pitches.map { SoundSynth.samples(for: sound, pitch: $0) }) })
+                Dictionary(uniqueKeysWithValues: Sound.allCases.map { sound in
+                    (sound, sound.pitches.indices.map { SoundFile.samples(for: sound, turn: $0) ?? SoundSynth.samples(for: sound, pitch: sound.pitches[$0]) })
+                })
             }.value
             connect(samples)
         }
@@ -50,16 +51,18 @@ final class SoundPlayer {
     @discardableResult
     func play(_ sound: Sound) -> Bool {
         let now = ProcessInfo.processInfo.systemUptime
-        guard isOn, now - (last[sound] ?? -1) >= (sound == .hit || sound == .clank ? 0.09 : pause),
+        guard isOn, now - (last[sound] ?? -1) >= sound.pause,
               let choice = buffers[sound], !choice.isEmpty, startIfNeeded() else {
             return false
         }
         last[sound] = now
         let turn = turns[sound, default: 0]
         turns[sound] = turn + 1
-        let voice = voices[nextVoice]
-        nextVoice = (nextVoice + 1) % voices.count
-        voice.scheduleBuffer(choice[turn % choice.count], at: nil, options: .interrupts)
+        // A silent voice, or else the one that is nearly done: short hits must not cut off a long recording.
+        guard let index = ends.indices.min(by: { ends[$0] < ends[$1] }) else { return false }
+        let voice = voices[index], buffer = choice[turn % choice.count]
+        ends[index] = now + Double(buffer.frameLength) / SoundSynth.rate
+        voice.scheduleBuffer(buffer, at: nil, options: .interrupts)
         voice.play()
         return true
     }
@@ -93,6 +96,7 @@ final class SoundPlayer {
             engine.connect(voice, to: engine.mainMixerNode, format: format)
             return voice
         }
+        ends = voices.map { _ in 0 }
         buffers = samples.mapValues { $0.compactMap { makeBuffer($0, format: format) } }
         _ = startIfNeeded()
     }

@@ -592,6 +592,27 @@ final class SwarmTests: XCTestCase {
         XCTAssertEqual(Set(Sound.byWeight).union([.press, .buy]), Set(Sound.allCases))
     }
 
+    /// All eight recordings are in the app, start at once, never clip, and play in every pitch.
+    func testTheRecordingsAreInTheAppAndNeverClip() throws {
+        let recorded = Sound.allCases.filter { $0.file != nil }
+        XCTAssertEqual(Set(recorded.compactMap { $0.file?.name }).count, 8)
+        for sound in recorded {
+            let file = try XCTUnwrap(sound.file)
+            var lengths: [Int] = []
+            for turn in sound.pitches.indices {
+                let samples = try XCTUnwrap(SoundFile.samples(for: sound, turn: turn), file.name)
+                let loudest = samples.map(abs).max() ?? 0
+                XCTAssertEqual(Double(loudest), file.peak * Sound.gains[turn], accuracy: 0.03, sound.rawValue)
+                let start = samples.firstIndex { abs($0) > loudest * 0.1 } ?? samples.count
+                XCTAssertLessThan(Double(start) / SoundSynth.rate, 0.06, "\(sound.rawValue) starts at once")
+                lengths.append(samples.count)
+            }
+            XCTAssertEqual(Set(lengths).count, sound.pitches.count, "Every pitch has its own length")
+            XCTAssertLessThan(Double(lengths.max() ?? 0) / SoundSynth.rate, 2.5)
+        }
+        XCTAssertNil(SoundFile.samples(for: .hit, turn: 0), "The others are computed")
+    }
+
     // MARK: The end of a run
 
     func testASecondChanceComesOnce() {
