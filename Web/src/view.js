@@ -58,7 +58,6 @@ function placeNumber(index, salt) {
   return ((value ^ (value >>> 15)) >>> 0) % 1000 / 1000
 }
 
-const SKY = [[0, '#15123a'], [0.45, '#3a2d6b'], [0.8, '#93578f'], [1, '#e79a8f'], [1.06, '#8a649c'], [1.3, '#4a4078'], [1.7, '#2a2853'], [2, '#1a1a3a']]
 
 /// How long one picture of the stones is on the path. The largest copy comes first.
 const STONES = 352, stones = []
@@ -76,6 +75,19 @@ stoneImage.onload = () => {
   }
 }
 stoneImage.src = BRIDGE
+
+/// The painting is 941 wide. Its road starts at this height, where the bridge of the game ends.
+const PAINTED_HORIZON = 475
+/// Where Tools/cut-backdrop.py took each layer from the painting, from back to front, how large it is shown and how far it slides.
+/// The shrine and its torii are a little smaller than painted, so both fit between the top of the screen and the bridge.
+const layers = [
+  ['backdrop-sky', 0, 0, 1, 0.01, 0], ['backdrop-woods', 0, 146, 1, 0.03, 1], ['backdrop-torii', 322, 98, 0.74, 0.04, 2],
+  ['backdrop-shrine', 180, 180, 0.74, 0.06, 3], ['backdrop-sakura-left', 0, 340, 1, 0.1, 5], ['backdrop-sakura-right', 706, 336, 1, 0.1, 5]
+].map(([name, x, y, share, move, sway]) => {
+  const image = new Image()
+  image.src = BACKDROP[name] ?? ''
+  return { image, x, y, share, move, sway }
+})
 
 class View {
   constructor(canvas) {
@@ -101,28 +113,11 @@ class View {
     this.canvas.height = Math.round(height * density)
     this.camera.fit(width, height, top, bottom)
     const g = this.g, horizon = this.camera.horizon, unit = this.camera.unit
-    // The sky never changes, so it is painted once.
-    const back = this.back = document.createElement('canvas')
-    back.width = this.canvas.width
-    back.height = this.canvas.height
-    const b = back.getContext('2d')
-    b.scale(density, density)
-    const sky = b.createLinearGradient(0, 0, 0, height), at = horizon / height
-    for (const [stop, color] of SKY) sky.addColorStop(stop < 1 ? stop * at : at + (stop - 1) * (1 - at), color)
-    b.fillStyle = sky
-    b.fillRect(0, 0, width, height)
-    for (let i = 0; i < 46; i++) {
-      b.globalAlpha = 0.25 + placeNumber(i, 3) * 0.6
-      b.fillStyle = '#fff3e4'
-      b.beginPath(); b.arc(placeNumber(i, 1) * width, placeNumber(i, 2) * horizon * 0.8, 0.5 + placeNumber(i, 4), 0, 7); b.fill()
-    }
-    b.globalAlpha = 1
-    b.drawImage(paint('moon', 2), width * 0.79 - 80 * unit, horizon * 0.62 - 80 * unit, 160 * unit, 160 * unit)
     const mist = g.createLinearGradient(0, horizon - 60 * unit, 0, horizon + 110 * unit)
-    for (const [stop, color] of [[0, '#c98aa800'], [0.36, '#c98aa8b8'], [0.55, '#9a78a880'], [1, '#6a5a9000']]) mist.addColorStop(stop, color)
+    for (const [stop, color] of [[0, '#a06cc000'], [0.36, '#a06cc070'], [0.55, '#8a66b880'], [1, '#6858ad00']]) mist.addColorStop(stop, color)
     this.mist = mist
     const shade = g.createLinearGradient(0, 0, 0, horizon)
-    shade.addColorStop(0, '#120f2ec8'); shade.addColorStop(1, '#120f2e00')
+    shade.addColorStop(0, '#120f2e99'); shade.addColorStop(1, '#120f2e00')
     this.shade = shade
     const edge = g.createRadialGradient(width / 2, height * 0.52, height * 0.3, width / 2, height * 0.52, height * 0.66)
     edge.addColorStop(0, '#0b082000'); edge.addColorStop(1, '#0b0820b8')
@@ -259,20 +254,23 @@ class View {
     this.drawWords(dt)
   }
 
-  /// Sky, three lines of mountains and drifting mist. The nearer a layer is, the more it moves.
+  /// The layers of the painted shrine and drifting mist. The nearer a layer is, the more it moves.
   drawBackdrop(swarm) {
-    const g = this.g, camera = this.camera, unit = camera.unit, horizon = camera.horizon, wide = Math.max(600 * unit, camera.width * 1.3), high = wide * 0.3
-    g.drawImage(this.back, 0, 0, camera.width, camera.height)
+    const g = this.g, camera = this.camera, unit = camera.unit, horizon = camera.horizon
+    // Wider than the screen, so the sides of the painting stay out of sight while the layers move.
+    const size = Math.max(1.14 * camera.width / 941, (horizon + 12 * unit) / PAINTED_HORIZON)
     this.slide = (this.slide ?? 0) + (swarm.x - (this.slide ?? 0)) * 0.08
-    const layers = [[0.05, 4, 0.72], [0.1, 10, 0.68], [0.2, 26, 0.62]]
-    for (let i = 0; i < 3; i++) {
-      const [move, drop, size] = layers[i], sway = Math.sin(camera.y * 0.0006 * (i + 1)) * 16 * (i + 1)
-      g.drawImage(picture('hills' + i, 2), camera.width / 2 - wide * size / 2 - (this.slide * move + sway) * unit, horizon + drop * unit - high * size, wide * size, high * size)
+    g.fillStyle = '#6858ad'
+    g.fillRect(0, 0, camera.width, camera.height)
+    for (const { image, x, y, share, move, sway } of layers) {
+      const full = size * share
+      const shift = (this.slide * move + Math.sin(camera.y * 0.0012) * sway) * unit
+      if (image.width) g.drawImage(image, camera.width / 2 + (x - 470.5) * full - shift, horizon + 12 * unit + (y - PAINTED_HORIZON) * full, image.width * full, image.height * full)
     }
     for (let i = 0; i < 9; i++) {
       const depth = 0.4 + placeNumber(i, 5) * 0.6, loop = (camera.y * 0.0011 * depth + placeNumber(i, 6)) % 1, side = i % 2 ? 1 : -1
       const size = (150 + 190 * loop) * unit * depth
-      g.globalAlpha = 0.42 * Math.sin(loop * Math.PI)
+      g.globalAlpha = 0.6 * Math.sin(loop * Math.PI)
       g.drawImage(tint('cloud', '#a99ad2', 1), camera.width * (0.5 + side * (0.2 + loop * 0.42)) + Math.sin(this.time * 0.13 + i) * 9 - size / 2, horizon + (camera.height - horizon) * loop * 0.8, size, size * 0.27)
     }
     g.globalAlpha = 1
@@ -396,14 +394,6 @@ class View {
   drawStanding(swarm) {
     const camera = this.camera, items = []
     const add = (y, draw) => { if (this.isNear(y)) items.push([y, draw]) }
-    // Trees rise out of the mist beside the bridge.
-    const first = Math.floor((camera.y - 140) / 74)
-    for (let i = first; i < first + 21; i++) {
-      for (const side of [-1, 1]) {
-        const pick = placeNumber(i, side + 2), out = placeNumber(i, side + 9), y = i * 74 + out * 36
-        add(y, () => this.stand(pick < 0.45 ? 'cherry' : 'pine', side * (262 + out * 74), y, 1.05 + pick * 0.8, 1, -34, side))
-      }
-    }
     this.addRailing(add)
     for (const gate of swarm.gates) {
       for (const side of [-1, 1]) add(gate.y, () => {

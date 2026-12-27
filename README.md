@@ -43,19 +43,19 @@ There are five stages. After them the path starts again with more corruption, wi
 | `Sources/Audio` | Sounds, computed at the start |
 | `Web/src`, `Tools` | The browser version and the scripts that make the files below |
 
-**Pooling:** sprites and pop-up numbers come from pools that are used again in every frame. Pictures share one atlas, apart from the bridge, the mountains and the moon. The limits are 120 spirits, 130 short effects, 12 numbers and 12 sound voices, with at most 3 new sounds per frame.
+**Pooling:** sprites and pop-up numbers come from pools that are used again in every frame. Pictures share one atlas, apart from the stones of the bridge and the six layers of the backdrop. The limits are 120 spirits, 130 short effects, 12 numbers and 12 sound voices, with at most 3 new sounds per frame.
 
 **Feedback never changes the rules.** `Effects`, `HitWatch` and `WorldNode` only look at the swarm. A heavy hit holds the game for up to 0.13 seconds between two steps of the rules, so the recorded runs stay the same.
 
 | File in `Sources/Rendering` | Draws |
 | --- | --- |
-| `Backdrop` | Sky, moon, three lines of mountains, mist, petals, embers, dark edges |
-| `WorldNode+Bridge` | Floor tiled from `bridge.png`, railing, lanterns, trees |
+| `Backdrop` | Six layers cut from EmirHAN's painting (sky, woods, torii, shrine, two sakura islands), mist, petals, embers, dark edges |
+| `WorldNode+Bridge` | Floor tiled from `bridge.png`, railing, lanterns |
 | `WorldNode+Swarm` | Spirits, trails and light of each form, Spirit Link, flying sparks |
 | `WorldNode` | Gates, barricades, foes, ritual, short effects |
 | `HitWatch` | What lights up when it is hit, and the numbers |
 
-After a change in `Web/src`, run what applies: `python3 Tools/build-web.py` (browser page), `python3 Tools/make-strings.py` (words), `node Tools/export-art.js` (pictures, except `bridge.png`: that one is EmirHAN's own and is never overwritten; `Web/src/bridge.jpg` is its smaller copy for the browser), `node Tools/record-runs.js` (runs for the tests). Rules and numbers must be changed in Swift and in `Web/src/rules.js` alike.
+After a change in `Web/src`, run what applies: `python3 Tools/build-web.py` (browser page), `python3 Tools/make-strings.py` (words), `python3 Tools/cut-backdrop.py` (cuts the backdrop layers from `Tools/backdrop/shrine-ground.png`), `node Tools/export-art.js` (all other pictures, except `bridge.png`: that one is EmirHAN's own and is never overwritten; `Web/src/bridge.jpg` is its smaller copy for the browser), `node Tools/record-runs.js` (runs for the tests). Rules and numbers must be changed in Swift and in `Web/src/rules.js` alike.
 
 ## Purchases, ads and reminders
 

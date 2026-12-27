@@ -437,37 +437,6 @@ function drawLantern(g) {
   shape(g, '#a8323c', null, 0, poly([0, -7], [5, 0], [0, 7], [-5, 0]))
 }
 
-/// The foot of a tree sinks into the mist.
-function fadeFoot(g, top, bottom) {
-  const mist = g.createLinearGradient(0, top, 0, bottom)
-  mist.addColorStop(0, '#00000000'); mist.addColorStop(1, '#000000ff')
-  g.globalCompositeOperation = 'destination-out'
-  g.fillStyle = mist
-  g.fillRect(-200, top, 400, bottom - top + 60)
-  g.globalCompositeOperation = 'source-over'
-}
-
-function drawPine(g) {
-  shape(g, '#171634', null, 0, poly([-6, 92], [-3, -60], [3, -60], [7, 92]))
-  for (const [y, wide] of [[52, 58], [22, 50], [-6, 41], [-32, 31], [-55, 20]]) {
-    const layer = grow => q => { q.moveTo(0, y - 44 - grow); q.quadraticCurveTo(wide * 0.35, y - 14, wide + grow, y + 4); q.quadraticCurveTo(wide * 0.5, y + 1, wide * 0.42, y + 10); q.quadraticCurveTo(0, y + 2, -wide * 0.42, y + 10); q.quadraticCurveTo(-wide * 0.5, y + 1, -wide - grow, y + 4); q.quadraticCurveTo(-wide * 0.35, y - 14, 0, y - 44 - grow) }
-    shape(g, '#1b2146', null, 0, layer(2))
-    shape(g, '#2a3a63', null, 0, layer(-2))
-    shape(g, null, '#5a6d9b', 2, q => { q.moveTo(-3, y - 38); q.quadraticCurveTo(-wide * 0.33, y - 12, -wide * 0.88, y + 2) })
-  }
-  fadeFoot(g, 30, 88)
-}
-
-function drawCherry(g) {
-  const random = noise(12)
-  shape(g, '#21162f', null, 0, q => { q.moveTo(-11, 92); q.quadraticCurveTo(-3, 50, -10, 12); q.lineTo(-40, -22); q.lineTo(-34, -26); q.lineTo(-3, 2); q.lineTo(4, -34); q.lineTo(10, -33); q.lineTo(8, 6); q.lineTo(36, -16); q.lineTo(40, -11); q.lineTo(12, 20); q.quadraticCurveTo(6, 50, 14, 92) })
-  for (const [x, y, r, tone] of [[-42, -26, 27, 0], [40, -20, 26, 0], [0, -40, 36, 0], [-24, -50, 25, 0], [27, -50, 26, 0], [-38, -32, 21, 1], [36, -28, 20, 1], [-4, -52, 28, 1], [-20, -60, 15, 2], [14, -66, 17, 2], [-46, -40, 11, 2], [38, -38, 11, 2]]) {
-    shape(g, ['#7c3f74', '#b45f93', '#e391b4'][tone], null, 0, q => { for (let i = 0; i <= 10; i++) { const turn = i / 10 * Math.PI * 2, far = r * (0.92 + 0.16 * (i % 2)); q.lineTo(x + Math.cos(turn) * far, y + Math.sin(turn) * far * 0.8) } })
-  }
-  for (let i = 0; i < 46; i++) { const turn = random() * 6.28, far = Math.sqrt(random()) * 44; shape(g, random() < 0.5 ? '#ffd0e0' : '#f4aecb', null, 0, oval(Math.cos(turn) * far * 1.35, -42 + Math.sin(turn) * far * 0.75, 1.6, 1.3)) }
-  fadeFoot(g, 28, 88)
-}
-
 function drawCloud(g) {
   for (const [x, y, wide, high] of [[-58, 8, 62, 17], [6, -4, 84, 24], [66, 10, 58, 15], [-10, 14, 118, 15]]) {
     g.save(); g.translate(x, y); g.scale(1, high / wide); halo(g, 0, 0, wide, '#ffffff', '6a'); g.restore()
@@ -475,40 +444,6 @@ function drawCloud(g) {
 }
 
 // MARK: Far away
-
-/// A line of mountains that fades into the mist at its foot. `layer` 0 is the farthest one.
-function drawHills(g, layer) {
-  const random = noise([5, 23, 41][layer]), wide = 300, floor = 90
-  const color = ['#8a6c9f', '#5c4f88', '#373767'][layer], light = ['#b58aae', '#7a679f', '#4a4a80'][layer]
-  if (layer < 2) {
-    for (const [x, high, half] of layer ? [[-250, 88, 110], [-120, 62, 90], [120, 104, 120], [262, 70, 100]] : [[-190, 122, 150], [-20, 84, 120], [178, 138, 160]]) {
-      const top = floor - high
-      shape(g, color, null, 0, q => { q.moveTo(x - half, floor); q.quadraticCurveTo(x - half * 0.32, top + high * 0.42, x - 9, top + 3); q.lineTo(x + 6, top); q.quadraticCurveTo(x + half * 0.4, top + high * 0.5, x + half, floor) })
-      shape(g, light, null, 0, q => { q.moveTo(x - 9, top + 3); q.lineTo(x + 6, top); q.lineTo(x + 13, top + 14); q.lineTo(x + 5, top + 11); q.lineTo(x + 1, top + 25); q.lineTo(x - 7, top + 15); q.lineTo(x - 17, top + 24) })
-    }
-  }
-  if (layer > 0) {
-    // Woods on the nearer lines, with a pagoda.
-    shape(g, color, null, 0, q => {
-      q.moveTo(-wide, floor)
-      for (let x = -wide; x < wide; x += 9) { const y = floor - (layer === 2 ? 34 : 22) - Math.sin(x * 0.021 + layer) * 13; q.lineTo(x, y); q.lineTo(x + 4.5, y - 9 - random() * 13); q.lineTo(x + 9, y) }
-      q.lineTo(wide, floor)
-    })
-  }
-  if (layer === 1) for (let i = 0; i < 4; i++) {
-    const x = -196, y = 36 - i * 17, half = 21 - i * 3.6
-    shape(g, '#4a3f74', null, 0, poly([x - half, y], [x - half * 0.6, y - 8], [x + half * 0.6, y - 8], [x + half, y]))
-    shape(g, '#4a3f74', null, 0, poly([x - half * 0.5, y + 11], [x - half * 0.5, y], [x + half * 0.5, y], [x + half * 0.5, y + 11]))
-    shape(g, '#ffcf86', null, 0, oval(x, y + 5, 1.7, 2.2))
-  }
-  fadeFoot(g, [30, 48, 62][layer], floor)
-}
-
-function drawMoon(g) {
-  halo(g, 0, 0, 90, '#ffe3d0', '66')
-  shape(g, '#ffeed8', null, 0, oval(0, 0, 34, 34))
-  for (const [x, y, r] of [[-11, -8, 7], [9, 6, 9], [13, -13, 4], [-8, 14, 5]]) shape(g, '#f0d3c4', null, 0, oval(x, y, r, r * 0.86))
-}
 
 // MARK: Light
 
@@ -596,13 +531,7 @@ const ART = {
   bridgeedge: [340, 32, 0.5, drawBridgeEdge],
   post: [22, 62, 0.95, drawPost],
   lantern: [70, 70, 0.5, drawLantern],
-  pine: [130, 190, 0.95, drawPine],
-  cherry: [140, 190, 0.95, drawCherry],
   cloud: [260, 60, 0.5, drawCloud],
-  hills0: [600, 180, 1, g => drawHills(g, 0)],
-  hills1: [600, 180, 1, g => drawHills(g, 1)],
-  hills2: [600, 180, 1, g => drawHills(g, 2)],
-  moon: [180, 180, 0.5, drawMoon],
   petal: [16, 12, 0.5, g => { shape(g, '#f7a8c6', null, 0, q => { q.moveTo(-7, 0); q.quadraticCurveTo(-1, -6, 7, -2); q.lineTo(5, 0); q.lineTo(7, 2); q.quadraticCurveTo(-1, 6, -7, 0) }); shape(g, null, '#ffdbe8', 1, line([-5, 0], [3, 0])) }],
   spark: [12, 12, 0.5, g => { halo(g, 0, 0, 6, '#ffffff', 'cc'); shape(g, '#ffffff', null, 0, oval(0, 0, 1.6, 1.6)) }],
   streak: [48, 10, 0.5, g => { const l = g.createLinearGradient(-24, 0, 24, 0); l.addColorStop(0, '#ffffff'); l.addColorStop(1, '#ffffff00'); shape(g, l, null, 0, q => { q.moveTo(-24, -3.5); q.lineTo(24, 0); q.lineTo(-24, 3.5); q.arc(-20.5, 0, 3.5, Math.PI / 2, -Math.PI / 2) }) }],

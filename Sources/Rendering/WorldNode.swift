@@ -96,7 +96,6 @@ final class WorldNode: SKNode {
         stage.position = CGPoint(x: sin(time * 71) * effects.shake * 3, y: cos(time * 83) * effects.shake * 2.2)
         backdrop.draw(camera, swarmX: swarm.x, time: time)
         drawBridge()
-        drawTrees()
         drawRailing()
         drawShadows(swarm)
         drawRings(swarm)

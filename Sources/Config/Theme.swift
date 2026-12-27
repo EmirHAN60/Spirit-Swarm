@@ -27,15 +27,13 @@ enum Theme {
     static let warm = UIColor(hex: 0xFFD27A)
     static let nearlyBroken = UIColor(hex: 0xFF8A5C)
 
-    // Twilight, from top to bottom. Stop 1 is the horizon.
-    static let skyColors = [0x15123A, 0x3A2D6B, 0x93578F, 0xE79A8F, 0x8A649C, 0x4A4078, 0x2A2853, 0x1A1A3A].map { UIColor(hex: $0) }
-    static let skyStops: [CGFloat] = [0, 0.45, 0.8, 1, 1.06, 1.3, 1.7, 2]
-    static let star = UIColor(hex: 0xFFF3E4)
+    /// The even mist below the painted sky. It has the color of the last row of backdrop-sky.png.
+    static let deepMist = UIColor(hex: 0x6858AD)
     static let cloud = UIColor(hex: 0xA99AD2)
-    static let shade = UIColor(hex: 0x120F2E).withAlphaComponent(0.78)
+    static let shade = UIColor(hex: 0x120F2E).withAlphaComponent(0.6)
     static let mistColors = [
-        UIColor(hex: 0xC98AA8).withAlphaComponent(0), UIColor(hex: 0xC98AA8).withAlphaComponent(0.72),
-        UIColor(hex: 0x9A78A8).withAlphaComponent(0.5), UIColor(hex: 0x6A5A90).withAlphaComponent(0)
+        UIColor(hex: 0xA06CC0).withAlphaComponent(0), UIColor(hex: 0xA06CC0).withAlphaComponent(0.44),
+        UIColor(hex: 0x8A66B8).withAlphaComponent(0.5), UIColor(hex: 0x6858AD).withAlphaComponent(0)
     ]
 
     /// The light inside a form.

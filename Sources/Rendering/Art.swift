@@ -6,7 +6,7 @@ import SpriteKit
 final class Art {
     private let atlas = SKTextureAtlas(named: "Game")
     private var textures: [String: SKTexture] = [:]
-    /// The stones of the bridge floor, the mountains and the moon are too large for the atlas.
+    /// The stones of the bridge floor and the layers of the backdrop are too large for the atlas.
     private let bridge: SKTexture = {
         let texture = SKTexture(imageNamed: "bridge")
         // Smaller copies for the far end, so the stones do not flicker while they scroll. This needs a side of 256, 512, 1024...
@@ -49,7 +49,7 @@ final class Art {
         case "imp", "impcrooked": return 0.16
         case "shrine", "shrinefree": return 0.14
         case "wall0", "wall1", "wall2", "wallbroken": return 0.25
-        case "pine", "cherry", "post": return 0.05
+        case "post": return 0.05
         case "hexer": return 0.08
         case "brute", "flame": return 0.1
         default:

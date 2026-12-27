@@ -50,17 +50,16 @@ function png(lines, size) {
 
 (async () => {
   const browser = await chromium.launch(), page = await browser.newPage()
-  await page.addScriptTag({ content: 'const BRIDGE = "";' + read('rules.js') + read('art.js') + read('view.js') + icon.toString() })
+  await page.addScriptTag({ content: 'const BRIDGE = "";' + 'const BACKDROP = {};' + read('rules.js') + read('art.js') + read('view.js') + icon.toString() })
   const names = await page.evaluate(() => Object.keys(ART))
-  // Too large for the atlas. bridge.png is not drawn here: it is EmirHAN's own picture and stays as it is.
-  const LARGE = ['hills0', 'hills1', 'hills2', 'moon']
+  // bridge.png and the backdrop pictures come from EmirHAN's own paintings. They lie beside the atlas and stay as they are.
   const atlas = path.join(assets, 'Game.spriteatlas')
   fs.rmSync(atlas, { recursive: true, force: true })
   json(path.join(assets, 'Contents.json'), { info })
   json(path.join(atlas, 'Contents.json'), { info })
   const save = (file, url) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')) }
   for (const name of names) {
-    const folder = path.join(LARGE.includes(name) ? assets : atlas, name + '.imageset')
+    const folder = path.join(atlas, name + '.imageset')
     save(path.join(folder, name + '.png'), await page.evaluate(one => paint(one, 3).toDataURL('image/png'), name))
     json(path.join(folder, 'Contents.json'), { images: [{ filename: name + '.png', idiom: 'universal', scale: '3x' }], info })
   }

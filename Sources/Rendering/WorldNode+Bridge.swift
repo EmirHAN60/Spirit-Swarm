@@ -1,6 +1,6 @@
 import SpriteKit
 
-/// The bridge with its railing, and the trees that rise out of the mist beside it.
+/// The bridge with its railing.
 extension WorldNode {
     /// The railing stands here, outside the lane.
     private static let rail = 164.0
@@ -27,17 +27,6 @@ extension WorldNode {
                 edge.position = low.point
                 edge.alpha = clear
                 edge.zPosition = Level.ground + 0.01
-            }
-        }
-    }
-
-    func drawTrees() {
-        let first = Int(((camera.y - 140) / 74).rounded(.down))
-        for index in first..<(first + 21) {
-            for side in [-1, 1] {
-                let pick = Backdrop.number(index, side + 2), out = Backdrop.number(index, side + 9)
-                let x = Double(side) * (262 + out * 74), y = Double(index) * 74 + out * 36
-                stand(pick < 0.45 ? "cherry" : "pine", x, y, size: 1.05 + pick * 0.8, lift: -34, flip: side < 0)
             }
         }
     }

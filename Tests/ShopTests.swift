@@ -114,6 +114,11 @@ final class ShopTests: XCTestCase {
         XCTAssertEqual(strip.width / strip.height, 11, accuracy: 0.1)
         XCTAssertEqual(art.bridgeStrip(at: -8, length: 8).textureRect().minY, 344.0 / 352, accuracy: 0.001)
         XCTAssertTrue(art.bridgeStrip(at: 360, length: 8) === art.bridgeStrip(at: 8, length: 8))
+        // The cut-out layers of the painted shrine keep their shape.
+        for layer in Backdrop.plan {
+            let size = SKTexture(imageNamed: layer.name).size()
+            XCTAssertEqual(size.width / size.height, layer.width / layer.height, accuracy: 0.02, layer.name)
+        }
         for aura in Aura.all { XCTAssertEqual(art.texture("aura-\(aura.id)").size().width, 200, accuracy: 0.5) }
     }
 
