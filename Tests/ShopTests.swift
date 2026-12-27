@@ -109,12 +109,16 @@ final class ShopTests: XCTestCase {
         ] {
             XCTAssertGreaterThan(art.texture(name).size().height, 5, name)
         }
-        // bridge.png is square and the floor repeats it every 352 units, also before the start of the path.
+        // bridge.png is square and the floor repeats it every 384 units, also before the start of the path.
         let strip = art.bridgeStrip(at: 0, length: 32).size()
         XCTAssertGreaterThan(strip.width, 300)
-        XCTAssertEqual(strip.width / strip.height, 11, accuracy: 0.1)
-        XCTAssertEqual(art.bridgeStrip(at: -8, length: 8).textureRect().minY, 344.0 / 352, accuracy: 0.001)
-        XCTAssertTrue(art.bridgeStrip(at: 360, length: 8) === art.bridgeStrip(at: 8, length: 8))
+        XCTAssertEqual(strip.width / strip.height, 12, accuracy: 0.1)
+        XCTAssertEqual(art.bridgeStrip(at: -8, length: 8).textureRect().minY, 376.0 / 384, accuracy: 0.001)
+        XCTAssertTrue(art.bridgeStrip(at: 392, length: 8) === art.bridgeStrip(at: 8, length: 8))
+        // Far away a smaller copy shows the same stones.
+        let far = art.bridgeStrip(at: 256, length: 128, pixels: 150)
+        XCTAssertEqual(far.size().width, 128, accuracy: 0.5)
+        XCTAssertEqual(far.textureRect().minY, 256.0 / 384, accuracy: 0.001)
         // The cut-out layers of the painted shrine keep their shape.
         for layer in Backdrop.plan {
             let size = SKTexture(imageNamed: layer.name).size()

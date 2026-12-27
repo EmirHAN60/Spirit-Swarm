@@ -7,18 +7,26 @@ final class Art {
     private let atlas = SKTextureAtlas(named: "Game")
     private var textures: [String: SKTexture] = [:]
     /// The stones of the bridge floor and the layers of the backdrop are too large for the atlas.
-    private let bridge: SKTexture = {
-        let texture = SKTexture(imageNamed: "bridge")
-        // Smaller copies for the far end, so the stones do not flicker while they scroll. This needs a side of 256, 512, 1024...
-        texture.usesMipmaps = true
-        return texture
+    /// Smaller copies of the stones are for the far end, so they do not flicker while they scroll.
+    private let floors: [SKTexture] = {
+        guard let image = UIImage(named: "bridge") else { return [SKTexture(imageNamed: "bridge")] }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let small = [512, 256, 128].map { (side: CGFloat) -> SKTexture in
+            let size = CGSize(width: side, height: side)
+            return SKTexture(image: UIGraphicsImageRenderer(size: size, format: format).image { context in
+                context.cgContext.interpolationQuality = .high
+                image.draw(in: CGRect(origin: .zero, size: size))
+            })
+        }
+        return [SKTexture(image: image)] + small
     }()
     private var strips: [Int: SKTexture] = [:]
 
     /// The first frames do not wait for the pictures.
     init() {
         atlas.preload {}
-        bridge.preload {}
+        SKTexture.preload(floors) {}
     }
 
     func texture(_ name: String) -> SKTexture {
@@ -28,15 +36,17 @@ final class Art {
         return texture
     }
 
-    /// How much of the path one picture of the stones covers, about as long as it is wide. The longest strip fits in 11 times.
-    static let stones = 352
+    /// How much of the path one picture of the stones covers. The longest strip fits in three times.
+    nonisolated static let stones = 384
 
     /// The part of the stones that lies at `y` on the path and is `length` units long. The picture repeats without a seam.
-    func bridgeStrip(at y: Int, length: Int) -> SKTexture {
-        let place = ((y % Self.stones) + Self.stones) % Self.stones, key = place * 100 + length
+    /// `pixels` is how wide it is on the screen: the smallest copy that is still sharp there is taken.
+    func bridgeStrip(at y: Int, length: Int, pixels: CGFloat = 1024) -> SKTexture {
+        let place = ((y % Self.stones) + Self.stones) % Self.stones
+        let copy = floors.lastIndex { $0.size().width >= pixels / 2 } ?? 0, key = (place * 1000 + length) * 10 + copy
         if let strip = strips[key] { return strip }
         let rect = CGRect(x: 0, y: CGFloat(place) / CGFloat(Self.stones), width: 1, height: CGFloat(length) / CGFloat(Self.stones))
-        let strip = SKTexture(rect: rect, in: bridge)
+        let strip = SKTexture(rect: rect, in: floors[copy])
         strips[key] = strip
         return strip
     }

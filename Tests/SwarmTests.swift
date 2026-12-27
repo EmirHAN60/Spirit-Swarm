@@ -430,4 +430,39 @@ final class SwarmTests: XCTestCase {
         for _ in 0..<200 { effects.note(swarm) }
         XCTAssertLessThanOrEqual(effects.flashes.count, 130)
     }
+
+    /// The floor, the railing and everything on the bridge share one curve of depth that ends at the shrine.
+    func testTheBridgeHasRealPerspective() {
+        for size in [CGSize(width: 375, height: 667), CGSize(width: 440, height: 956)] {
+            var camera = PathCamera()
+            camera.fit(size, bottom: size.height > 700 ? 34 : 0)
+            let near = camera.see(0, camera.y), left = camera.see(-164, camera.y), middle = camera.see(0, camera.y + PathCamera.eye)
+            XCTAssertEqual(middle.scale, near.scale / 2, accuracy: 0.001)
+            // The railing is one straight line towards the shrine.
+            var last = near, step = CGFloat.infinity
+            for far in stride(from: 100.0, through: camera.end, by: 100) {
+                let here = camera.see(0, camera.y + far), side = camera.see(-164, camera.y + far)
+                let share = here.scale / near.scale
+                XCTAssertEqual(here.point.x - side.point.x, (near.point.x - left.point.x) * share, accuracy: 0.001)
+                // The farther away, the smaller and slower.
+                XCTAssertLessThan(here.scale, last.scale)
+                XCTAssertLessThan(here.point.y - last.point.y, step)
+                step = here.point.y - last.point.y
+                last = here
+            }
+            XCTAssertEqual(Double(camera.see(0, camera.y + camera.end).point.y), camera.horizon, accuracy: 0.01)
+            // The stones have no gaps, and they lie where the curve puts what stands on them.
+            var next: Int?, count = 0, drift = 0.0
+            camera.eachStrip { y, length in
+                if let next { XCTAssertEqual(y, next) }
+                next = y + length
+                count += 1
+                XCTAssertLessThanOrEqual(((y % Art.stones) + Art.stones) % Art.stones + length, Art.stones)
+                let low = camera.see(0, Double(y)).point.y, high = camera.see(0, Double(y + length)).point.y
+                drift = max(drift, abs(Double((low + high) / 2 - camera.see(0, Double(y) + Double(length) / 2).point.y)))
+            }
+            XCTAssertLessThan(drift, 0.15)
+            XCTAssertLessThan(count, 160)
+        }
+    }
 }

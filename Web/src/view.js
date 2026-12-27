@@ -1,7 +1,8 @@
 // Draws a swarm and its path. Sources/Rendering does the same with SpriteKit.
-const EYE = 820, TILT = 1.32
-/// Over the last units below the horizon the bridge bends away, so it ends in the mist and not at the edge of the screen.
-const BEND = 130, HORIZON = 0.205
+/// How far the eye is behind the lower edge. At this distance ahead everything is half as large.
+const EYE = 560
+/// The bridge ends below the shrine. All lines meet this many units higher, in the shrine itself.
+const SHRINE = 60, HORIZON = 0.205
 /// The railing stands here, outside the lane.
 const RAIL = 164
 
@@ -13,7 +14,11 @@ class Camera {
     this.unit = Math.min(width / 326, height / 610)
     this.base = height - bottom - 34 * this.unit
     this.horizon = height * HORIZON
-    this.straight = (this.base - this.horizon) / this.unit - BEND
+    /// From the lower edge up to the point where all lines meet.
+    this.rise = (this.base - this.horizon) / this.unit + SHRINE
+    /// The bridge is drawn up to here. It is this small there.
+    this.least = SHRINE / this.rise
+    this.end = EYE / this.least - EYE
   }
   aim(swarm, dt, isNew) {
     const goal = swarm.phase === 'path' ? swarm.y - 128 : Math.min(swarm.y - 128, swarm.sealY - 208), pull = isNew ? 1 : Math.min(1, dt * 5)
@@ -22,16 +27,16 @@ class Camera {
     this.side += (swarm.x * 0.1 - this.side) * pull
     this.shake = Math.max(0, this.shake - dt * 5)
   }
+  /// The one curve of depth, for the floor, the railing, shadows and everything that stands on the bridge:
+  /// twice as far from the eye is half as large, and half as far below the point where all lines meet.
   see(x, y) {
-    const far = Math.max(-240, y - this.y)
-    let scale = EYE / (EYE + far), up = far * scale * TILT
-    const bend = (up - this.straight) / BEND
-    if (bend > 0) {
-      up = this.straight + BEND * (1 - Math.exp(-bend))
-      scale *= Math.exp(-0.5 * bend * bend / (1 + bend))
-    }
-    return { x: this.width / 2 + (x - this.side) * scale * this.unit, y: this.base - up * this.unit, scale: scale * this.unit }
+    const scale = EYE / (EYE + Math.max(-240, y - this.y))
+    return { x: this.width / 2 + (x - this.side) * scale * this.unit, y: this.base - this.rise * (1 - scale) * this.unit, scale: scale * this.unit }
   }
+  /// How much a circle on the floor is squashed at this place.
+  tilt(y) { return this.rise / (EYE + Math.max(-240, y - this.y)) }
+  /// The bridge itself stays clear almost to its end.
+  clearFloor(y) { return clamp((EYE / (EYE + y - this.y) / this.least - 1) * 2, 0, 1) }
   /// Far things fade into the mist.
   clear(y) { return clamp(1.7 - (y - this.y) / 900, 0, 1) }
 }
@@ -62,10 +67,10 @@ function placeNumber(index, salt) {
 
 
 /// How long one picture of the stones is on the path. The largest copy comes first.
-const STONES = 352, stones = []
+const STONES = 384, stones = []
 const stoneImage = new Image()
 stoneImage.onload = () => {
-  for (const size of [1024, 512, 256]) {
+  for (const size of [1024, 512, 256, 128]) {
     const copy = document.createElement('canvas')
     copy.width = copy.height = size
     const g = copy.getContext('2d')
@@ -408,16 +413,16 @@ class View {
     g.globalAlpha = alpha
     g.save()
     g.translate(at.x, at.y)
-    g.scale(at.scale, at.scale * 0.62)
+    g.scale(at.scale, at.scale * this.camera.tilt(y))
     if (turn) g.rotate(turn)
     g.drawImage(image, -width / 2, -height / 2, width, height)
     g.restore()
   }
 
-  stand(name, x, y, size = 1, alpha = 1, lift = 0, flip = 1, density = this.density * 1.3, stretch = 1) {
+  stand(name, x, y, size = 1, alpha = 1, lift = 0, flip = 1, density = this.density * 1.3, stretch = 1, clear = this.camera.clear(y)) {
     const at = this.camera.see(x, y), [full, height, foot] = ART[name], width = full * stretch, scale = at.scale * size
     if (at.y - height * scale > this.camera.height || at.y < -60) return
-    this.g.globalAlpha = alpha * this.camera.clear(y)
+    this.g.globalAlpha = alpha * clear
     const image = picture(name, density)
     if (flip < 0) {
       this.g.save()
@@ -428,37 +433,52 @@ class View {
     } else this.g.drawImage(image, at.x - width * scale / 2, at.y - height * scale * foot - lift * scale, width * scale, height * scale)
   }
 
-  /// The stones of bridge.png, in strips: short ones close by, so the sides run smoothly.
-  /// Smaller copies are used far away, so the stones do not flicker.
+  /// The strips of the floor from the lower edge to the horizon. The farther away, the longer a strip is on the path,
+  /// so all of them are a few points high on the screen.
+  strips() {
+    const camera = this.camera, list = []
+    for (let y = Math.floor((camera.y - 96) / 8) * 8, step = 8; y < camera.y + camera.end; y += step) {
+      const scale = EYE / (EYE + y - camera.y), best = scale > 0.7 ? 8 : scale > 0.45 ? 16 : scale > 0.3 ? 32 : scale > 0.2 ? 64 : 128
+      // A longer strip starts only where the picture of the stones can be cut that way.
+      while (step < best && y % (step * 2) === 0) step *= 2
+      list.push([y, step])
+    }
+    return list
+  }
+
+  /// The stones of bridge.png. Smaller copies are used far away, so the stones do not flicker.
   drawPath() {
-    const camera = this.camera, first = Math.floor((camera.y - 140) / 32) * 32
-    for (let block = first + 1472; block >= first; block -= 32) {
-      const far = block - camera.y, step = far < 260 ? 8 : far < 620 ? 16 : 32
-      this.g.globalAlpha = camera.clear(block)
-      for (let y = block + 32 - step; y >= block; y -= step) {
-        const low = camera.see(0, y), high = camera.see(0, y + step), scale = (low.scale + high.scale) / 2, place = ((y % STONES) + STONES) % STONES
-        const image = stones.find(one => one.width < 680 * scale * this.density) ?? stones[0]
-        if (image) this.g.drawImage(image, 0, (STONES - place - step) * image.height / STONES, image.width, step * image.height / STONES, low.x - 170 * scale, high.y, 340 * scale, low.y - high.y + 0.7)
-      }
+    const camera = this.camera
+    for (const [y, step] of this.strips().reverse()) {
+      const low = camera.see(0, y), high = camera.see(0, y + step), scale = (low.scale + high.scale) / 2, place = ((y % STONES) + STONES) % STONES
+      const image = stones.find(one => one.width < 680 * scale * this.density) ?? stones.at(-1)
+      this.g.globalAlpha = camera.clearFloor(y)
+      if (image) this.g.drawImage(image, 0, (STONES - place - step) * image.height / STONES, image.width, step * image.height / STONES, low.x - 170 * scale, high.y, 340 * scale, low.y - high.y + 0.7)
     }
   }
 
-  /// Posts, rails and paper lanterns along both sides.
+  /// Posts, rails and paper lanterns along both sides. Far away only every third post is left, the one with the lantern.
   addRailing(add) {
-    const camera = this.camera, gap = 72, first = Math.floor((camera.y - 140) / gap)
-    for (let i = first; i < first + 17; i++) for (const side of [-1, 1]) add(i * gap, () => {
-      const y = i * gap, from = camera.see(side * RAIL, y), to = camera.see(side * RAIL, y + gap), alpha = camera.clear(y)
-      for (const [up, wide] of [[17, 5], [34, 7]]) {
-        this.between(picture('rail', 2), { x: from.x, y: from.y - up * from.scale }, { x: to.x, y: to.y - up * to.scale }, wide * (from.scale + to.scale) / 2, alpha)
-      }
-      this.stand('post', side * RAIL, y)
-      if (i % 3 !== 0) return
-      const sway = Math.sin(this.time * 1.4 + i) * 2
-      this.stand('lantern', side * (RAIL - 1) + sway * 0.4, y, 0.92, 1, 58)
-      this.g.globalCompositeOperation = 'lighter'
-      this.flat(tint('glow', '#ff9d4d', 1), side * 128, y - 8, 150, 150, (0.3 + 0.05 * Math.sin(this.time * 5 + i * 2)) * alpha)
-      this.g.globalCompositeOperation = 'source-over'
-    })
+    const camera = this.camera, gap = 72
+    for (let i = Math.floor((camera.y - 140) / gap); i * gap < camera.y + camera.end; i++) {
+      const y = i * gap, far = y - camera.y, isMain = i % 3 === 0, isFar = far > 1500
+      if (isFar && !isMain) continue
+      const alpha = camera.clearFloor(y), next = y + (isFar || (isMain && far + 2 * gap > 1500) ? gap * 3 : gap)
+      for (const side of [-1, 1]) add(y, () => {
+        // The lowest beam covers the edge of the floor.
+        for (const [x, up, wide] of [[RAIL + 5, 1, 11], [RAIL, 17, 5], [RAIL, 34, 7]]) {
+          const from = camera.see(side * x, y), to = camera.see(side * x, next)
+          this.between(picture('rail', 2), { x: from.x, y: from.y - up * from.scale }, { x: to.x, y: to.y - up * to.scale }, wide * (from.scale + to.scale) / 2, alpha)
+        }
+        this.stand('post', side * RAIL, y, 1, isMain ? 1 : clamp((1500 - far) / 400, 0, 1), 0, 1, undefined, 1, alpha)
+        if (!isMain) return
+        const sway = Math.sin(this.time * 1.4 + i) * 2
+        this.stand('lantern', side * (RAIL - 1) + sway * 0.4, y, 0.92, 1, 58, 1, undefined, 1, alpha)
+        this.g.globalCompositeOperation = 'lighter'
+        this.flat(tint('glow', '#ff9d4d', 1), side * 128, y - 8, 150, 150, (0.3 + 0.05 * Math.sin(this.time * 5 + i * 2)) * alpha)
+        this.g.globalCompositeOperation = 'source-over'
+      }, true)
+    }
   }
 
   drawFlat(swarm) {
@@ -513,7 +533,7 @@ class View {
 
   drawStanding(swarm) {
     const camera = this.camera, items = []
-    const add = (y, draw) => { if (this.isNear(y)) items.push([y, draw]) }
+    const add = (y, draw, isBridge) => { if (isBridge || this.isNear(y)) items.push([y, draw]) }
     this.addRailing(add)
     for (const gate of swarm.gates) {
       for (const side of [-1, 1]) add(gate.y, () => {

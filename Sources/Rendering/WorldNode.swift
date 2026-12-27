@@ -38,7 +38,7 @@ final class WorldNode: SKNode {
         self.art = art
         let stage = SKNode()
         self.stage = stage
-        solids = SpritePool(parent: stage, reserve: 560)
+        solids = SpritePool(parent: stage, reserve: 900)
         lights = SpritePool(parent: stage, blend: .add, reserve: 220)
         rings = RingPool(parent: stage)
         words = WordPool(parent: stage, level: Level.word)
@@ -129,13 +129,13 @@ final class WorldNode: SKNode {
 
     // MARK: Tools
 
-    /// A picture that stands on the path, with its feet at the given place.
+    /// A picture that stands on the path, with its feet at the given place. `clear` is for the bridge, which is seen to its end.
     @discardableResult
     func stand(
         _ name: String, _ x: Double, _ y: Double, size: Double = 1, alpha: Double = 1, lift: Double = 0,
-        flip: Bool = false, over: CGFloat = 0, isLight: Bool = false, stretch: Double = 1
+        flip: Bool = false, over: CGFloat = 0, isLight: Bool = false, stretch: Double = 1, clear: CGFloat? = nil
     ) -> SKSpriteNode? {
-        guard camera.shows(y) else { return nil }
+        guard clear != nil || camera.shows(y) else { return nil }
         let seen = camera.see(x, y), scale = seen.scale * CGFloat(size), texture = art.texture(name)
         let full = texture.size()
         let sprite = (isLight ? lights : solids).next(texture)
@@ -143,7 +143,7 @@ final class WorldNode: SKNode {
         sprite.size = CGSize(width: full.width * scale * CGFloat(stretch), height: full.height * scale)
         sprite.position = CGPoint(x: seen.point.x, y: seen.point.y + CGFloat(lift) * scale)
         sprite.xScale = flip ? -abs(sprite.xScale) : abs(sprite.xScale)
-        sprite.alpha = CGFloat(alpha) * camera.clear(y)
+        sprite.alpha = CGFloat(alpha) * (clear ?? camera.clear(y))
         sprite.zPosition = camera.depth(y) + over
         return sprite
     }
@@ -151,20 +151,20 @@ final class WorldNode: SKNode {
     /// A picture that lies flat on the path. A color fills white pictures.
     func lay(
         _ name: String, _ x: Double, _ y: Double, size: Double, high: Double? = nil, color: UIColor? = nil, alpha: Double = 1,
-        turn: Double = 0, z: CGFloat = 0, isLight: Bool = false
+        turn: Double = 0, z: CGFloat = 0, isLight: Bool = false, clear: CGFloat? = nil
     ) {
-        guard camera.shows(y) else { return }
+        guard clear != nil || camera.shows(y) else { return }
         let seen = camera.see(x, y), ring = rings.next(art.texture(name))
         ring.frame.position = seen.point
         ring.frame.xScale = seen.scale
-        ring.frame.yScale = seen.scale * 0.62
+        ring.frame.yScale = seen.scale * camera.tilt(y)
         ring.frame.zPosition = Level.flat + z
         ring.sprite.size = CGSize(width: size, height: high ?? size)
         ring.sprite.zRotation = CGFloat(-turn)
         ring.sprite.color = color ?? .white
         ring.sprite.colorBlendFactor = color == nil ? 0 : 1
         ring.sprite.blendMode = isLight ? .add : .alpha
-        ring.sprite.alpha = CGFloat(alpha) * camera.clear(y)
+        ring.sprite.alpha = CGFloat(alpha) * (clear ?? camera.clear(y))
     }
 
     /// A place on the screen, `up` units above the path.
