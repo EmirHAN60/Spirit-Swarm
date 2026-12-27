@@ -28,7 +28,7 @@ extension WorldNode {
 
     /// Wind along both railings. It shows only at high speed and runs faster than the floor, so a fight is calm and the way to it is not.
     func drawStreaks() {
-        let rush = min(1, max(0, (speed - 120) / 90))
+        let rush = min(1, max(0, (haste - 120) / 90))
         guard rush > 0, !effects.isCalm else { return }
         for index in 0..<16 {
             let turn = camera.y * 0.0022 + Backdrop.number(index, 101), loop = turn - turn.rounded(.down)
