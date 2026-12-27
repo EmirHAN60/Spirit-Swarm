@@ -178,7 +178,11 @@ struct Swarm {
         case .brutes(let at, let places):
             var xs = places
             if heat >= Config.thirdBrute, xs.count < 3 { xs.append(xs.count == 2 ? 0 : xs[0] < 0 ? 75 : -75) }
-            for x in xs { addEnemy(.brute, x: x, y: origin + at * stretch) }
+            for x in xs {
+                addEnemy(.brute, x: x, y: origin + at * stretch)
+                // Whoever stands alone or in the middle leads the others.
+                enemies[enemies.count - 1].isChief = xs.count == 1 || x == 0
+            }
         case .hexers(let at, let xs):
             for x in xs { addEnemy(.hexer, x: x, y: origin + at * stretch) }
         }

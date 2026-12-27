@@ -33,6 +33,8 @@ struct Enemy {
     var isAwake = false
     /// The swarm has already stopped for it once.
     var isMet = false
+    /// The leader of a group of brutes. It only looks different.
+    var isChief = false
 }
 
 /// A ring on the ground that shows where a strike will land.

@@ -55,7 +55,7 @@ enum GameConfig {
         static let mostTravel = 250.0
         /// How fast it gets there.
         static let thrust = 420.0
-        /// From `far` to `near` before the next foe, barricade or root the swarm slows down to the pace of a fight.
+        /// From `far` to `near` before the next foe, barricade or spikes the swarm slows down to the pace of a fight.
         static let near = 60.0
         static let far = 170.0
         /// Foes that are this far behind it still count as close.

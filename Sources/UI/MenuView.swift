@@ -111,6 +111,7 @@ private struct ReviveMenu: View {
         Sheet {
             SheetTitle((model.scene.swarm.end ?? .lost).rawValue)
             Text(L10n.ending(model.scene.swarm)).multilineTextAlignment(.center)
+            Image("spirit-group").resizable().scaledToFit().frame(width: 92, height: 92).accessibilityHidden(true)
             Text(L10n.text("revive.title")).font(.forest(19, .bold)).padding(.top, 6)
             Text(L10n.text(model.scene.swarm.count > 0 ? "revive.late" : "revive.how")).multilineTextAlignment(.center)
             Button(L10n.text("revive.yes")) { model.watchToRevive() }.buttonStyle(StoneButton(look: .main))

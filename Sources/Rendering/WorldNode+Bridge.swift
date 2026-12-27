@@ -42,28 +42,60 @@ extension WorldNode {
         }
     }
 
-    /// Posts, rails and paper lanterns along both sides. Far away only every third post is left, the one with the lantern.
-    func drawRailing() {
+    /// Close to a shrine the railing is of stone.
+    private func isNearShrine(_ y: Double, _ swarm: Swarm) -> Bool {
+        if y > swarm.arena - 260, y < swarm.shrine.y + 200 { return true }
+        guard let passed = swarm.passed else { return false }
+        return y > passed.sealY - 460 && y < passed.shrineY + 200
+    }
+
+    /// Posts, railing and paper lanterns along both sides. Far away only every third post is left, the one with the lantern.
+    func drawRailing(_ swarm: Swarm) {
         let gap = 72.0
         for index in Int(((camera.y - 140) / gap).rounded(.down))..<Int(((camera.y + camera.end) / gap).rounded(.up)) {
             let y = Double(index) * gap, far = y - camera.y, isMain = index % 3 == 0, isFar = far > 1500
             if isFar && !isMain { continue }
             let next = y + (isFar || (isMain && far + 2 * gap > 1500) ? gap * 3 : gap)
             let scale = (camera.see(0, y).scale + camera.see(0, next).scale) / 2, clear = camera.clearFloor(y), z = camera.depth(y)
+            let isStone = isNearShrine(y, swarm)
+            // Elsewhere a piece is broken now and then.
+            let isBroken = !isFar && Backdrop.number(index, 111) > 0.86
             for side in [-1.0, 1] {
-                let x = side * Self.rail
-                // The lowest beam covers the edge of the floor.
-                for (out, up, wide) in [(5.0, CGFloat(1), CGFloat(11)), (0, 17, 5), (0, 34, 7)] {
-                    let from = spot(x + side * out, y, up: up), to = spot(x + side * out, next, up: up)
-                    line("rail", from: from, to: to, wide: wide * scale, alpha: Double(clear), z: z - 0.02, isLight: false)
+                // The board covers the edge of the floor.
+                let edge = side * (Self.rail + 2)
+                line(
+                    isStone ? "beam-stone" : "beam", from: spot(edge, y, up: 0), to: spot(edge, next, up: 0), wide: 20 * scale,
+                    alpha: Double(clear), z: z - 0.03, isLight: false
+                )
+                panel(isStone ? "panel-stone" : isBroken ? "panel-broken" : "panel", x: side * (Self.rail + 6), from: y, to: next, clear: clear, z: z - 0.02)
+                if isMain {
+                    // The lantern hangs over the bridge, so the middle of the picture is not the post.
+                    stand(
+                        isStone ? "post-stone" : "lantern", side * (Self.rail + 4 - (isStone ? 0 : 5)), y, size: 0.9, flip: side > 0, clear: clear
+                    )
+                    let flicker = 0.3 + 0.05 * sin(time * 5 + Double(index) * 2)
+                    lay("glow", side * 128, y - 8, size: 150, color: Theme.lantern, alpha: flicker, isLight: true, clear: clear)
+                } else if !isStone {
+                    stand("post", side * (Self.rail + 4), y, size: 0.9, alpha: min(1, max(0, (1500 - far) / 400)), flip: side > 0, clear: clear)
                 }
-                stand("post", x, y, alpha: isMain ? 1 : min(1, max(0, (1500 - far) / 400)), clear: clear)
-                guard isMain else { continue }
-                let sway = sin(time * 1.4 + Double(index)) * 2
-                stand("lantern", x - side + sway * 0.4, y, size: 0.92, lift: 58, over: 0.02, clear: clear)
-                let flicker = 0.3 + 0.05 * sin(time * 5 + Double(index) * 2)
-                lay("glow", side * 128, y - 8, size: 150, color: Theme.lantern, alpha: flicker, isLight: true, clear: clear)
             }
         }
+    }
+}
+
+/// SpriteKit can turn and stretch a sprite, but not slant it. A stretch between two turns gives the same picture.
+struct Slant {
+    /// First the sprite turns, then its frame stretches it, then the frame turns.
+    let inner, wide, high, outer: CGFloat
+
+    /// `across` is where one unit to the right ends up. One unit up stays upright and becomes `up` units long.
+    init(across: CGVector, up: CGFloat) {
+        let same = (across.dx + up) / 2, other = (across.dx - up) / 2, half = across.dy / 2
+        let sum = hypot(same, half), rest = hypot(other, half)
+        let first = atan2(half, other), second = atan2(half, same)
+        wide = sum + rest
+        high = sum - rest
+        inner = (second - first) / 2
+        outer = (second + first) / 2
     }
 }

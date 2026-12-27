@@ -12,7 +12,7 @@ final class HUD: ObservableObject {
         /// The strength left for the link, in fiftieths.
         var energy = 50
         var isLinked = false
-        /// The bar is there only while the link matters: it is in use, it fills up again, or roots are close.
+        /// The bar is there only while the link matters: it is in use, it fills up again, or spikes are close.
         var needsLink = false
         /// How many gates the swarm went through. The number jumps at each one.
         var gates = 0

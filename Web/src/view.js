@@ -47,7 +47,7 @@ function picture(name, density) {
   return pictures[key] ??= paint(name, density)
 }
 /// A picture that came in later is drawn again.
-function forget(name) { for (const key of Object.keys(pictures)) if (key.startsWith(name + '@')) delete pictures[key] }
+function forget(name) { for (const key of Object.keys(pictures)) if (key.startsWith(name + '@') || key.startsWith('white-' + name + '@')) delete pictures[key] }
 const tinted = {}
 function tint(name, color, density) {
   const key = name + color
@@ -502,23 +502,34 @@ class View {
     }
   }
 
-  /// Posts, rails and paper lanterns along both sides. Far away only every third post is left, the one with the lantern.
-  addRailing(add) {
-    const camera = this.camera, gap = 72
+  /// A piece of the railing between two places on the path. Its upright lines stay upright, and its beams run to the vanishing point.
+  panel(name, x, y, next, alpha) {
+    const g = this.g, from = this.camera.see(x, y), to = this.camera.see(x, next), [width, height] = ART[name], scale = (from.scale + to.scale) / 2
+    g.globalAlpha = alpha
+    g.save()
+    g.transform((to.x - from.x) / width, (to.y - from.y) / width, 0, scale, from.x, from.y - height * scale)
+    g.drawImage(picture(name, 3), 0, 0, width, height)
+    g.restore()
+  }
+
+  /// Posts, railing and paper lanterns along both sides. Far away only every third post is left, the one with the lantern.
+  addRailing(add, swarm) {
+    const camera = this.camera, gap = 72, passed = swarm.passed
+    const isNearShrine = y => (y > swarm.arena - 260 && y < swarm.shrine.y + 200) || (passed !== null && y > passed.sealY - 460 && y < passed.shrineY + 200)
     for (let i = Math.floor((camera.y - 140) / gap); i * gap < camera.y + camera.end; i++) {
       const y = i * gap, far = y - camera.y, isMain = i % 3 === 0, isFar = far > 1500
       if (isFar && !isMain) continue
       const alpha = camera.clearFloor(y), next = y + (isFar || (isMain && far + 2 * gap > 1500) ? gap * 3 : gap)
+      // Close to a shrine the railing is of stone. Elsewhere a piece is broken now and then.
+      const isStone = isNearShrine(y), kind = isStone ? 'panel-stone' : !isFar && placeNumber(i, 111) > 0.86 ? 'panel-broken' : 'panel'
       for (const side of [-1, 1]) add(y, () => {
-        // The lowest beam covers the edge of the floor.
-        for (const [x, up, wide] of [[RAIL + 5, 1, 11], [RAIL, 17, 5], [RAIL, 34, 7]]) {
-          const from = camera.see(side * x, y), to = camera.see(side * x, next)
-          this.between(picture('rail', 2), { x: from.x, y: from.y - up * from.scale }, { x: to.x, y: to.y - up * to.scale }, wide * (from.scale + to.scale) / 2, alpha)
-        }
-        this.stand('post', side * RAIL, y, 1, isMain ? 1 : clamp((1500 - far) / 400, 0, 1), 0, 1, undefined, 1, alpha)
+        // The board covers the edge of the floor.
+        const from = camera.see(side * (RAIL + 2), y), to = camera.see(side * (RAIL + 2), next)
+        this.between(picture(isStone ? 'beam-stone' : 'beam', 3), from, to, 20 * (from.scale + to.scale) / 2, alpha)
+        this.panel(kind, side * (RAIL + 6), y, next, alpha)
+        const post = isStone ? 'post-stone' : isMain ? 'lantern' : 'post'
+        if (!isStone || isMain) this.stand(post, side * (RAIL + 4) - (post === 'lantern' ? side * 5 : 0), y, 0.9, isMain ? 1 : clamp((1500 - far) / 400, 0, 1), 0, -side, undefined, 1, alpha)
         if (!isMain) return
-        const sway = Math.sin(this.time * 1.4 + i) * 2
-        this.stand('lantern', side * (RAIL - 1) + sway * 0.4, y, 0.92, 1, 58, 1, undefined, 1, alpha)
         this.g.globalCompositeOperation = 'lighter'
         this.flat(tint('glow', '#ff9d4d', 1), side * 128, y - 8, 150, 150, (0.3 + 0.05 * Math.sin(this.time * 5 + i * 2)) * alpha)
         this.g.globalCompositeOperation = 'source-over'
@@ -533,9 +544,8 @@ class View {
     for (const gate of swarm.gates) if (gate.taken === 0 && this.isNear(gate.y)) for (const x of [-132, -24, 24, 132]) this.flat(shadow, x, gate.y - 8, 54, 40, 0.8)
     if (this.isNear(swarm.sealY)) this.flat(shadow, 0, swarm.sealY - 12, 360, 70, 0.9)
     for (const cord of swarm.cords) if (this.isNear(cord.y)) {
-      this.stand(cord.isCut ? 'cordcut' : 'cord', 0, cord.y)
       if (cord.isCut || cord.y - swarm.y > 260) continue
-      // Roots that still hold glow, more so when the swarm would lose spirits to them.
+      // Spikes that still hold glow, more so when the swarm would lose spirits to them.
       const from = this.camera.see(-150, cord.y), to = this.camera.see(150, cord.y)
       this.g.globalCompositeOperation = 'lighter'
       this.between(tint('tether', LIME, 2), from, to, 22 * from.scale, (swarm.isLinked ? 0.25 : 0.55) + 0.2 * Math.sin(time * 9))
@@ -579,7 +589,7 @@ class View {
   drawStanding(swarm) {
     const camera = this.camera, items = []
     const add = (y, draw, isBridge) => { if (isBridge || this.isNear(y)) items.push([y, draw]) }
-    this.addRailing(add)
+    this.addRailing(add, swarm)
     for (const gate of swarm.gates) {
       for (const side of [-1, 1]) add(gate.y, () => {
         const form = side < 0 ? gate.left : gate.right, share = gate.taken === 0 ? 1 : 0.45 * clamp(1 - (swarm.y - gate.y) / 60, 0, 1)
@@ -588,6 +598,7 @@ class View {
         if (gate.taken === 0) this.gateLight(form, side * 78, gate.y, swarm.form === form && swarm.level < CONFIG.form.maxLevel || gate.risk === side, gate.risk === side)
       })
     }
+    for (const cord of swarm.cords) add(cord.y, () => this.stand(cord.isCut ? 'cordcut' : 'cord', 0, cord.y, 1, 1, 0, 1, undefined, 1))
     for (const wall of swarm.walls) add(wall.y, () => {
       if (wall.hp <= 0) return this.stand('wallbroken', 0, wall.y, 1, 0.75)
       const share = wall.hp / wall.maxHp, state = share > 0.66 ? 0 : share > 0.3 ? 1 : 2, glow = this.glowOf('wall' + wall.y)
@@ -600,7 +611,7 @@ class View {
       if (wall.y - swarm.y < 210 && wall.y > swarm.y - 40) this.bar(0, wall.y, 100, 130, share, share > 0.3 ? '#ffd27a' : '#ff8a5c', 'fire')
     })
     for (const enemy of swarm.enemies) {
-      const art = ART[enemy.kind]
+      const name = enemy.isChief ? 'oni' : enemy.kind, art = ART[name]
       add(enemy.y, () => {
         const phase = this.time * (enemy.kind === 'imp' ? 9 : 2.5) + enemy.id * 1.7
         const thrown = Math.min(1, Math.hypot(enemy.slideX, enemy.slideY) / 420), stretch = 1 + thrown * 0.35
@@ -608,7 +619,6 @@ class View {
         const lift = thrown * 24 + (enemy.kind === 'imp' ? Math.abs(Math.sin(phase)) * 7 : enemy.kind === 'hexer' ? 8 + Math.sin(phase) * 4 : enemy.warn > 0 ? 10 : 0)
         this.flat(picture('shadow', 2), enemy.x, enemy.y, art[0], art[0], 0.8)
         const flip = enemy.x > swarm.x ? 1 : -1, glow = this.glowOf(enemy.id), size = 1 + glow * 0.08
-        const name = enemy.kind === 'imp' && enemy.id % 3 === 0 ? 'impcrooked' : enemy.kind
         this.stand(name, enemy.x, enemy.y, size, 1, lift, flip, undefined, stretch)
         this.strikeLight(name, enemy.x, enemy.y, glow * 0.42, size, lift, flip)
         if (enemy.held > 0) this.stand('shackle', enemy.x, enemy.y, art[0] / 52, 0.95, art[1] * 0.12, Math.floor(this.time * 14) % 2 ? 1 : -1)
@@ -622,7 +632,7 @@ class View {
     }
     for (const flash of this.flashes) if (flash.kind === 'slab' && flash.age >= 0) add(flash.y, () => {
       const share = Math.min(1, flash.age / flash.seconds)
-      this.stand('slab', flash.x, flash.y, flash.size * Math.min(1, share * 6) * (share > 0.6 ? 1 - (share - 0.6) * 1.6 : 1), Math.min(1, (1 - share) * 3))
+      this.stand(flash.x > 0 ? 'slab' : 'slab-low', flash.x, flash.y, flash.size * Math.min(1, share * 6) * (share > 0.6 ? 1 - (share - 0.6) * 1.6 : 1), Math.min(1, (1 - share) * 3))
     })
     if (swarm.y > swarm.arena - 1400) {
       add(swarm.shrine.y, () => this.stand('shrine', 0, swarm.shrine.y, 1.1))

@@ -306,7 +306,11 @@ class Swarm {
     } else if (item.kind === 'brutes') {
       const xs = [...item.xs]
       if (this.heat >= c.thirdBrute && xs.length < 3) xs.push(xs.length === 2 ? 0 : xs[0] < 0 ? 75 : -75)
-      for (const x of xs) this.addEnemy('brute', x, y)
+      for (const x of xs) {
+        this.addEnemy('brute', x, y)
+        // Whoever stands alone or in the middle leads the others. It only looks different.
+        this.enemies.at(-1).isChief = xs.length === 1 || x === 0
+      }
     } else for (const x of item.xs) this.addEnemy('hexer', x, y)
   }
 
@@ -567,7 +571,7 @@ class Swarm {
     return dx * dx + dy * dy < reach * reach
   }
 
-  /// A linked swarm cuts the roots. Any other swarm pays with spirits until the root tears.
+  /// A linked swarm cuts the spikes. Any other swarm pays with spirits until they break.
   crossCords() {
     for (const cord of this.cords) {
       if (cord.isCut || cord.y - this.y > this.radius + 10) continue

@@ -766,4 +766,45 @@ final class SwarmTests: XCTestCase {
             XCTAssertLessThan(count, 160)
         }
     }
+
+    /// A piece of the railing leans towards the shrine, but its upright lines stay upright.
+    func testTheRailingLeansButStaysUpright() {
+        for (across, up) in [(CGVector(dx: 0.3, dy: 1.1), 1.2), (CGVector(dx: -0.3, dy: 1.1), 1.2), (CGVector(dx: -0.01, dy: 0.2), 0.3)] {
+            let slant = Slant(across: across, up: CGFloat(up))
+            func move(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                let turnedX = (x * cos(slant.inner) - y * sin(slant.inner)) * slant.wide
+                let turnedY = (x * sin(slant.inner) + y * cos(slant.inner)) * slant.high
+                return CGPoint(x: turnedX * cos(slant.outer) - turnedY * sin(slant.outer), y: turnedX * sin(slant.outer) + turnedY * cos(slant.outer))
+            }
+            XCTAssertEqual(move(1, 0).x, across.dx, accuracy: 0.0001)
+            XCTAssertEqual(move(1, 0).y, across.dy, accuracy: 0.0001)
+            XCTAssertEqual(move(0, 1).x, 0, accuracy: 0.0001)
+            XCTAssertEqual(move(0, 1).y, CGFloat(up), accuracy: 0.0001)
+        }
+    }
+
+    /// Everything that was cut out of EmirHAN's sprite sheet is in the app, at the size that the game expects.
+    func testThePaintedSpritesAreInTheApp() {
+        let sizes: [String: CGSize] = [
+            "beam": CGSize(width: 72, height: 12), "beam-stone": CGSize(width: 72, height: 12), "panel": CGSize(width: 72, height: 46),
+            "panel-stone": CGSize(width: 72, height: 46), "panel-broken": CGSize(width: 72, height: 50), "lantern": CGSize(width: 44, height: 80),
+            "post": CGSize(width: 22, height: 80), "post-stone": CGSize(width: 38, height: 82), "cord": CGSize(width: 330, height: 74),
+            "cordcut": CGSize(width: 330, height: 74), "wall0": CGSize(width: 330, height: 130), "wallbroken": CGSize(width: 330, height: 130),
+            "slab": CGSize(width: 46, height: 68), "slab-low": CGSize(width: 46, height: 68), "brute": CGSize(width: 128, height: 132),
+            "oni": CGSize(width: 100, height: 140), "hexer": CGSize(width: 62, height: 86), "imp": CGSize(width: 44, height: 56),
+            "white-oni": CGSize(width: 100, height: 140), "spirit-group": CGSize(width: 96, height: 96), "spirit-wisp-none": CGSize(width: 48, height: 48)
+        ]
+        for (name, size) in sizes { XCTAssertEqual(UIImage(named: name)?.size, size, name) }
+    }
+
+    /// One leader at most in every group of brutes, alone or in the middle.
+    func testOnlyOneBruteLeads() {
+        let swarm = Swarm(number: 3)
+        for group in Dictionary(grouping: swarm.enemies.filter { $0.kind == .brute }, by: \.y).values {
+            XCTAssertLessThanOrEqual(group.filter(\.isChief).count, 1)
+            if group.count == 1 { XCTAssertTrue(group[0].isChief) }
+        }
+        XCTAssertTrue(swarm.enemies.contains(where: \.isChief))
+        XCTAssertFalse(swarm.enemies.contains { $0.isChief && $0.kind != .brute })
+    }
 }

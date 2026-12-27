@@ -173,7 +173,7 @@ extension Swarm {
         if isAtSeal { strikeSeal(damage * GameConfig.Ritual.linked) }
     }
 
-    /// A linked swarm cuts the roots. Any other swarm pays with spirits until the root tears.
+    /// A linked swarm cuts the spikes. Any other swarm pays with spirits until they break.
     mutating func crossCords() {
         for index in cords.indices where !cords[index].isCut && cords[index].y - y <= radius + 10 {
             let cordY = cords[index].y

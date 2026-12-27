@@ -37,6 +37,8 @@ body { display: grid; place-items: center; color: var(--cream); font: 600 17px/1
 #seal.last #clock { background: #ff3040; animation-name: last } @keyframes last { 0% { transform: scale(1.35) } 45%, 100% { transform: scale(1.08) } }
 #danger { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 46px 8px #e0303c }
 #gift.quiet { visibility: hidden }
+
+.group { display: block; width: 92px; height: 92px; margin: 0 auto }
 #danger.last { box-shadow: inset 0 0 54px 12px #ff3040 }
 #gift, #hint { align-self: center; text-align: center; max-width: 320px; text-wrap: balance; opacity: 0; text-shadow: 0 1px 0 var(--night), 0 0 10px var(--night), 0 0 4px var(--night) }
 #gift { margin-top: 12px; color: var(--tint) }

@@ -138,6 +138,7 @@ const heading = title => `<header>${button(text('back'), 'back', 'quiet')}<h2>${
 
 /// What exactly ended the run.
 const ending = () => swarm.reason === 'late' ? text('late.how', 100 - sealBroken()) : swarm.y >= swarm.arena ? text('lost.seal', 100 - sealBroken()) : text('lost.path', Math.floor(swarm.way * 100))
+const group = () => `<img class="group" src="${SPRITES['spirit-group']}" alt="">`
 const SCREENS = {
   menu() {
     const cycle = Math.floor((stage - 1) / STAGES.length)
@@ -149,7 +150,7 @@ const SCREENS = {
       <div class="row">${button(text('upgrades'), 'upgrades')}${button(text('shop'), 'shop')}${button(text('settings'), 'settings')}</div></div>`
   },
   pause: () => `<div class="sheet"><h2>${text('paused')}</h2>${button(text('resume'), 'resume', 'main')}${button(text('restart'), 'again')}${button(text('settings'), 'settings')}${button(text('menu'), 'leave')}</div>`,
-  revive: () => `<div class="sheet"><h2>${text(swarm.reason)}</h2><p>${ending()}</p><p><b>${text('revive.title')}</b><br>${text(swarm.count > 0 ? 'revive.late' : 'revive.how')}</p>${button(text('revive.yes'), 'revive', 'main')}${button(text('revive.no'), 'end')}</div>`,
+  revive: () => `<div class="sheet"><h2>${text(swarm.reason)}</h2><p>${ending()}</p>${group()}<p><b>${text('revive.title')}</b><br>${text(swarm.count > 0 ? 'revive.late' : 'revive.how')}</p>${button(text('revive.yes'), 'revive', 'main')}${button(text('revive.no'), 'end')}</div>`,
   result() {
     const rows = [['cycle.reached', swarm.stage.number], ['seals', result.seals], ['multiplier', '×' + swarm.multiplier], ['spirits.most', swarm.peak], ['harvested', swarm.harvested]]
     return `<div class="sheet"><h2>${text(swarm.reason)}</h2><p>${ending()}</p>
@@ -368,7 +369,7 @@ function updateHud() {
   $('way').style.width = `${swarm.way * 100}%`
   $('energy').style.width = `${swarm.energy * 100}%`
   $('link').classList.toggle('lit', swarm.isLinked)
-  // The bar is there only while the link matters: it is in use, it fills up again, or roots are close.
+  // The bar is there only while the link matters: it is in use, it fills up again, or spikes are close.
   const needsLink = swarm.isLinked || swarm.energy < 0.98 || swarm.phase === 'ritual' || swarm.cords.some(cord => !cord.isCut && cord.y > swarm.y && cord.y - swarm.y < 300)
   $('link').classList.toggle('quiet', !needsLink)
   if (!screen) showHint()

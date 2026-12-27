@@ -21,7 +21,11 @@ function icon() {
   g.fillRect(0, 0, 1024, 1024)
   g.drawImage(tint('aura-star', TINT.air, 6), 62, 470, 900, 500)
   for (const [form, x, y, size] of [['lightning', 512, 330, 560], ['fire', 270, 480, 600], ['earth', 754, 480, 600], ['air', 512, 640, 820]]) {
-    g.drawImage(paint('spirit-wisp-' + form, 18), x - size / 2, y - size / 2, size, size)
+    g.save()
+    g.translate(x, y)
+    g.scale(size / 48, size / 48)
+    drawSpirit(g, 'wisp', form)
+    g.restore()
   }
   // Red, green and blue only: the App Store refuses an icon with transparency.
   const from = g.getImageData(0, 0, 1024, 1024).data
@@ -50,11 +54,11 @@ function png(lines, size) {
 
 (async () => {
   const browser = await chromium.launch(), page = await browser.newPage()
-  await page.addScriptTag({ content: 'const BRIDGE = "";' + 'const BACKDROP = {}, GATES = {};' + read('rules.js') + read('art.js') + read('view.js') + icon.toString() })
-  const names = await page.evaluate(() => Object.keys(ART)), painted = await page.evaluate(() => Object.keys(PAINTED))
+  await page.addScriptTag({ content: 'const BRIDGE = "";' + 'const BACKDROP = {}, GATES = {}, SPRITES = {};' + read('rules.js') + read('art.js') + read('view.js') + icon.toString() })
+  const names = await page.evaluate(() => Object.keys(ART)), painted = await page.evaluate(() => Object.keys(PAINTED).flatMap(name => [name, 'white-' + name]))
   // bridge.png and the backdrop pictures come from EmirHAN's own paintings. They lie beside the atlas and stay as they are.
   const atlas = path.join(assets, 'Game.spriteatlas')
-  // Four gates come from EmirHAN's paintings too (Tools/cut-gates.py). They share the atlas, so they are kept.
+  // Four gates and the sprites of the sheet come from EmirHAN's paintings too (Tools/cut-gates.py, Tools/cut-sprites.py). They share the atlas, so they are kept.
   for (const old of fs.readdirSync(atlas)) if (!painted.includes(old.replace('.imageset', ''))) fs.rmSync(path.join(atlas, old), { recursive: true })
   json(path.join(assets, 'Contents.json'), { info })
   json(path.join(atlas, 'Contents.json'), { info })

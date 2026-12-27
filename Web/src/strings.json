@@ -61,7 +61,7 @@
 "form.lightning.how": ["A bolt leaps between foes and holds them", "Yıldırım düşmandan düşmana atlar, durdurur"],
 "link": ["Spirit Link", "Ruh Bağı"],
 "hint.start": ["Drag to steer. Holding gathers the swarm, letting go spreads it.", "Sürükleyerek yönlendir. Basılı tutunca sürü toplanır, bırakınca yayılır."],
-"hint.cords": ["Hold! A gathered swarm links up and cuts the roots.", "Basılı tut! Toplanan sürü bağ kurar ve kökleri keser."],
+"hint.cords": ["Hold! A gathered swarm links up and cuts the bamboo spikes.", "Basılı tut! Toplanan sürü bağ kurar ve bambu kazıkları keser."],
 "hint.brute": ["Leave the ring before the brute strikes.", "Dev vurmadan halkadan çık."],
 "hint.hexer": ["Hexers aim at the middle of the swarm. Move on!", "Büyücüler sürünün ortasına nişan alır. Yer değiştir!"],
 "hint.souls": ["Let go to spread out and catch more sparks.", "Bırak, yayıl ve daha çok kıvılcım yakala."],

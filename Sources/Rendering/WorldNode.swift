@@ -24,6 +24,7 @@ final class WorldNode: SKNode {
     let solids: SpritePool
     let lights: SpritePool
     private let rings: RingPool
+    private let panels: RingPool
     private let backdrop: Backdrop
     let words: WordPool
     private(set) var effects = Effects()
@@ -42,6 +43,7 @@ final class WorldNode: SKNode {
         solids = SpritePool(parent: stage, reserve: 900)
         lights = SpritePool(parent: stage, blend: .add, reserve: 220)
         rings = RingPool(parent: stage)
+        panels = RingPool(parent: stage)
         words = WordPool(parent: stage, level: Level.word)
         backdrop = Backdrop(art: art)
         super.init()
@@ -121,7 +123,7 @@ final class WorldNode: SKNode {
         stage.position = CGPoint(x: sin(time * 71) * effects.shake * 3, y: cos(time * 83) * effects.shake * 2.2)
         backdrop.draw(camera, swarmX: swarm.x, time: time)
         drawBridge()
-        drawRailing()
+        drawRailing(swarm)
         drawStreaks()
         drawShadows(swarm)
         drawRings(swarm)
@@ -141,6 +143,7 @@ final class WorldNode: SKNode {
         solids.finish()
         lights.finish()
         rings.finish()
+        panels.finish()
     }
 
     private func show(_ number: HitWatch.Number, form: Form?) -> Bool {
@@ -190,6 +193,24 @@ final class WorldNode: SKNode {
         ring.sprite.colorBlendFactor = color == nil ? 0 : 1
         ring.sprite.blendMode = isLight ? .add : .alpha
         ring.sprite.alpha = CGFloat(alpha) * (clear ?? camera.clear(y))
+    }
+
+    /// A piece of the railing between two places on the path. Its upright lines stay upright, and its beams run to the vanishing point.
+    func panel(_ name: String, x: Double, from near: Double, to far: Double, clear: CGFloat, z: CGFloat) {
+        let low = camera.see(x, near), high = camera.see(x, far), texture = art.texture(name), full = texture.size()
+        let piece = panels.next(texture), slant = Slant(
+            across: CGVector(dx: (high.point.x - low.point.x) / full.width, dy: (high.point.y - low.point.y) / full.width),
+            up: (low.scale + high.scale) / 2
+        )
+        piece.frame.position = low.point
+        piece.frame.zRotation = slant.outer
+        piece.frame.xScale = slant.wide
+        piece.frame.yScale = slant.high
+        piece.frame.zPosition = z
+        piece.sprite.anchorPoint = .zero
+        piece.sprite.size = full
+        piece.sprite.zRotation = slant.inner
+        piece.sprite.alpha = clear
     }
 
     /// A place on the screen, `up` units above the path.
@@ -312,10 +333,10 @@ final class WorldNode: SKNode {
         }
     }
 
-    /// Roots that still hold glow, more so when the swarm would lose spirits to them.
+    /// Spikes that still hold glow, more so when the swarm would lose spirits to them.
     private func drawCords(_ swarm: Swarm) {
         for cord in swarm.cords where camera.shows(cord.y) {
-            stand(cord.isCut ? "cordcut" : "cord", 0, cord.y)?.zPosition = Level.flat + 2
+            stand(cord.isCut ? "cordcut" : "cord", 0, cord.y)
             guard !cord.isCut, cord.y - swarm.y < 260 else { continue }
             let alpha = (swarm.isLinked ? 0.25 : 0.55) + 0.2 * sin(time * 9), scale = camera.see(0, cord.y).scale
             line(
@@ -434,8 +455,7 @@ final class WorldNode: SKNode {
             case .hexer: lift += 8 + sin(phase) * 4
             case .brute: lift += enemy.warn > 0 ? 10 : 0
             }
-            // Every third small one has a crooked horn.
-            let name = enemy.kind == .imp && enemy.id % 3 == 0 ? "impcrooked" : enemy.kind.rawValue
+            let name = enemy.isChief ? "oni" : enemy.kind.rawValue
             let full = art.texture(name).size(), glow = watch.glow(enemy.id)
             let size = 1 + glow * 0.08, isFlipped = enemy.x <= swarm.x
             lay("shadow", enemy.x, enemy.y, size: Double(full.width), alpha: 0.8, z: 2)
@@ -508,7 +528,7 @@ final class WorldNode: SKNode {
                 lay("gust", x, y, size: wide, high: wide * 0.61, alpha: min(1, left * 2.5), z: 7.4)
             case .slab:
                 let high = min(1, share * 6) * (share > 0.6 ? 1 - (share - 0.6) * 1.6 : 1)
-                stand("slab", flash.x, flash.y, size: flash.size * high, alpha: min(1, left * 3))
+                stand(flash.x > 0 ? "slab" : "slab-low", flash.x, flash.y, size: flash.size * high, alpha: min(1, left * 3))
             case .flame:
                 stand(
                     "flame", flash.x, flash.y, size: flash.size * (0.7 + share * 0.5), alpha: left, lift: 8 + share * 16,
