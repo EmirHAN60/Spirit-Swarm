@@ -33,11 +33,13 @@ final class Backdrop {
 
     private let deep = SKSpriteNode(color: Theme.deepMist, size: .zero)
     private let layers = Backdrop.plan.map { SKSpriteNode(texture: SKTexture(imageNamed: $0.name)) }
+    private let sideBridges = SideBridges()
     private let clouds: [SKSpriteNode]
     private let petals: [SKSpriteNode]
     private let embers: [SKSpriteNode]
     private let edge = SKSpriteNode()
     private let shade = SKSpriteNode()
+    private let sidePlace = SKNode()
     private var slide = 0.0
     private var size = CGSize.zero
 
@@ -53,6 +55,10 @@ final class Backdrop {
             node.zPosition = CGFloat(index)
             behind.addChild(node)
         }
+        // The side bridges stand in front of the painting. The drifting mist passes before them.
+        for sprite in sideBridges.sprites.joined() { sidePlace.addChild(sprite) }
+        sidePlace.zPosition = CGFloat(layers.count) + 0.1
+        behind.addChild(sidePlace)
         for layer in layers { layer.anchorPoint = CGPoint(x: 0, y: 1) }
         // Nothing shines through these two, so they are drawn without mixing.
         deep.blendMode = .replace
@@ -104,6 +110,7 @@ final class Backdrop {
                 x: width / 2 + (layer.x - Self.painted.width / 2) * full - shift, y: foot + (Self.painted.horizon - layer.y) * full
             )
         }
+        sideBridges.draw(camera)
         for (index, cloud) in clouds.enumerated() {
             let depth = 0.4 + Self.number(index, 5) * 0.6
             let loop = Self.wrap(camera.y * 0.0011 * depth + Self.number(index, 6))

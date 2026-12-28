@@ -125,6 +125,10 @@ final class ShopTests: XCTestCase {
             let size = SKTexture(imageNamed: layer.name).size()
             XCTAssertEqual(size.width / size.height, layer.width / layer.height, accuracy: 0.02, layer.name)
         }
+        for piece in SideBridges.Piece.allCases where piece != .deck {
+            let size = SKTexture(imageNamed: piece.rawValue).size()
+            XCTAssertEqual(size.width / size.height, piece.size.width / piece.size.height, accuracy: 0.1, piece.rawValue)
+        }
         for aura in Aura.all { XCTAssertEqual(art.texture("aura-\(aura.id)").size().width, 200, accuracy: 0.5) }
     }
 

@@ -39,6 +39,7 @@
 		4D3DBE582BF79EFAAEFD6E25 /* Effects.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD6D03DA19480EAA841B451 /* Effects.swift */; };
 		6B6F453BE6A9DA029A5E299E /* HitWatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C2177CEC040E40B9125790A /* HitWatch.swift */; };
 		2D1C4276FE6705D61B607007 /* PathCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = C74306F855DC93B8A187E777 /* PathCamera.swift */; };
+		09242A65A404B6BD8E28B9B9 /* SideBridges.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD10E6BCF0B6A8B3B85954C /* SideBridges.swift */; };
 		0FBA9A2D8C7C420F29D56078 /* SpritePool.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFE7235228A077A7CBC77047 /* SpritePool.swift */; };
 		8522D53BF02026E6BD2E7308 /* WorldNode+Bridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E0789B6AC66191AC8A8936C /* WorldNode+Bridge.swift */; };
 		EE9D13440EB7AE6C91B1AB74 /* WorldNode+Swarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = B269CA0AE50916DFB0D99607 /* WorldNode+Swarm.swift */; };
@@ -117,6 +118,7 @@
 		CAD6D03DA19480EAA841B451 /* Effects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Effects.swift; sourceTree = "<group>"; };
 		4C2177CEC040E40B9125790A /* HitWatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HitWatch.swift; sourceTree = "<group>"; };
 		C74306F855DC93B8A187E777 /* PathCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathCamera.swift; sourceTree = "<group>"; };
+		2DD10E6BCF0B6A8B3B85954C /* SideBridges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SideBridges.swift; sourceTree = "<group>"; };
 		AFE7235228A077A7CBC77047 /* SpritePool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpritePool.swift; sourceTree = "<group>"; };
 		5E0789B6AC66191AC8A8936C /* WorldNode+Bridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorldNode+Bridge.swift"; sourceTree = "<group>"; };
 		B269CA0AE50916DFB0D99607 /* WorldNode+Swarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorldNode+Swarm.swift"; sourceTree = "<group>"; };
@@ -245,6 +247,7 @@
 				CAD6D03DA19480EAA841B451 /* Effects.swift */,
 				4C2177CEC040E40B9125790A /* HitWatch.swift */,
 				C74306F855DC93B8A187E777 /* PathCamera.swift */,
+				2DD10E6BCF0B6A8B3B85954C /* SideBridges.swift */,
 				AFE7235228A077A7CBC77047 /* SpritePool.swift */,
 				5E0789B6AC66191AC8A8936C /* WorldNode+Bridge.swift */,
 				B269CA0AE50916DFB0D99607 /* WorldNode+Swarm.swift */,
@@ -512,6 +515,7 @@
 				4D3DBE582BF79EFAAEFD6E25 /* Effects.swift in Sources */,
 				6B6F453BE6A9DA029A5E299E /* HitWatch.swift in Sources */,
 				2D1C4276FE6705D61B607007 /* PathCamera.swift in Sources */,
+				09242A65A404B6BD8E28B9B9 /* SideBridges.swift in Sources */,
 				0FBA9A2D8C7C420F29D56078 /* SpritePool.swift in Sources */,
 				8522D53BF02026E6BD2E7308 /* WorldNode+Bridge.swift in Sources */,
 				EE9D13440EB7AE6C91B1AB74 /* WorldNode+Swarm.swift in Sources */,

@@ -58,19 +58,20 @@ Every cycle is harder (`GameConfig.Cycle`): foes and seals are stronger, imps mo
 
 **Numbers:** at most 3 small ones at a time, never one over another. Won and lost spirits are one number. While a gate is less than 200 units ahead or the seal is under attack, blows show no numbers (`HitWatch`). A new gate, phase or cycle first clears what belongs to the last one (`WorldNode.clearOld`, `Swarm.breakSeal`).
 
-**Pooling:** sprites and pop-up numbers come from pools that are used again in every frame. Pictures share one atlas, apart from the stones of the bridge and the six layers of the backdrop. The limits are 120 spirits, 130 short effects, 12 numbers and 12 sound voices, with at most 3 new sounds per frame.
+**Pooling:** sprites and pop-up numbers come from pools that are used again in every frame. Pictures share one atlas, apart from the stones of the bridge, the six layers of the backdrop and the three of the side bridges. The limits are 120 spirits, 130 short effects, 12 numbers and 12 sound voices, with at most 3 new sounds per frame.
 
 **Feedback never changes the rules.** `Effects`, `HitWatch` and `WorldNode` only look at the swarm. A heavy hit holds the game for up to 0.13 seconds between two steps of the rules, so the recorded runs stay the same.
 
 | File in `Sources/Rendering` | Draws |
 | --- | --- |
 | `Backdrop` | Six layers cut from EmirHAN's painting (sky, woods, torii, shrine, two sakura islands), mist, petals, embers, dark edges |
+| `SideBridges` | Wooden bridges that join the lane from both sides, in three soft layers behind it (far railing, deck, near railing with posts). Twelve sprites in all, used again for every pair |
 | `WorldNode+Bridge` | Floor tiled from `bridge.png` in pooled strips with real perspective, railing (EmirHAN's sprites; of stone close to a shrine), lanterns. `PathCamera` holds the one curve of depth for everything on the bridge |
 | `WorldNode+Swarm` | Spirits, trails and light of each form, the great attacks, Spirit Link, flying sparks |
 | `WorldNode` | Gates (blue is Air, gold is Earth, red is Fire, purple is Lightning, all painted by EmirHAN; the older drawn `gate-lightning` stays in the atlas unused), barricades, foes (samurai; the oni leads a group or stands alone; hooded wraith; masked imp), ritual, short effects |
 | `HitWatch` | What lights up when it is hit, and the numbers |
 
-After a change in `Web/src`, run what applies: `node Tools/check-balance.js` (fails when simulated beginners lose too much in cycles 1, 2 or 5), `python3 Tools/build-web.py` (browser page), `python3 Tools/make-strings.py` (words), `python3 Tools/cut-backdrop.py` (cuts the backdrop layers from `Tools/backdrop/shrine-ground.png`), `python3 Tools/cut-gates.py` (cuts the four gates from EmirHAN's paintings in `Tools/gates`), `Tools/cut-sprites.py` (cuts railings, barriers, runestones, spirits and foes from EmirHAN's sheet in `Tools/sprites`; needs numpy and opencv-python-headless), `Tools/cut-effects.py` (cuts the seal, the shrine gate and the attacks of the four forms from the two sheets in `Tools/effects`), `node Tools/export-art.js` (all other pictures, except `bridge.png`: that one is EmirHAN's own and is never overwritten; `Web/src/bridge.jpg` is its smaller copy for the browser), `node Tools/record-runs.js` (runs for the tests). Rules and numbers must be changed in Swift and in `Web/src/rules.js` alike.
+After a change in `Web/src`, run what applies: `node Tools/check-balance.js` (fails when simulated beginners lose too much in cycles 1, 2 or 5), `python3 Tools/build-web.py` (browser page), `python3 Tools/make-strings.py` (words), `python3 Tools/cut-backdrop.py` (cuts the backdrop layers from `Tools/backdrop/shrine-ground.png`), `Tools/cut-side-bridges.py` (cuts the wooden side bridges from the same painting), `python3 Tools/cut-gates.py` (cuts the four gates from EmirHAN's paintings in `Tools/gates`), `Tools/cut-sprites.py` (cuts railings, barriers, runestones, spirits and foes from EmirHAN's sheet in `Tools/sprites`; needs numpy and opencv-python-headless), `Tools/cut-effects.py` (cuts the seal, the shrine gate and the attacks of the four forms from the two sheets in `Tools/effects`), `node Tools/export-art.js` (all other pictures, except `bridge.png`: that one is EmirHAN's own and is never overwritten; `Web/src/bridge.jpg` is its smaller copy for the browser), `node Tools/record-runs.js` (runs for the tests). Rules and numbers must be changed in Swift and in `Web/src/rules.js` alike.
 
 ## Purchases, ads and reminders
 

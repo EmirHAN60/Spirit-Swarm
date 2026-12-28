@@ -96,6 +96,15 @@ const layers = [
   return { image, x, y, share, move, sway }
 })
 
+/// Wooden bridges that lead from both sides to the lane, cut out by Tools/cut-side-bridges.py: far railing, deck, near railing.
+/// One pair comes every `gap` units and is `deep` units long on the path. They are drawn before the lane, which covers their inner ends.
+const SIDE = { gap: 1100, first: 620, deep: 230, end: 162, far: 1400, clear: 0.9 }
+const sideBridge = ['back', 'deck', 'front'].map(name => {
+  const image = new Image()
+  image.src = BACKDROP['side-bridge-' + name] ?? ''
+  return image
+})
+
 /// How large each gate is shown, and where its seal hangs.
 const GATE = {
   air: { picture: 'gate-air', up: 44, wide: 56 }, fire: { picture: 'gate-fire', up: 51, wide: 56 },
@@ -420,11 +429,36 @@ class View {
       const shift = (this.slide * move + Math.sin(camera.y * 0.0012) * sway) * unit
       if (image.width) g.drawImage(image, camera.width / 2 + (x - 470.5) * full - shift, horizon + 12 * unit + (y - PAINTED_HORIZON) * full, image.width * full, image.height * full)
     }
+    this.drawSideBridges()
     for (let i = 0; i < 9; i++) {
       const depth = 0.4 + placeNumber(i, 5) * 0.6, loop = (camera.y * 0.0011 * depth + placeNumber(i, 6)) % 1, side = i % 2 ? 1 : -1
       const size = (150 + 190 * loop) * unit * depth
       g.globalAlpha = 0.6 * Math.sin(loop * Math.PI)
       g.drawImage(tint('cloud', '#a99ad2', 1), camera.width * (0.5 + side * (0.2 + loop * 0.42)) + Math.sin(this.time * 0.13 + i) * 9 - size / 2, horizon + (camera.height - horizon) * loop * 0.8, size, size * 0.27)
+    }
+    g.globalAlpha = 1
+  }
+
+  /// The side bridges glide past with the lane: both ends of the deck follow the same curve of depth.
+  drawSideBridges() {
+    const g = this.g, camera = this.camera, [back, deck, front] = sideBridge
+    const nearest = Math.ceil((camera.y - 60 - SIDE.first) / SIDE.gap)
+    for (const index of [nearest + 1, nearest]) {
+      const y = SIDE.first + index * SIDE.gap, ahead = y - camera.y
+      if (ahead > SIDE.far) continue
+      g.globalAlpha = clamp((SIDE.far - ahead) / 450, 0, 1) * SIDE.clear
+      for (const side of [-1, 1]) {
+        const near = camera.see(side * SIDE.end, y), far = camera.see(side * SIDE.end, y + SIDE.deep), middle = (near.scale + far.scale) / 2
+        g.save()
+        // The pictures show the left side.
+        g.scale(-side, 1)
+        const put = (image, inner, foot, wide, high) => { if (image.width) g.drawImage(image, -side * inner - wide, foot - high, wide, high) }
+        put(back, far.x, far.y, 387 * far.scale, 55 * far.scale)
+        put(deck, far.x - side * (SIDE.end - 120) * middle, near.y, 480 * middle, near.y - far.y)
+        // Its posts reach far below the lane.
+        put(front, near.x, near.y + 139 * near.scale, 384 * near.scale, 195 * near.scale)
+        g.restore()
+      }
     }
     g.globalAlpha = 1
   }

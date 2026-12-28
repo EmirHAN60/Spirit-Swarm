@@ -791,6 +791,38 @@ final class SwarmTests: XCTestCase {
         XCTAssertLessThanOrEqual(effects.flashes.count, 130)
     }
 
+    /// The side bridges stay joined to the lane, hide their inner ends under it, and never need more than their twelve sprites.
+    @MainActor
+    func testTheSideBridgesStayJoinedToTheLane() {
+        let bridges = SideBridges()
+        XCTAssertEqual(bridges.sprites.joined().count, 12)
+        var camera = PathCamera(), shown = 0
+        camera.fit(CGSize(width: 390, height: 844), bottom: 34)
+        var swarm = Swarm(number: 1)
+        for _ in 0..<60 {
+            swarm.y += 60
+            camera.aim(at: swarm, dt: 1, isNew: true)
+            bridges.draw(camera)
+            XCTAssertLessThanOrEqual(SideBridges.places(from: camera.y).count, 2)
+            for sprite in bridges.sprites.joined() where !sprite.isHidden {
+                shown += 1
+                XCTAssertLessThanOrEqual(sprite.alpha, 0.9)
+                XCTAssertGreaterThan(sprite.frame.width, 0)
+                // The end lies under the lane: 170 units wide on each side, narrowing towards the shrine.
+                let isLeft = sprite.xScale > 0, inner = isLeft ? sprite.frame.maxX : sprite.frame.minX
+                XCTAssertEqual(isLeft, inner < 195)
+                XCTAssertEqual(sprite.position.x, inner, accuracy: 0.01)
+            }
+            for y in SideBridges.places(from: camera.y) {
+                for side in [-1.0, 1] {
+                    let end = camera.see(side * SideBridges.end, y), edge = camera.see(side * 170, y), middle = camera.see(0, y)
+                    XCTAssertLessThan(abs(end.point.x - middle.point.x), abs(edge.point.x - middle.point.x))
+                }
+            }
+        }
+        XCTAssertGreaterThan(shown, 100)
+    }
+
     /// The floor, the railing and everything on the bridge share one curve of depth that ends at the shrine.
     func testTheBridgeHasRealPerspective() {
         for size in [CGSize(width: 375, height: 667), CGSize(width: 440, height: 956)] {
